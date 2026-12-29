@@ -47,6 +47,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Small cohort (`BIO-TP5`, `TP-5`)**: `n = 98` (`31` controls -> ~10/fold under 3-fold CV, high variance); keep binary `cancer_status` rather than 3-way `tissue_of_origin`; (2) **Case-control `Selection Bias` (`BIO-CC`, `USE-8`)**: healthy controls only (`0` benign GI disease controls), single hospital; (3) Ultra-wide `58,288` features (`p/N = 595` -> `BIO-WIDE` protocol); (4) Drop `sample_id`, `patient_id` (contains `CRC`/`STAD` prefix! `LEAK-33`), `tissue_of_origin`, `disease_state`, `collection_site`.
 - Priority: gap 0, use case 0 (healthy-only controls, approximate fit), source + (*Cell Rep Med*, GEO), shape - (`n=98`, `p=58,288`), risk 0 (clean CPM, small `n`).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/gi_cancer_cfdna_medip_gse186575/dataset.py` (98 unique patients x 58,288 CPM plasma MeDIP-seq regions); the AI recommends keeping at 2nd Tier due to compact `n=98` and healthy-only controls.
+
+**Main points:** Keep at 2nd Tier as a compact single-hospital cfMeDIP cohort?
+
+**Record judgment:** valid 2nd Tier candidate. Clean CPM normalization (`row_sum_AUC = 0.517`), deterministic shuffling removes raw GEO class ordering, and both model families beat shuffled labels cleanly (Stage B ROC-AUC 0.721 linear, 0.737 LightGBM vs 0.49–0.50 shuffled).
+
+**Issues for the curator:**
+
+1. **Keep binary GI cancer detection at 2nd Tier (`n=98`, `31` controls)?**
+
+   * **Problem:**
+     - The cohort has 67 GI cancers (35 gastric, 32 colorectal) and 31 healthy controls (10–11 controls per test fold) across 58,288 genomic regions (`p/N = 595`)[^1].
+     - All controls are healthy volunteers from one hospital rather than benign GI disease patients[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep binary target at 2nd Tier (implemented) | evaluates GI cancer vs healthy controls with 10–11 controls per test fold | clears minimum minority-fold floor; clean CPM; verified signal | small sample size; healthy-only controls |
+     | B | Leave out as too small / redundant | excludes GSE186575 | avoids high-variance `n=98` estimates | loses the only open GI cfMeDIP-seq cohort |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **BIO-TP5** / **TP-5**: `N_min = 31 >= 15` clears the Tier-1 standalone biomedical floor (10–11 controls per test fold).
+   [^2]: **USE-8** / **BIO-CC**: healthy-only case-control design warrants `fit="approximate"` and `Selection Bias`.
+
 ## Reference
 
 @article{tao2023cell,

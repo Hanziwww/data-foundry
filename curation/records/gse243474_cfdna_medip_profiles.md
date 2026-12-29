@@ -46,3 +46,30 @@ type_adapter_id: curation-record-v1
 - MeDIP / cfChIP profiles (GSE243474): ME2 (and parked cfChIP task): cancer type from 301 MeDIP profiles (1,539 profiles in the series overall per the parked list); access: open (GEO); the paper's use: Proposal only, no experiments: candidate set for ME2 and the parked plasma histone task; remarks: Counts per region; check which sub-assays carry labels.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME2_GSE243474` (`301 x 30,970` pre-binned plasma MeDIP-seq profiles, float32, `0.061 GiB`, `0.00%` NaN, `1,133` zero-variance cols droppable under `CLEAN-5`, SHA-256 `c70e40f49cb6...`). Resolves upstream `Needs extensive data wrangling` barrier by shipping canonical binned genomic profiles from the 301 MeDIP BED files, while the 966 cfChIP-seq profiles from the same `GSE243474` super-series live in separate record `gse243474_plasma_cfchip_profiles` (`PARKED_CFCHIP_GSE243474`, distinct assay under `PROV-7`, with **`82` overlapping donor-roots** across the two assays such as `AMP11`, `BC287` — never mix across train/test!). **Wrinkles confirmed:** (1) **Repeat draws (`Entities: Recur`, `LEAK-17`, `SPLIT-24`)**: `301` rows span `281` unique donors (`248` cancer / `33` non-cancer, `15` repeat-draw donors) -> MUST group by `patient_id`. (2) **Severe `Selection Bias` (`BIO-CC`)**: `88.7%` cancer prevalence (`267` cancer across 15 types vs `34` healthy rows / `33` healthy donors, ~11 controls/fold in 3-fold CV; binary `cancer_status` is strongly preferred over 16-way `tissue_of_origin` due to `TP-5`/`TP-8` small cancer subtypes). (3) Custom BED binning provenance (`Needs extensive data wrangling`) and `BIO-WIDE` (`30,970` cols).
+
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/gse243474_cfdna_medip_profiles/dataset.py` (301 plasma MeDIP-seq profiles across 281 unique donors x 29,837 non-constant genomic bins, grouped on `patient_id`); the AI recommends keeping at 2nd Tier due to 88.7% prevalence and custom BED binning.
+
+**Main points:** Confirm binary cancer detection and custom genomic-bin provenance?
+
+**Record judgment:** valid 2nd Tier candidate. Donor grouping blocks 15 repeat-draw patients cleanly and achieves strong multi-family signal (Stage B ROC-AUC 0.965 linear, 0.971 LightGBM vs 0.48–0.66 shuffled).
+
+**Issues for the curator:**
+
+1. **Keep binary cancer detection over pre-binned BED profiles at 2nd Tier?**
+
+   * **Problem:**
+     - The raw GEO deposit ships per-sample fragment BED files rather than a fixed author matrix, so the 29,837 genomic bins reflect BioGAPs preprocessing choices[^1].
+     - Cancer prevalence is 88.7% (248 advanced-cancer donors across 15 types vs 33 healthy donors, ~11 healthy donors per test fold), and 82 donor-roots overlap with `gse243474_plasma_cfchip_profiles`[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep binary MeDIP-seq task grouped by `patient_id` (implemented) | ships 301 profiles / 281 donors with zero-variance bins dropped | resolves raw BED wrangling; ~11 healthy donors per fold; clean repeat-donor blocking | 88.7% case-control enrichment; custom BED binning |
+     | B | Target 16-way `tissue_of_origin` | predicts individual cancer type | tests cancer subtyping | several cancer types have <10 donors, failing minimum test-fold counts |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **PROV-12** / `Needs extensive data wrangling`: custom binning from BED files is disclosed as an upstream representation choice.
+   [^2]: **BIO-TP5** / **PROV-7**: `N_min = 33 >= 15` donors clears Tier 1; MeDIP-seq and cfChIP-seq are distinct molecular assays over overlapping donors.

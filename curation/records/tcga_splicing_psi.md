@@ -43,3 +43,43 @@ type_adapter_id: curation-record-v1
 - TCGA alternative splicing PSI (8,705 patients): Splicing PSI matrices as inputs; parked (no demand evidence); access: open; the paper's use: Proposal only, no experiments: parked candidate; remarks: No target defined by the proposal.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `PARKED_SPLICING_TCGA_PANCAN_2018` (`8,616` patients x `55,000` open-tier TCGA PanCanAtlas alternative-splicing PSI features in `[0.0, 1.0]`, float32, `0.537 GiB`, `0.04%` NaN, `24` zero-variance cols droppable under `CLEAN-5`, SHA-256 `e95b0327ca09...`). Directly resolves the upstream `SEL-3` "no label" concern by joining open-tier TCGA PanCanAtlas Clinical Data Resource (Liu et al. 2018 *Cell*) survival endpoints (`pfi_12m_event`, `os_12m_event`, `pfi_days`, `os_days`, `dss_days`) and `tss` (`686` tissue source sites) onto Kahles et al. 2018 open-tier PSI matrices (zero controlled-access files used, `SEL-1` clean). Under `BIO-CENS`, native survival projects cleanly to **12-month progression-free interval (`pfi_12m_event`)**: dropping `1,324` (`15.37%`) early-censored `<NA>` rows per `LEAK-23`/`CLEAN-15` yields analytic `n = 7,292` (`1,417` progressed [19.43%] / `5,875` progression-free; all 32 cancer types have >=1 event), grouped by hospital `tss` (`686` sites, `Grouped (NON-IID)`, `UnseenGroup`). **Wrinkles logged for Stage 2:** (1) Strip ALL time/event/competing survival columns (`os_event`, `os_days`, `pfi_event`, `pfi_days`, `dss_event`, `dss_days`, `pfi_24m_event`, `os_12m_event`) per `LEAK-10`/`LEAK-41`; (2) early censoring exceeds `15%` (`15.37%`) and open-tier TCGA-CDR lacks calendar enrollment/administrative-cutoff dates needed for `BIO-CENS` Step 0 (`LEAK-24`/`SPLIT-9`) -> `fit='approximate'` and native time-to-event survival framing noted (`BIO-CENS`); (3) includes `365` metastatic (`06`) + `9` recurrent (`02`) + `1` additional-primary (`05`) samples alongside `8,241` primary tumours (`01`); (4) literal `'NA'` strings (`2,634` rows) in `ajcc_stage` must be converted to proper NaN; (5) shares TCGA patient cohort with `tcga_multiomics_pfi_survival` / `tcga_pancancer_tumor_type` (distinct splicing PSI modality per `PROV-7`).
+
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/tcga_splicing_psi/dataset.py` (7,292 unique TCGA patients across 633 tissue source sites x 54,958 splicing PSI + baseline clinical features, 12-month fixed-horizon PFI projection grouped by hospital `tss`); the AI recommends shipping it at 2nd Tier pending censoring and sample-type review.
+
+**Main points:** Accept 15.37% early-censoring attrition on 12-month PFI and keeping non-primary tumour specimens (`sample_type_code`)?
+
+**Record judgment:** valid wide survival projection resolving upstream lack of target via open-tier TCGA-CDR 12-month PFI endpoints grouped cleanly by contributing hospital (`tss`), with verified multi-family signal (Stage B ROC-AUC 0.647 linear, 0.736 LightGBM vs 0.48–0.50 shuffled; 0 Stage-A leaks across all 54,958 features).
+
+**Issues for the curator:**
+
+1. **Accept 15.37% early-censoring attrition under the 12-month PFI fixed-horizon projection?**
+
+   * **Problem:**
+     - Dropping 1,324 patients censored prior to 12 months removes 15.37% of the raw 8,616-patient splicing cohort, slightly above the 15% approximate-fit threshold[^1].
+     - Open-tier TCGA-CDR omits calendar diagnosis and administrative-cutoff dates needed to separate late enrollment from loss to follow-up[^1].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship 12-month PFI binary projection grouped by `tss` with `fit="approximate"` (implemented) | drops 1,324 censored rows cleanly (`n=7,292`, 19.43% progressed) and strips all survival times | large multi-hospital oncology splicing benchmark (633 sites); zero follow-up time leakage | 15.37% censoring attrition; fixed horizon loses post-12m timing |
+     | B | Hold until native right-censored survival support ships | defers TCGA splicing until native `(time, event)` tasks are supported | zero censoring drop | excludes a flagship 7,292-patient multi-cancer splicing benchmark |
+
+   * **Recommendation:** A, documenting native time-to-event survival alongside the fixed-horizon projection. **Decision:** A or B?
+
+2. **Retain metastatic (`06`) and recurrent (`02`) specimens alongside primary tumours (`01`)?**
+
+   * **Problem:**
+     - The analytic cohort includes 342 metastatic (`06`), 9 recurrent (`02`), and 1 additional-primary (`05`) specimens alongside 6,940 primary tumours (`01`), with `sample_type_code` kept as a baseline feature[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all specimen types with `sample_type_code` explicit (implemented) | retains all 7,292 uncensored TCGA PanCanAtlas splicing patients | matches full Kahles et al. 2018 PanCanAtlas cohort (including SKCM metastases) | mixes initial primary diagnosis with metastatic/recurrent biopsies |
+     | B | Restrict to primary tumours only (`sample_type_code == '01'`, n=6,940) | drops 352 metastatic/recurrent rows | uniform primary-resection prediction point | removes most TCGA melanoma (SKCM) cases which are predominantly metastatic |
+
+   * **Recommendation:** A, preserving full 32-cancer PanCanAtlas coverage. **Decision:** A or B?
+
+   [^1]: **BIO-CENS** / **LEAK-23** / **LEAK-24** / **CLEAN-15**: early-censored subjects must never be coded event-free; attrition >15% without administrative cutoff dates requires `fit="approximate"`.
+   [^2]: **USE-3** / **USE-8**: specimen stage at biopsy should match the stated prediction point or be flagged explicitly.

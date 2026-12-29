@@ -41,6 +41,32 @@ type_adapter_id: curation-record-v1
 - Siblings and duplicates: **Duplicate of paired upstream record `cfdna_targeted_methylation_gse97923`** (which explicitly covers both `GSE97923` and `GSE97932`, `PROV-4`). See `cfdna_targeted_methylation_gse97923` for full audit note.
 - Better data: `delfi_lucas_lung_cancer_cfdna_2021` (`n=796`, lung cancer with controls) and `pancancer_cfdna_5hmc_gse202988` (`n=524`, 5 cancers + controls).
 
+## Review
+
+**Outcome:** not added; duplicate and single-class release. BioGAPs `ME2_GSE97932` contains 654 lung cancer samples with zero controls, and its paired COAD-vs-LUNC scope is already covered by `cfdna_targeted_methylation_gse97923`.
+
+**Main points:** Confirm leaving out as a single-class duplicate?
+
+**Issues for the curator:**
+
+1. **Leave out as a single-class duplicate of `cfdna_targeted_methylation_gse97923`?**
+
+   * **Problem:**
+     - Standalone GSE97932 holds 654 lung cancer serum ctDNA rows with zero non-cancer controls or clinical outcomes, leaving a single constant class[^1].
+     - Its paired COAD-vs-LUNC combination with GSE97923 is already tracked under `cfdna_targeted_methylation_gse97923`, where class equals deposit identity and no peer-reviewed paper is linked[^2][^3].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out (implemented) | keeps `No` with `Duplicate` and no Stage-2 folder | avoids a single-class table and duplicate tracking | none found |
+     | B | Add a standalone folder | creates a separate entry for GSE97932 | none found | impossible to evaluate one class; duplicates paired record |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **SEL-3** (Must): a benchmark dataset must have a real supervised prediction target with variation.
+   [^2]: **PROV-4** / **PROV-6** (Must): avoid duplicate records covering the same paired release.
+   [^3]: **LEAK-14** / **LEAK-39** (Must): separate-deposit case-vs-case targets suffer from class-dependent recording.
+
 ## Reference
 
 @misc{krawczyk2020gse97932,

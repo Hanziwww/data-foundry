@@ -45,3 +45,54 @@ type_adapter_id: curation-record-v1
 - Antwerp FFPE CNS tumour methylation, EPIC v2 (GSE325845): ME1 external test: WHO diagnosis from EPIC v2; 205 FFPE samples; access: open (GEO); the paper's use: Proposal only, no experiments: external cross-platform test for ME1; remarks: Small; external validation set rather than a standalone task.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_GSE325845` (`205 x 918,565` full EPIC v2 beta probes, float32, `0.856 GiB`, `0.1385%` NaN, `0` all-NaN, `19` zero-variance columns to drop under `CLEAN-5`, beta in `[0.0, 1.0]`, SHA-256 `e04487e25017...`; 202 primary FFPE CNS tumours + 3 control tissues across 26 harmonized `who_entity` classes). **CRITICAL DUPLICATE CATCH (`PROV-4`/`PROV-6`):** BioGAPs also ships `ME1_EPIC_V2_FULL` (`cns_tumor_methylation_antwerp_epicv2_duplicate`), verified 100% identical to `ME1_GSE325845` across all 205 `sample_id`s in identical row order (`GSM9615439..`) and all `918,565` EPIC v2 probes (`set_diff = 0`, `max_abs_diff = 0.0`, identical `0.8559 GiB` size; only `dataset_id` and `cohort_split_role` differ). `ME1_EPIC_V2_FULL` is rejected as `No` (`Duplicate`). **Wrinkles confirmed:** extreme `TP-8`/`BIO-TP5` long-tail (min=1, median=2.0, max=74; `12` singletons, `18 < 3`, `20 < 5`, `23 < 10`; glioblastoma `74` + meningioma `65` = `67.8%` of cohort), WHO CNS5 integrated-diagnosis circularity (`USE-5`/`SEL-5`), 3 non-tumour controls (`USE-8`), and extreme width (`918,565` cols, `p/N = 4,481` -> `BIO-WIDE` float32 protocol strictly required).
+
+## Review
+
+**Outcome:** added. Antwerp University Hospital FFPE CNS tumour EPIC v2 cohort (`GSE325845`, Dahnoun et al. 2026) built under `datasets/_dev/biogaps/cns_tumor_methylation_antwerp_epicv2/dataset.py` with 178 tumours, 918,544 non-constant EPIC v2 beta probes, and 7 retained WHO CNS5 entities; the AI recommends keeping it as a 2nd-tier standalone task and primary EPIC v2 external test cohort for GSE90496.
+
+**Main points:** Keep the standalone 7-class task (`n = 178`) or reserve it strictly as an external test cohort for GSE90496 (issue 1), and weigh WHO CNS5 integrated-diagnosis circularity and probe missingness gaps (issue 2)?
+
+**Record judgment:** valid. Dropping 3 control tissues, 18 unsplitable entities (<3 cases), and 21 constant/all-NaN probes yields a clean 918,544-probe table with strong two-family signal above shuffled labels, though 78.1% of retained rows fall into glioblastoma (74) and meningioma (65).
+
+**Issues for the curator:**
+
+1. **Ship as a standalone 7-class benchmark (`n = 178`), or use solely as an external EPIC v2 test set for GSE90496?**
+
+   * **Problem:**
+     - Dropping 3 non-tumour control tissues and 18 unsplitable WHO entities (<3 cases, 24 rows) leaves 178 tumours across 7 classes, with one rare class of 4 cases (`Diffuse midline glioma, H3 K27-altered`)[^1].
+     - Glioblastoma (`74`) and meningioma (`65`) account for 78.1% of retained specimens, and `p / N` exceeds 5,100 (`918,544` probes on 178 tumours)[^2].
+   * **Experiments:** Inside-training-fold top-1,000 variance probes across 3 folds (`log_loss`, lower is better; Stage-A scan across all 918,544 probes found 0 all-NaN, 0 constant, 0 out-of-beta, and 21,564 lineage CpGs with ANOVA eta-squared >= 0.70):
+
+     | Model family | Real log loss | Shuffled log loss |
+     |---|---|---|
+     | Regularized Logistic Regression | 0.2471 (+/- 0.0160) | 1.9164 (+/- 0.0910) |
+     | Regularized LightGBM | 0.4104 (+/- 0.0211) | 1.5359 (+/- 0.0658) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep standalone 7-class definition (`n = 178`, `n >= 3`) (implemented) | retains all 7 splittable Antwerp WHO entities and all 918,544 EPIC v2 probes | tests ultra-wide EPIC v2 modeling directly; strong two-family signal | small sample size dominated by two tumour types; single hospital |
+     | B | Keep as 2nd-tier / external OOD test set only | pairs Antwerp exclusively with reference cohort `cns_tumor_methylation_classification` | mirrors the paper's exact external cross-platform validation | requires cross-array probe intersection and class mapping |
+
+   * **Recommendation:** B for primary benchmarking (keeping A as a 2nd-tier EPIC v2 standalone definition). **Decision:** A or B?
+
+   [^1]: **USE-8** / **TP-8** / **BIO-TP5**: non-tumour control tissues are excluded and classes with <3 samples are dropped to prevent empty folds; the single 4-case class is accepted under rare-class rules.
+   [^2]: **CLEAN-5** / **CLEAN-22**: 21 zero-variance/all-NaN probes are dropped while keeping all 918,544 informative EPIC v2 probes.
+
+2. **How should the curator weigh WHO CNS5 integrated-diagnosis circularity and 1,783 subtype-skewed probe missingness gaps?**
+
+   * **Problem:**
+     - Routine WHO CNS5 integrated diagnoses can incorporate DNA methylation classifier outputs for methylation-defined entities, creating partial feature-to-label circularity[^3].
+     - Full-column scanning found 1,783 probes with a class-conditional missingness gap >= 0.15 across classes with >=5 cases (maximum gap 0.7662 on `cg11853366`), reflecting FFPE detection-failure variation across small subtypes[^4].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 918,544 probes with natural 0.098% NaN and `fit="approximate"` (implemented) | preserves natural FFPE missingness and documents integrated-diagnosis circularity | avoids arbitrary probe filtering or imputation | 1,783 probes show subtype-varying missingness in small classes |
+     | B | Drop the 1,783 probes with missingness gap >= 0.15 | removes probes whose failure rate varies across subtypes | eliminates potential missingness-pattern shortcuts | drops <0.2% of probes using target-aware screening unless restricted to fold-internal logic |
+
+   * **Recommendation:** A, retaining natural missingness with explicit approximate-fit documentation and 2nd-tier priority. **Decision:** A or B?
+
+   [^3]: **USE-5** / **SEL-5**: integrated pathology targets partially informed by methylation classifiers must be audited and disclosed.
+   [^4]: **CLEAN-2** / **LEAK-13**: natural partial NaNs stay un-imputed, while class-varying missingness gaps are audited across 100% of columns.

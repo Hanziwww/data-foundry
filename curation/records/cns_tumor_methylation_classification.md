@@ -10,6 +10,9 @@ decision_markers:
 tags:
 - AI-Filled (Verify)
 - Many features
+- Clinical Study
+- 'Samples: Over Time'
+- 'Time: Lost'
 collections:
 - BioGAPs
 original_source: Other
@@ -46,3 +49,54 @@ type_adapter_id: curation-record-v1
 - Adds: a second wide-omics multiclass task at scale; risks as for the sarcoma reference set (some classes defined by methylation clustering, 450k probes wide)
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_GSE90496` (`2,801 x 428,799` 450K beta probes, float32, `4.549 GiB`, `0.00%` NaN, beta in `[3e-6, 0.9997]`, SHA-256 `efaf5c4a46a0...`). Directly addresses the upstream `SEL-4` unsupervised-clustering critique: instead of targeting `capper_class` (91 methylation clustering classes), BioGAPs targets independent histopathological **`who_entity`** (66 WHO entities mapped from Capper et al. 2018 histopathology metadata) and ships explicit audit flags `is_ambiguous_mapping` (`742` rows: 332 combines-entities, 322 combines-grades, 88 not-in-WHO) and `is_control_tissue` (`119` non-tumour controls -> optional drop under `USE-8`). Measured concordance `who_entity == capper_who_mapped_entity` is `67.5%` overall (`97.4%` on the 2,059 non-ambiguous rows), confirming genuine separation from raw cluster IDs. Remaining wrinkles confirmed for Stage 2: multiclass long-tail (`66` classes: min=1, median=20.5, max=375; `4` singletons, `6 < 5`, `15 < 10` -> requires `TP-8`/`BIO-TP5` rare-class thresholding `n >= 3` or WHO-family aggregation so 3-fold CV avoids `splits_class_missing`), FFPE/frozen mix (`1,878` FFPE / `923` frozen), and ultra-wide matrix (`428,799` probes -> `BIO-WIDE` float32 + zero-sampling leak scan + fold-honest probe, `CLEAN-22`).
+
+## Review
+
+**Outcome:** added. Capper et al. (2018) DKFZ CNS tumour reference set (`GSE90496`) built under `datasets/_dev/biogaps/cns_tumor_methylation_classification/dataset.py` with 2,682 unique tumour patients, 428,799 Illumina 450K CpG probes, and 61 histopathological WHO CNS entities after dropping 119 non-tumour control tissues; the AI recommends shipping it as the flagship wide-omics multiclass benchmark paired externally with prospective GSE109379 and MNP 2.0 GSE215240.
+
+**Main points:** Confirm targeting histopathological `who_entity` (61 tumour classes) rather than Capper's 91 methylation clustering classes (issue 1), and confirm dropping the 119 non-tumour control tissues while keeping the 2 three-sample entities including the unresolved pediatric astrocytoma label (issue 2)?
+
+**Record judgment:** valid. Retargeting to histopathological `who_entity` substantially resolves the unsupervised-clustering concern (`67.5%` overall agreement with mapped Capper classes), dropping 119 non-tumour controls removes all 4 singleton labels so every single tumour entity has at least 3 patients, and full-column scanning found zero missingness, zero constant columns, and overwhelming two-family signal above shuffled labels.
+
+**Issues for the curator:**
+
+1. **Target BioGAPs histopathological `who_entity` (61 tumour classes) rather than Capper's 91 clustering-derived `capper_class` labels?**
+
+   * **Problem:**
+     - Capper's original 82 tumour methylation classes were designated partly by unsupervised clustering of the same 450K profiles, with 29 category-2 subclasses and 11 category-4 classes cutting across WHO entities[^1].
+     - Retargeting to histopathological `who_entity` separates the target from raw clustering IDs (`67.5%` overall raw concordance, with 742 rows carrying ambiguous category-2/3/4 mappings), though the reference cohort still curated canonical specimens[^2].
+   * **Experiments:** Inside-training-fold top-500 variance probes across 3 folds (`log_loss`, lower is better; full-column scan across all 428,799 probes verified 0 all-NaN, 0 constant, 0 out-of-beta, 0% missingness, 0 missingness-gap columns, 0 global z-scoring, and 11,245 strong lineage CpGs with ANOVA eta-squared >= 0.70):
+
+     | Model family | Real log loss | Shuffled log loss |
+     |---|---|---|
+     | Regularized Logistic Regression | 0.2457 (+/- 0.0292) | 4.6962 (+/- 0.0414) |
+     | Regularized LightGBM | 0.5563 (+/- 0.0404) | 3.6634 (+/- 0.0220) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Target histopathological `who_entity` across 61 tumour entities (implemented) | uses independent pathology entities mapped from Capper Supplementary metadata (`n = 2,682`) | resolves unsupervised-clustering circularity cleanly; aligns with GSE109379 and MNP 2.0 | reference cohort still excludes diagnostically ambiguous biopsies |
+     | B | Target the original 82 tumour `capper_class` methylation classes | reproduces Capper's exact clustering-derived classifier labels | matches the published web classifier taxonomy directly | fails the unsupervised-clustering prohibition on category-2 and category-4 classes |
+
+   * **Recommendation:** A, targeting histopathological `who_entity`. **Decision:** A or B?
+
+   [^1]: **SEL-4** (Must): supervised benchmark targets must not be defined purely by unsupervised clustering of the input features.
+   [^2]: **USE-1**: histopathological WHO neuropathology diagnosis is the independent clinical target evaluated in routine surgical pathology.
+
+2. **Confirm dropping 119 non-tumour control tissues and keeping the two 3-case entities (`pediatric diffuse astrocytoma (unresolved status)` and `Anaplastic astrocytoma, IDH-wildtype`)?**
+
+   * **Problem:**
+     - One hundred nineteen rows represent 9 non-tumour control tissue classes (containing all 4 singleton labels) rather than CNS tumours[^3].
+     - Dropping controls leaves 100% of tumour patients (`2,682`) across 61 entities with zero entities below 3 cases, leaving only two 3-case entities (`Anaplastic astrocytoma, IDH-wildtype` and `pediatric diffuse astrocytoma (unresolved status)`) below 5 cases[^4].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop 119 controls and keep all 61 tumour entities (`n >= 3`) (implemented) | retains 2,682/2,682 (100%) CNS tumours with zero empty folds | preserves every tumour patient; only 2 rare classes trigger the <5 warning | keeps 3 rows labeled `pediatric diffuse astrocytoma (unresolved status)` |
+     | B | Also drop the 2 three-case entities (6 rows) | retains 2,676 tumours across 59 entities (min class size = 5) | removes both the unresolved-status label and the rare-class warning | discards 6 reference tumour cases |
+
+   * **Recommendation:** A, or B if the curator prefers dropping the 3 unresolved-status rows alongside the <5 warning. **Decision:** A or B?
+
+   [^3]: **USE-8**: non-tumour reference control tissues are not diagnostic tumour classes and are dropped cleanly.
+   [^4]: **TP-8** / **BIO-TP5**: all 61 tumour entities satisfy `n >= 3` for 3-fold CV; the two 3-case classes are accepted with measured two-family signal.

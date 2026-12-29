@@ -49,6 +49,34 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Mixed ChIP antibodies (`Class-dependent Recording`, `LEAK-14`)**: pools `H3K4me3` (`578` rows: `513` pos / `46` neg / `19` NaN = `91.8%` pos), `H3K27ac` (`309` rows: `300` pos / `9` neg = `97.1%` pos), and `PanH3ac` (`79` rows: `67` pos / `12` neg = `84.8%` pos) in one feature matrix — unequal cancer rates across antibodies mean antibody-specific chromatin profiles partially leak class (`histone_mark`/`assay` MUST be carefully audited: either restrict to single-mark `H3K4me3` [`559` labeled rows] or document pooled multi-mark heterogeneity in `## Review`!); (2) **Drop `19` `post_BMT` rows with `<NA>` target** (`CLEAN-15`); (3) **Custom BED binning (`Needs extensive data wrangling`)**, `1,135` zero-variance cols (`CLEAN-5`), `30,970` cols (`BIO-WIDE`), and `92.9%` class imbalance (`47` healthy donors -> ~15/fold in 3-fold donor-grouped CV).
 - Priority: gap 0, use case 0 (approximate fit, multi-mark heterogeneity), source + (*Nat Med*, GEO), shape 0 (`947` labeled rows / `476` donors, 31k bins), risk - (3-antibody mix, BED binning, 92.9% imbalance).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/gse243474_plasma_cfchip_profiles/dataset.py` (559 labeled H3K4me3 cfChIP-seq profiles across 437 unique donors x 29,828 non-constant genomic bins, grouped on `patient_id`); the AI recommends keeping the pure H3K4me3 subset at 2nd Tier.
+
+**Main points:** Confirm restricting to the single `H3K4me3` antibody rather than pooling all three ChIP marks?
+
+**Record judgment:** valid 2nd Tier candidate. Restricting to `H3K4me3` eliminates 3-antibody class-prevalence confounding cleanly while retaining 40 healthy donors (~13/fold) and strong signal (Stage B ROC-AUC 0.972 linear, 0.905 LightGBM vs 0.53–0.58 shuffled).
+
+**Issues for the curator:**
+
+1. **Restrict to single-antibody `H3K4me3` (`n=559`) rather than pooling `H3K4me3`, `H3K27ac`, and `PanH3ac` (`n=947`)?**
+
+   * **Problem:**
+     - The raw 966-row table pools three distinct histone antibodies whose cancer rates differ sharply (`H3K27ac` 97.1% cancer with only 9 healthy donors, `H3K4me3` 91.8% with 40 healthy donors, `PanH3ac` 84.8% with 9 healthy donors)[^1].
+     - Pooling antibodies in one matrix allows models to detect antibody-specific chromatin profiles as a shortcut for cancer probability[^1].
+     - Nineteen `post_BMT` rows within `H3K4me3` lack a `cancer_status` target and are dropped[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Restrict strictly to `H3K4me3` (implemented) | retains 559 labeled profiles across 437 donors (397 cancer, 40 healthy) | eliminates antibody-confounding shortcut; uniform biological assay matching `cfchip_sclc_subtyping`; 40 healthy donors | omits 309 `H3K27ac` and 79 `PanH3ac` profiles |
+     | B | Pool all 3 antibodies (947 rows / 476 donors) | retains all labeled cfChIP profiles across 3 marks | larger row count | mixes incompatible epigenomic marks with unequal class rates |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **LEAK-14** / **LEAK-39** (Must): mixing assays with unequal class prevalence creates class-dependent recording leakage.
+   [^2]: **CLEAN-15** (Must): rows with missing target labels are dropped rather than imputed.
+
 ## Reference
 
 @article{baca2023liquid,

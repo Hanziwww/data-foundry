@@ -45,6 +45,59 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Reduced `42,383`-probe GEO deposit (`PROV-12`/`LEAK-31`)**: `GSE109379_processed_data.txt.gz` contains only `42,383` CpG probes (vs `428,799` in GSE90496); verify whether these are Capper's pre-filtered informative probes (a pre-selection done on GSE90496 reference, acceptable for external transfer from GSE90496 but must be documented as an upstream feature subset on standalone CV); (2) **Severe `TP-8`/`BIO-TP5` long-tail**: across `50` WHO classes (min=1, median=3.0, max=300), `13` are singletons, `24 < 3`, `27 < 5`, and `35 < 10` -> Stage 2 requires `n >= 3` thresholding or WHO-family aggregation; (3) `402` rows carry `is_ambiguous_mapping = True` (relevant only when mapping to Capper classes, not to `who_entity`); (4) `42,383` cols -> `BIO-WIDE` protocol.
 - Priority: gap + (multiclass thin), use case + (true prospective pre-methylation WHO labels), source + (*Nature*, GEO), shape 0 (`1,104` rows, 24 classes < 3), risk 0 (GEO 42k probe subset, long class tail).
 
+## Review
+
+**Outcome:** added. Prospective clinical validation cohort of Capper et al. (2018) (`GSE109379`) built under `datasets/_dev/biogaps/cns_tumor_methylation_capper_val_gse109379/dataset.py` with 1,069 unique CNS tumour patients, 42,383 Illumina 450K CpG probes, and 26 blinded pre-methylation WHO 2016 histopathological classes; the AI recommends shipping it as a multiclass neuropathology benchmark alongside its reference cohort.
+
+**Main points:** Keep the rare-class floor at 3 samples with 3 rare classes accepted (issue 1), and accept the reduced 42,383-probe GEO deposit as published (issue 2)?
+
+**Record judgment:** valid. Independent pre-methylation WHO 2016 histopathology from Supplementary Table 4 resolves the unsupervised-clustering concern cleanly (`who_entity == capper_who_mapped_entity` is 49.9% overall and 78.5% on non-ambiguous mappings), and two-family inside-fold probes confirm strong biological signal well above shuffled controls.
+
+**Issues for the curator:**
+
+1. **Keep the rare-class filter at 3 cases per WHO entity, or tighten to 5 or aggregate to WHO families?**
+
+   * **Problem:**
+     - Twenty-four of 50 raw WHO entities have only 1 or 2 patients (35 rows total) and cannot be stratified across 3-fold cross-validation[^1].
+     - Three retained entities have 3 to 4 patients (`Medulloblastoma, NOS` = 4, `Choroid plexus carcinoma` = 3, `Paraganglioma` = 3), triggering the rare-class warning despite appearing in every fold[^2].
+   * **Experiments:** Inside-training-fold top-500 variance probes across 3 folds (`log_loss`, lower is better; full-column scan found 0 missing/constant/out-of-bounds probes and 473 biologically strong lineage CpGs with ANOVA eta-squared >= 0.70):
+
+     | Model family | Real log loss | Shuffled log loss |
+     |---|---|---|
+     | Regularized Logistic Regression | 0.7844 (+/- 0.0252) | 3.5811 (+/- 0.0929) |
+     | Regularized LightGBM | 0.9510 (+/- 0.0214) | 2.6926 (+/- 0.0922) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop entities with <3 cases and accept the 3-to-4-case warning (implemented) | retains 1,069/1,104 (96.8%) patients across 26 WHO entities | preserves every splittable clinical entity; zero empty folds | 3 rare entities hold 1 to 2 patients per test fold |
+     | B | Drop entities with <5 cases | removes 3 more entities (10 rows), leaving 1,059 patients across 23 classes | eliminates the rare-class warning entirely | discards clinically valid rare CNS tumours |
+     | C | Aggregate labels into coarser WHO tumour families | merges rare entities into parent families | higher counts per class | departs from entity-level clinical neuropathology reporting |
+
+   * **Recommendation:** A, retaining 96.8% of prospective patients with zero empty folds. **Decision:** A, B, or C?
+
+   [^1]: **TP-8** / **BIO-TP5**: classes with fewer than 3 samples cannot populate all 3 folds (`splits_class_missing` error) and must be dropped or merged transparently.
+   [^2]: **TP-5** / **BIO-TP5**: rare classes of 3 to 4 samples raise a warning accepted when exact counts and multi-family signal above shuffled labels are verified.
+
+2. **Ship the 42,383-probe GEO processed matrix as published, or rebuild all 450K probes from raw IDATs?**
+
+   * **Problem:**
+     - NCBI GEO `GSE109379_processed_data.txt.gz` ships 42,383 CpG probes rather than the full 485,577-probe Illumina 450K array[^3].
+     - If this subset reflects Capper et al.'s reference-derived informative probe panel from GSE90496, standalone cross-validation operates on a pre-narrowed feature set[^4].
+   * **Background:** Full-column scanning confirms zero leakage within GSE109379 itself (0.002% natural missingness, betas in `[0.00001, 0.99999]`, zero global z-scoring, and only 1 probe `cg27219662` with a 0.40 missingness gap across small classes).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship the 42,383-probe GEO deposit as published (implemented) | uses the exact deposited matrix with provenance documented | zero label leakage within GSE109379; compact 0.25 GiB table | narrower than the full 450K array |
+     | B | Rebuild ~450K probes from raw GEO IDATs | requires downloading and processing 1,104 raw IDAT pairs | full-array parity with GSE90496 | heavy raw IDAT pipeline outside the BioGAPs Tier-A Parquet |
+
+   * **Recommendation:** A, shipping the deposited matrix with explicit provenance disclosure. **Decision:** A or B?
+
+   [^3]: **PROV-12**: upstream feature subsets in published deposits must be verified and documented transparently.
+   [^4]: **LEAK-31**: feature selection must not read test labels; selection done on the disjoint reference cohort GSE90496 does not peek at GSE109379 labels.
+
 ## Reference
 
 @article{capper2018dna,

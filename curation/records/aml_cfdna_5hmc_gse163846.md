@@ -50,6 +50,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **CRITICAL `LEAK-17` / `Data Quality Issue`**: `122` AML rows from `<= 103` patients with unlinked `3B`/`L`/`BL` prefixes (`3B` and `L` are 100% AML) — must resolve true donor IDs from GEO sample metadata or restrict to baseline `BL` (`44` AML / `42` ctrl = `n=86`) before shipping! (2) **CRITICAL `LEAK-14`/`LEAK-39` (`Class-dependent Recording`)**: unlike BioGAPs's CPM-normalized 5hmC sets (`GSE202988`, `GSE246110`, `row_sum_AUC = 0.50-0.52`), `ME2_GSE163846` ships raw unnormalized counts whose total library depth differs sharply (`med(AML) = 6.54M` vs `med(ctrl) = 9.36M`, **`row_sum_AUC = 0.762`**!) -> requires per-sample CPM normalization (`CLEAN-2`/fold-safe) AND depth-shift audit; (3) `19,979` (`34.8%`) zero-variance columns (`CLEAN-5`), small `n=164` (`42` controls), `BIO-WIDE` (`57,446` cols).
 - Priority: gap 0, use case 0 (adjunctive to blood/marrow cytology, `Selection Bias`), source + (*Sci Rep*, GEO), shape - (`n=164`, 35% zero-var), risk - (broken repeat-patient linkage + 0.762 raw library-depth AUC).
 
+## Review
+
+**Outcome:** not added; broken longitudinal patient linkage and severe raw library-depth confounding. The BioGAPs table holds 122 AML rows from at most 103 GEO patients with unlinked donor prefixes and raw total read counts whose univariate AUROC is 0.762.
+
+**Main points:** Hold out until upstream patient linkage and normalization are repaired?
+
+**Issues for the curator:**
+
+1. **Hold out until donor IDs and library depth are fixed upstream?**
+
+   * **Problem:**
+     - The GEO study explicitly reports 103 AML patients, yet the table contains 122 AML rows with 164 distinct patient identifiers across `BL`, `L`, and `3B` prefixes and 16 colliding numeric IDs between `BL` and `L`, preventing leak-free patient grouping[^1].
+     - Raw unnormalized total gene counts separate AML from controls with univariate AUROC 0.762 overall (median 6.54M vs 9.36M reads) and 0.703 even within the `BL` subset alone[^2].
+     - Over one third of the columns (19,979 of 57,446) have zero variance across all 164 rows.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out (implemented) | withholds Stage-2 definition until BioGAPs repairs patient IDs and baseline filtering | prevents repeat-patient leakage and depth-confounded evaluation | defers AML 5hmC coverage |
+     | B | Restrict to `BL` subset with per-sample CPM | builds an 86-row table (44 AML, 42 controls) | avoids `3B` and `L` rows | cannot verify `BL` baseline/donor purity without author supplement; raw depth shift still 0.703 |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **LEAK-17** / **SPLIT-24** (Must): repeated samples from the same patient must never span train and test folds.
+   [^2]: **LEAK-14** / **LEAK-39** (Must): technical sequencing-depth differences confounded with disease status create class-dependent recording leakage.
+
 ## Reference
 
 @article{shao2022cell,
