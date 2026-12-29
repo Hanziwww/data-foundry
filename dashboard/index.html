@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Data Foundry — Curation</title>
+<link href="https://unpkg.com/tabulator-tables@6.3.0/dist/css/tabulator_simple.min.css" rel="stylesheet" />
+<script src="https://unpkg.com/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
+<style>
+  /* --chrome = measured height of the top bar (+ the filter strip when shown); the table's
+     height is calc(100vh - var(--chrome)). syncChrome() keeps it in sync. */
+  :root { --bg:#f5f6fb; --bar:#1e1b4b; --accent:#4f46e5; --chrome:46px; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:#1c2433; }
+  #bar { background:linear-gradient(110deg,#1a1452 0%,#2b2f96 38%,#1d4ed8 100%); color:#fff; padding:9px 16px; display:flex; align-items:center; gap:16px; border-bottom:1px solid #ffffff22; box-shadow:0 4px 18px -8px rgba(37,99,235,.5); }
+  #bar .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; cursor:pointer; }
+  #bar .brand:hover .logo { filter:brightness(1.14); }
+  #bar .brand:hover .t { text-decoration:underline; }
+  #bar .brand .logo { background:linear-gradient(135deg,#7c3aed,#2563eb); color:#fff; font-weight:800; font-size:13px; border-radius:7px; padding:5px 7px; letter-spacing:.5px; box-shadow:0 2px 6px rgba(124,58,237,.45); }
+  #bar .brand .t { font-weight:700; font-size:15px; }
+  #bar .brand .s { font-size:10.5px; opacity:.6; margin-top:-1px; text-transform:uppercase; letter-spacing:.06em; }
+  #bar .guide-btn { color:#fff; text-decoration:none; font-size:13px; border:1px solid #ffffff2e; background:#ffffff12; padding:6px 11px; border-radius:8px; white-space:nowrap; }
+  #bar .guide-btn:hover { border-color:#ffffff70; }
+  #bar button.guide-btn { font:inherit; cursor:pointer; }
+  .vdialog p { font-size:13px; color:#27313f; margin:8px 0; }
+  .vdialog ul { font-size:13px; padding-left:20px; margin:6px 0; }
+  .vdialog li { margin:3px 0; }
+  .vdialog a { color:#2d6cdf; }
+  #bar .search-wrap { flex:0 1 300px; }
+  #bar .search-wrap input { width:100%; padding:7px 11px; border:1px solid #ffffff26; border-radius:8px; background:#ffffff14; color:#fff; font-size:13px; }
+  #bar .search-wrap input::placeholder { color:#ffffff80; }
+  #bar .hint { font-size:11px; opacity:.55; white-space:nowrap; }
+  /* status filter menu (opened from the leftmost column header) */
+  /* status-column header: an obvious "filter by status" button (funnel) next to the sort area */
+  .stmenu { display:inline-flex; align-items:center; justify-content:center; width:26px; height:22px;
+    border:1px solid #c2cbd6; border-radius:6px; background:#eef2f7; color:#374151; cursor:pointer;
+    box-shadow:0 1px 1px rgba(0,0,0,.04); }
+  .stmenu:hover { background:#dbe7fb; border-color:#7ea2dd; color:#1e3a8a; }
+  .stmenu svg { width:15px; height:15px; fill:currentColor; pointer-events:none; }
+  #statusMenu { position:fixed; display:none; background:#fff; border:1px solid #d6dbe2; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.18); z-index:130; padding:5px; min-width:210px; }
+  #statusMenu.show { display:block; }
+  #statusMenu .smi { display:flex; align-items:center; gap:9px; padding:6px 9px; border-radius:6px; cursor:pointer; font-size:13px; color:#27313f; }
+  #statusMenu .smi:hover { background:#eef4ff; }
+  #statusMenu .smi.active { background:#e0e7ff; font-weight:600; }
+  #statusMenu .smk { width:22px; height:20px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex:none; }
+  /* compact filter pills: a colored count badge + short label, wrap-friendly so more
+     toggles can be added without crowding the bar. Active state fills with the pill color. */
+  #bar .pills { margin-left:auto; display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; align-items:center; }
+  .pill { display:inline-flex; align-items:center; gap:6px; border:1px solid #ffffff2e; background:#ffffff12; color:#fff; border-radius:7px; padding:3px 8px; cursor:pointer; transition:background .12s,border-color .12s; line-height:1; }
+  .pill .n { font-size:11.5px; font-weight:800; background:#ffffff2b; border-radius:5px; padding:1px 5px; min-width:14px; text-align:center; }
+  .pill .l { font-size:11px; opacity:.9; white-space:nowrap; }
+  .pill:hover { border-color:#ffffff70; }
+  .pill.df.active { background:#15803d; border-color:#22c55e; }
+  .pill.tab.active { background:#1d4ed8; border-color:#3b82f6; }
+  .pill.bey.active { background:#0f766e; border-color:#14b8a6; }
+  .pill.rev.active { background:#b91c1c; border-color:#ef4444; }
+  .pill.scr.active { background:#0e7490; border-color:#22d3ee; }
+  /* disagreement: always purple-filled so it stands out as a flag */
+  .pill.dis { background:#7c3aed; border-color:#a78bfa; }
+  .pill.dis:hover { border-color:#ede9fe; }
+  .pill.dis.active { background:#6d28d9; box-shadow:0 0 0 2px rgba(167,139,250,.5); }
+  #toast { position:fixed; bottom:14px; right:14px; background:#143; color:#fff; padding:8px 12px; border-radius:6px;
+           opacity:0; transition:opacity .25s; pointer-events:none; z-index:120; }
+  #toast.err { background:#922; }
+  #toast.show { opacity:.97; }
+  .chip { display:inline-block; border-radius:10px; padding:1px 8px; margin:1px 2px; font-size:11px; white-space:nowrap; }
+  .opt-sw { display:inline-block; width:11px; height:11px; border-radius:3px; border:1px solid; margin-right:7px; vertical-align:-1px; }
+  .tabulator-edit-list-item.active { background:#2d6cdf !important; color:#fff !important; font-weight:600; }
+  /* obvious "add option" button in dropdown headers */
+  .addopt { cursor:pointer; display:inline-block; color:#fff; background:#3b6fe0; font-weight:800;
+            font-size:13px; line-height:17px; min-width:18px; height:18px; text-align:center; padding:0 4px;
+            border-radius:5px; margin-left:5px; box-shadow:0 1px 2px rgba(0,0,0,.2); vertical-align:middle; }
+  .addopt:hover { background:#234fb0; transform:translateY(-1px); }
+  .more-cell { cursor:pointer; }
+  .more-empty { color:#aaadb5; font-style:italic; }
+  a.src { color:var(--accent); text-decoration:none; }
+  /* table polish: light header, zebra rows, thin borders, generous padding */
+  .tabulator { border:1px solid #e2e6ec; background:#fff; }
+  .tabulator .tabulator-header { background:#eef1f5; border-bottom:1px solid #d6dbe2; }
+  .tabulator .tabulator-header .tabulator-col { background:transparent; border-right:1px solid #e1e5eb; }
+  /* Frozen header columns sit above the scrolling ones (sticky, z-index:11), but a
+     transparent fill let the columns scrolling beneath them show through — which reads
+     as the scrolling header overlapping the fixed columns. Give them the header's
+     opaque background so scrolling content is hidden behind them. (Body frozen cells
+     already inherit an opaque row background, so only the header needed this.) */
+  .tabulator .tabulator-header .tabulator-col.tabulator-frozen { background:#eef1f5; }
+  .tabulator .tabulator-header .tabulator-col .tabulator-col-title { font-weight:600; color:#39424f; white-space:normal; line-height:1.2; }
+  /* dropdown affordance: a faint ▾ that appears on cell hover (empty cells still look empty) */
+  .tabulator-cell.dd-cell { position:relative; }
+  .tabulator-cell.dd-cell::after { content:"▾"; position:absolute; right:5px; top:50%; transform:translateY(-50%); color:#98a2b3; font-size:11px; opacity:0; transition:opacity .12s; pointer-events:none; }
+  .tabulator-cell.dd-cell:hover::after { opacity:.85; }
+  .tabulator-row { background:#fff; border-bottom:1px solid #eef1f4; }
+  .tabulator-row.r-even { background:#f6f8fb; }
+  .tabulator-row:hover { background:#eaf1ff; }
+  /* non-frozen cells are transparent (show row bg); frozen cells use the theme's
+     background-color:inherit, so they pick up zebra + hover from the row automatically. */
+  .tabulator-cell { white-space:pre-wrap; background-color:transparent; border-right:1px solid #eef1f4; padding:5px 9px; color:#27313f; }
+  .st { font-weight:800; font-size:13px; line-height:1; }
+  /* Fast, full-cell tooltip for the status marker. The native `title` had a ~½s browser
+     delay we can't tune; this custom tip is triggered anywhere in the cell (via the
+     column's cellMouse* events), shows in ~130ms, and is fixed-positioned on the body so
+     the frozen column's overflow never clips it. */
+  #cellTip { position:fixed; z-index:200; max-width:300px; pointer-events:none;
+    background:#1f2533; color:#fff; font-size:12px; line-height:1.4; padding:6px 9px;
+    border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.3); opacity:0; transition:opacity .1s; }
+  #cellTip.show { opacity:.97; }
+  .pin { cursor:pointer; opacity:.2; transition:opacity .12s; }
+  .tabulator-row:hover .pin { opacity:.55; }
+  .pin.on { opacity:1; }
+  /* 📓 opens the dataset's curation notebook on GitHub (main); shown only when a notebook exists */
+  .nblink { cursor:pointer; opacity:.35; text-decoration:none; font-size:13px; line-height:1; transition:opacity .12s; }
+  .tabulator-row:hover .nblink { opacity:.75; }
+  .nblink:hover { opacity:1; }
+  .tabulator-row.pinned .tabulator-cell.pincol { box-shadow: inset 3px 0 0 #f59e0b; }
+  /* A pinned row is a Tabulator frozen row, rendered inside `.tabulator-header` (see
+     forwardFrozenRowScroll), and the theme turns text selection off there for the column titles.
+     Inherited, that left a pinned row's text unselectable: double-clicking a cell to select and
+     copy it (unique_name above all) did nothing, while the same cell worked unpinned. */
+  .tabulator .tabulator-frozen-rows-holder { -webkit-user-select:text; user-select:text; }
+  .tabulator-cell.single-line { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tabulator-cell.wrap-cell { white-space:normal !important; height:auto; line-height:1.7; }
+  /* Long comments are collapsed to CMT_CLAMP_LINES lines with a "▾ more" toggle. This is not
+     only cosmetic: a full comment can make a row taller than the window, and Tabulator anchors
+     a cell's editor list to the BOTTOM of the cell — on a window-tall row that lands the list
+     off-screen (see clampEditList). Capping the row height keeps every editor reachable. */
+  .tabulator-cell .cmt { white-space:pre-wrap; }
+  .tabulator-cell .cmt.clamped { display:-webkit-box; -webkit-line-clamp:var(--cmt-lines,4);
+    -webkit-box-orient:vertical; overflow:hidden; }
+  .cmt-more { display:block; margin-top:2px; border:0; background:transparent; cursor:pointer;
+    padding:0; font:inherit; font-size:11.5px; color:#2d6cdf; opacity:.85; }
+  .cmt-more:hover { opacity:1; text-decoration:underline; }
+  /* modal */
+  #overlay { position:fixed; inset:0; background:rgba(20,26,38,.45); display:none; z-index:100; }
+  #overlay.show { display:block; }
+  #modal { position:absolute; top:0; right:0; height:100%; width:520px; max-width:92vw; background:#fff;
+           box-shadow:-4px 0 18px rgba(0,0,0,.2); display:flex; flex-direction:column; }
+  #modal header { padding:12px 16px; background:var(--bar); color:#fff; display:flex; justify-content:space-between; align-items:center; }
+  #modal header .sub { font-size:12px; opacity:.8; }
+  #modal .body { padding:12px 16px; overflow:auto; }
+  #modal .field { margin-bottom:16px; }
+  #modal .field h4 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#555; }
+  #modal .opts { display:flex; flex-wrap:wrap; gap:4px; }
+  .opt { cursor:pointer; border-radius:11px; padding:2px 9px; font-size:12px; border:2px solid transparent; opacity:.55; user-select:none; }
+  .opt.sel { opacity:1; border-color:#33415580; font-weight:600; }
+  .addrow { margin-top:6px; display:flex; gap:5px; }
+  .addrow input { flex:1; padding:4px 7px; border:1px solid #ccd; border-radius:5px; font-size:12px; }
+  .addrow button { border:0; background:#e6edff; color:#23408e; border-radius:5px; padding:3px 9px; cursor:pointer; font-size:12px; }
+  #modal button.close { background:transparent; color:#fff; border:0; font-size:20px; cursor:pointer; }
+  /* dropdown / list popups (cell editors + header-filter selects): keep them above
+     everything and scrollable, so a long option list is never clipped off-screen or
+     hidden behind frozen columns. */
+  .tabulator-edit-list, .tabulator-edit-select-list {
+    z-index: 10050 !important;
+    max-height: 50vh; overflow-y: auto;
+    box-shadow: 0 10px 28px rgba(0,0,0,.24);
+    border:1px solid #cfd6df; border-radius:8px; background:#fff;
+  }
+  /* active-filter cues: highlight any column whose header filter is set and the
+     global search box, so it is obvious data is being filtered (not "missing"). */
+  .tabulator .tabulator-col { position:relative; }
+  .tabulator .tabulator-col.hf-active { background:#fff3d6 !important; }
+  .tabulator .tabulator-col.hf-active .tabulator-col-title { color:#9a3412; }
+  .tabulator .tabulator-col.hf-active::after {
+    content:""; position:absolute; left:0; right:0; bottom:0; height:3px; background:#f59e0b; z-index:2;
+  }
+  #bar .search-wrap input.active { background:#ffffff26; box-shadow:0 0 0 2px #f59e0b inset; }
+  #clearFilters, #shareLink { display:none; align-items:center; gap:6px; cursor:pointer; white-space:nowrap;
+    border:1px solid #f59e0b; background:#f59e0b26; color:#ffe6b0; border-radius:8px; padding:6px 11px; font-size:12px; }
+  #clearFilters.show, #shareLink.show { display:inline-flex; }
+  #clearFilters:hover { background:#f59e0b40; }
+  /* 🔗 share button appears together with "Clear filters" (i.e. whenever a view is filtered) */
+  #shareLink { border-color:#38bdf8; background:#38bdf826; color:#cdeeff; }
+  #shareLink:hover { background:#38bdf840; }
+  #count.filtered { color:#fbbf24; font-weight:700; }
+  /* the shown-count's total (Y) under-counts datasets actually examined (a record can cite several
+     source links); a dotted underline marks it as carrying a hover tooltip with a rough total. */
+  .hasinfo { text-decoration:underline dotted; text-underline-offset:2px; cursor:help; }
+  /* leftmost column stacks the 📌 pin and (on 🤖 rows) the ✓ verify action vertically */
+  .pincell { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  /* thin divider grouping the collection pills from the workflow-flag pills */
+  .pill-sep { width:1px; align-self:stretch; margin:2px 3px; background:#ffffff33; }
+  /* compact verify action: a small ✓ icon next to the pin, shown only on AI-reviewed (🤖) rows */
+  .vmark { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px;
+           border-radius:5px; background:#0891b2; color:#fff; font-size:12px; font-weight:800; line-height:1;
+           border:1px solid #0e7490; box-shadow:0 1px 2px rgba(0,0,0,.18); }
+  .vmark:hover { background:#0e7490; transform:translateY(-1px); }
+  /* verify confirmation dialog (pick name + read-and-agree gate, replaces the top-bar selector) */
+  .voverlay { position:fixed; inset:0; background:rgba(20,26,38,.5); display:none; z-index:140; align-items:center; justify-content:center; }
+  .voverlay.show { display:flex; }
+  .vdialog { background:#fff; border-radius:12px; width:430px; max-width:92vw; box-shadow:0 16px 48px rgba(0,0,0,.3); padding:18px 20px; }
+  .vdialog h3 { margin:0 0 2px; font-size:16px; color:#15303f; }
+  .vdialog .vsub { font-size:12px; color:#6b7686; margin-bottom:12px; word-break:break-all; }
+  .vdialog .vrow { margin:10px 0; font-size:13px; color:#27313f; }
+  .vdialog .vrow.sugg { background:#ecfeff; border:1px solid #a5f3fc; color:#155e75; border-radius:8px; padding:7px 10px; }
+  .vdialog select { font-size:13px; padding:4px 7px; border:1px solid #ccd; border-radius:6px; }
+  .vagree { display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:#3a3a3a; background:#fff7ed;
+            border:1px solid #fed7aa; border-radius:8px; padding:9px 11px; cursor:pointer; }
+  .vagree input { margin-top:2px; }
+  .vactions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  .vactions button { border:0; border-radius:7px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  #vCancel { background:#eef1f5; color:#333; }
+  #vConfirm { background:#0891b2; color:#fff; font-weight:700; }
+  #vConfirm:disabled { opacity:.45; cursor:not-allowed; }
+  /* leftmost status column: now click-to-sort (▾ still opens the filter menu) */
+  .tabulator .tabulator-col[tabulator-field="_status"]:not(.hf-active) { cursor:pointer; }
+  /* tri-state status entries (include / exclude), matching the column popover's language */
+  #statusMenu .smi .smlbl { flex:1; }
+  #statusMenu .smi.inc { background:#eafaef; font-weight:600; }
+  #statusMenu .smi.exc { background:#fdeded; }
+  #statusMenu .smi.exc .smlbl { text-decoration:line-through; color:#8a5050; }
+  #statusMenu .smi .smst { font-size:11px; font-weight:800; }
+  #statusMenu .smi.inc .smst { color:#15803d; }
+  #statusMenu .smi.exc .smst { color:#b91c1c; }
+  #statusMenu .smhint { padding:5px 9px 3px; font-size:10.5px; color:#7b8492; line-height:1.35; }
+
+  /* ---- active-filter summary strip -----------------------------------------
+     One always-readable line spelling out every constraint in effect (view pill,
+     status, column include/exclude sets, text queries, search) with a ✕ per chip,
+     so "why am I seeing these rows" never requires scanning column headers. */
+  #fbar { display:none; align-items:center; flex-wrap:wrap; gap:6px; padding:6px 16px;
+          background:#fffbeb; border-bottom:1px solid #fcd34d; }
+  #fbar.show { display:flex; }
+  #fbar .fb-lead { font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; color:#92400e; }
+  .fchip { display:inline-flex; align-items:center; gap:7px; background:#fff; border:1px solid #e7cd93;
+           border-radius:999px; padding:3px 4px 3px 10px; font-size:12px; color:#3f3320; max-width:min(520px,58vw); }
+  .fchip .ftxt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fchip b { font-weight:700; color:#7c2d12; }
+  .fchip .neg { color:#b91c1c; font-weight:600; }
+  .fchip .op { color:#6b7280; font-size:10.5px; font-weight:700; letter-spacing:.03em; }
+  .fchip .fx { cursor:pointer; width:17px; height:17px; border-radius:50%; display:inline-flex; align-items:center;
+               justify-content:center; background:#f5e7c8; color:#7c2d12; font-size:11px; font-weight:800; flex:none; }
+  .fchip .fx:hover { background:#e0a92c; color:#fff; }
+  #fbar .fb-clear { margin-left:auto; cursor:pointer; border:1px solid #b45309; background:#fef3c7; color:#7c2d12;
+                    border-radius:7px; padding:4px 10px; font-size:12px; font-weight:600; white-space:nowrap; }
+  #fbar .fb-clear:hover { background:#fde68a; }
+
+  /* ---- tri-state column filter: header button + popover --------------------- */
+  .hfbtn { display:flex; align-items:center; gap:5px; width:100%; cursor:pointer; border:1px solid #c8d0da;
+           border-radius:6px; background:#fff; padding:3px 6px; font:inherit; font-size:11.5px; color:#7b8492;
+           min-height:24px; text-align:left; overflow:hidden; }
+  .hfbtn:hover { border-color:#7ea2dd; background:#f2f7ff; color:#1e3a8a; }
+  .hfbtn.on { border-color:#d97706; background:#fffbeb; color:#7c2d12; }
+  .hfbtn .hfsum { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .hfbtn .hfn { font-weight:800; }
+  .hfbtn .hfn.inc { color:#15803d; }
+  .hfbtn .hfn.exc { color:#b91c1c; }
+  #filterPop { position:fixed; display:none; z-index:135; width:300px; background:#fff; border:1px solid #cfd6df;
+               border-radius:10px; box-shadow:0 14px 40px rgba(0,0,0,.24); overflow:hidden; }
+  #filterPop.show { display:block; }
+  #filterPop .fp-head { display:flex; align-items:center; gap:8px; padding:8px 10px; background:#eef1f5;
+                        border-bottom:1px solid #dfe4ea; }
+  #filterPop .fp-title { font-weight:700; font-size:12.5px; color:#27313f; flex:1; }
+  #filterPop .fp-x { cursor:pointer; font-size:16px; color:#6b7280; line-height:1; padding:0 2px; }
+  #filterPop .fp-x:hover { color:#111827; }
+  #filterPop .fp-mode { display:flex; margin:9px 10px 0; border:1px solid #cfd6df; border-radius:7px; overflow:hidden; }
+  #filterPop .fp-mode button { flex:1; border:0; background:#fff; padding:5px 6px; font:inherit; font-size:11.5px;
+                               cursor:pointer; color:#4b5563; }
+  #filterPop .fp-mode button + button { border-left:1px solid #cfd6df; }
+  #filterPop .fp-mode button.on { background:#1d4ed8; color:#fff; font-weight:700; }
+  #filterPop .fp-hint { padding:7px 10px 0; font-size:10.5px; color:#7b8492; line-height:1.4; }
+  #filterPop .fp-search { margin:8px 10px 0; }
+  #filterPop .fp-search input { width:100%; padding:5px 8px; border:1px solid #cfd6df; border-radius:6px;
+                                font:inherit; font-size:12px; }
+  #filterPop .fp-list { max-height:44vh; overflow:auto; padding:6px; margin-top:4px; }
+  #filterPop .fp-o { display:flex; align-items:center; gap:7px; padding:4px 6px; border-radius:6px; cursor:pointer;
+                     font-size:12px; color:#27313f; }
+  #filterPop .fp-o:hover { background:#eef4ff; }
+  #filterPop .fp-o .mk { width:17px; height:17px; border-radius:5px; border:1px solid #cbd2dc; background:#fff;
+                         color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:11px;
+                         font-weight:800; flex:none; }
+  #filterPop .fp-o .lbl { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #filterPop .fp-o .n { font-size:10.5px; color:#98a2b3; font-variant-numeric:tabular-nums; flex:none; }
+  #filterPop .fp-o.inc { background:#eafaef; }
+  #filterPop .fp-o.inc .mk { background:#16a34a; border-color:#15803d; }
+  #filterPop .fp-o.exc { background:#fdeded; }
+  #filterPop .fp-o.exc .mk { background:#dc2626; border-color:#b91c1c; }
+  #filterPop .fp-o.exc .lbl { text-decoration:line-through; color:#8a5050; }
+  #filterPop .fp-o .warn { color:#b45309; flex:none; font-size:11px; }
+  #filterPop .fp-none { padding:8px 10px; font-size:11.5px; color:#8a93a0; font-style:italic; }
+  #filterPop .fp-foot { display:flex; align-items:center; gap:8px; padding:7px 10px; border-top:1px solid #e5e8ee;
+                        background:#fafbfc; }
+  #filterPop .fp-sum { flex:1; font-size:11px; color:#4b5563; line-height:1.35; }
+  #filterPop .fp-clear { cursor:pointer; border:1px solid #cfd6df; background:#fff; border-radius:6px; padding:3px 8px;
+                         font:inherit; font-size:11.5px; color:#374151; white-space:nowrap; }
+  #filterPop .fp-clear:hover { background:#f1f5f9; }
+  /* filters apply live, so this only closes the popover — "Done", not "Apply". */
+  #filterPop .fp-done { cursor:pointer; border:0; background:#1d4ed8; color:#fff; border-radius:6px; padding:4px 13px;
+                        font:inherit; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  #filterPop .fp-done:hover { background:#1e40af; }
+  #statusMenu .smdone { display:block; width:calc(100% - 8px); margin:6px 4px 2px; cursor:pointer; border:0;
+                        background:#1d4ed8; color:#fff; border-radius:6px; padding:6px 10px; font:inherit;
+                        font-size:12px; font-weight:700; }
+  #statusMenu .smdone:hover { background:#1e40af; }
+</style>
+<script>window.DF_STATIC = true;</script>
+</head>
+<body>
+<div id="bar">
+  <a class="brand" href="https://github.com/TabArena/data-foundry" target="_blank" rel="noopener" title="Open the Data Foundry repository on GitHub"><span class="logo">DF</span><div><div class="t">Data Foundry</div><div class="s">curation log</div></div></a>
+  <a class="guide-btn" href="guidelines.html" target="_blank" rel="noopener" title="Read the curation guidelines / tutorial">📖 Guidelines</a>
+  <button class="guide-btn" id="aboutBtn" type="button" title="About this page — context, goals, and links">ℹ About</button>
+  <div class="search-wrap"><input type="text" id="search" placeholder="Search… (all terms must match · !word excludes)"
+    title="Searches every field of every dataset. Several words = ALL must match (AND); !word excludes; &quot;quote&quot; for a phrase. A search deliberately spans all datasets, ignoring the pills / status / column filters." /></div>
+  <span class="hint" id="count"></span>
+  <span class="hint" id="claimsInfo"></span>
+  <span id="clearFilters" title="Clear search, status filter, pills, and all column filters">✕ Clear filters</span>
+  <span id="shareLink" title="Copy a link that reopens this exact view (pill, status, search, column filters, sort)">🔗 Copy link</span>
+  <div class="pills">
+    <button class="pill df" id="pillDf" title="Filter: datasets in Data Foundry"><span class="n" id="dfN">0</span><span class="l">Data Foundry</span></button>
+    <button class="pill tab" id="pillTab" title="Filter: datasets shipped in TabArena v0.1"><span class="n" id="tabN">0</span><span class="l">TabArena v0.1</span></button>
+    <button class="pill bey" id="pillBey" title="Filter: datasets shipped in BeyondArena"><span class="n" id="beyN">0</span><span class="l">BeyondArena</span></button>
+    <span class="pill-sep"></span>
+    <button class="pill rev" id="pillRev" title="Filter: datasets to review — untriaged (⚠) plus AI-reviewed but unverified (🤖). Use the status funnel to see one group at a time."><span class="n" id="revN">0</span><span class="l">Review</span></button>
+    <button class="pill scr" id="pillScr" title="Filter: the screening queue: AI-screened records (AI (UNVERIFIED) in Checked by) that were not rejected, sorted by priority, highest first. Verify each and send it to /add-dataset."><span class="n" id="scrN">0</span><span class="l">Screening</span></button>
+    <button class="pill dis" id="pillDis" title="Filter: open disagreements — unresolved ones, plus shipped-but-disputed (Yes (Disagreement)) to re-evaluate"><span class="n" id="disN">0</span><span class="l">⚡ Disagreement</span></button>
+  </div>
+</div>
+<div id="fbar"></div>
+<div id="grid"></div>
+<div id="toast"></div>
+<div id="cellTip"></div>
+<div id="statusMenu"></div>
+<div id="filterPop"></div>
+
+<div id="overlay">
+  <div id="modal">
+    <header>
+      <div><div id="m-title"></div><div class="sub" id="m-sub"></div></div>
+      <button class="close" id="m-close" title="Close">×</button>
+    </header>
+    <div class="body" id="m-body"></div>
+  </div>
+</div>
+
+<div id="verifyOverlay" class="voverlay">
+  <div class="vdialog">
+    <h3>Verify dataset</h3>
+    <div class="vsub" id="vName"></div>
+    <div class="vrow sugg" id="vSugg"></div>
+    <div class="vrow">Reviewer: <select id="vCurator"></select></div>
+    <label class="vagree"><input type="checkbox" id="vAgree" />
+      <span>I carefully read this dataset's info (comments, links, AI assessment) and confirm this decision.
+      This removes the &ldquo;AI&nbsp;(UNVERIFIED)&rdquo; flag, records me as the reviewer, and relabels the
+      AI disclaimer as a plain &ldquo;AI summary&rdquo;.</span></label>
+    <div class="vactions">
+      <button id="vCancel" type="button">Cancel</button>
+      <button id="vConfirm" type="button" disabled>✓ Verify</button>
+    </div>
+  </div>
+</div>
+
+<div id="aboutOverlay" class="voverlay">
+  <div class="vdialog">
+    <h3>About — Data Foundry curation</h3>
+    <p>This page is the <strong>curation log</strong> behind <strong>TabArena</strong> and
+    <strong>BeyondArena</strong>: one record per candidate tabular dataset, tracking whether it
+    belongs in the benchmark, why, how it should be split, and how it is processed. Curators triage
+    the backlog here (edit → commit → PR); an AI assistant can draft a <em>provisional</em> triage
+    (🤖) that a human then verifies.</p>
+    <p><strong>Goal:</strong> assemble a high-quality, representative collection of real-world tabular
+    ML tasks for an open, living benchmark — and keep the curation reasoning transparent and reproducible.</p>
+    <p><strong>Links</strong></p>
+    <ul>
+      <li><a href="https://tabarena.ai" target="_blank" rel="noopener">tabarena.ai</a> — the living benchmark &amp; leaderboard</li>
+      <li><a href="https://github.com/TabArena/data-foundry" target="_blank" rel="noopener">github.com/TabArena/data-foundry</a> — this curation toolkit</li>
+      <li><a href="https://github.com/TabArena" target="_blank" rel="noopener">github.com/TabArena</a> — our broader efforts</li>
+      <li><a href="guidelines.html" target="_blank" rel="noopener">Curation guidelines</a>, rendered from the
+          <a href="guidelines.html#doc=knowledge-curation/SKILL.md" target="_blank" rel="noopener">curation knowledge</a> and
+          <a href="guidelines.html#doc=knowledge-data-foundry/SKILL.md" target="_blank" rel="noopener">Data Foundry</a> skills
+          the AI curators read (<a href="https://github.com/TabArena/data-foundry/tree/main/.claude/skills/knowledge-curation" target="_blank" rel="noopener">on GitHub</a>)</li>
+    </ul>
+    <div class="vactions"><button id="aboutClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<script>
+// ----------------------------------------------------------------------------
+// Mode. The same page powers the live local dashboard (read/write against the
+// Python server) and the public, read-only static build for GitHub Pages. The
+// static build injects `window.DF_STATIC = true` ahead of this script; in that
+// mode the two reads come from sibling JSON files and every write path / editing
+// affordance is dropped (view, search, sort, filter, pin still work entirely
+// client-side).
+const STATIC = !!window.DF_STATIC;
+const SCHEMA_URL = STATIC ? "./schema.json" : "/api/schema";
+const RECORDS_URL = STATIC ? "./records.json" : "/api/records";
+
+// ----------------------------------------------------------------------------
+// Layout config — tweak freely.
+const PRIMARY = [
+  "checked_by", "unique_name", "data_foundry_status", "claim_holder", "suggestion", "priority", "decision_markers",
+  "tags", "name", "source_links", "comments", "year", "domain", "reference",
+];
+const EXTRA = ["original_source", "collections", "required_split", "problem_type", "original_data_state"];
+const HIDDEN = new Set(["data_modality", "usable_task_type", "given_task_type"]);
+// Shown but never edited in the grid (the server refuses them too): the review is long and is never deleted.
+const READ_ONLY = new Set(["review"]);
+// The record file's mtime when this tab read it; an edit sends it back and the server answers 409 if the file changed.
+const MTIME_KEY = "record_mtime_ns";
+const FROZEN = new Set(["_status", "checked_by", "unique_name"]);
+const YEARS = Array.from({ length: 2027 - 1950 + 1 }, (_, i) => String(2027 - i));  // recent first; also free-text
+// Number fields: the values their editor and column filter offer (the record schema allows exactly these).
+const NUMBER_VALUES = { priority: [1, 2, 3, 4, 5] };
+// The order the table opens in (grouped by status); a shared link only carries a sort that differs from it.
+const DEFAULT_SORT = [{ column: "_status", dir: "asc" }];
+
+// ----------------------------------------------------------------------------
+// Colors. Each option gets a deterministic color from its text; a few fields
+// are coloured semantically instead (good=green, bad=red, warn=amber, neutral=grey).
+const SEM = {
+  good: { bg: "#d6f5dd", fg: "#14692f" },
+  bad:  { bg: "#ffd7d7", fg: "#911c1c" },
+  warn: { bg: "#fde68a", fg: "#7d5310" },
+  pink: { bg: "#fbcfe8", fg: "#9d174d" },
+  neutral: { bg: "#e4e4ea", fg: "#4a4a55" },
+};
+// Prominent, fixed colors for the most important New Tag values (stand out vs. the auto palette).
+const CUSTOM = {
+  // The merged "Data Foundry" field mixes integration-status tags (DF: …, coloured
+  // semantically below) with benchmark-collection membership (coloured here so the two
+  // kinds of value are visually distinct in the same cell).
+  data_foundry_status: {
+    "TabArena (v0.1)": { bg: "#1e3a8a", fg: "#ffffff" },  // dark blue
+    "BeyondArena":     { bg: "#0e7490", fg: "#ffffff" },  // teal
+  },
+  // Priority 1-5 (set by /screen-candidates): the darker, the sooner a curator should verify the record.
+  priority: {
+    "5": { bg: "#1e3a8a", fg: "#ffffff" },
+    "4": { bg: "#2563eb", fg: "#ffffff" },
+    "3": { bg: "#93c5fd", fg: "#1e3a8a" },
+    "2": { bg: "#dbeafe", fg: "#1e40af" },
+    "1": { bg: "#eef1f5", fg: "#4a4a55" },
+  },
+  tags: {
+    "Non-IID (Temporal)": { bg: "#f9a8d4", fg: "#831843" },             // rose
+    "Non-IID (Grouped)":  { bg: "#d8b4fe", fg: "#5b21b6" },             // lila
+    "New IID":            { bg: "#86efac", fg: "#14532d" },             // green
+    "Larger IID Data":    { bg: "#1e3a8a", fg: "#ffffff" },             // dark blue
+    "2nd Tier / Scientific Discovery": { bg: "#fde047", fg: "#713f12" }, // yellow
+    "?":                  { bg: "#fdba74", fg: "#9a3412" },             // yellow/red (alert)
+  },
+};
+const SEMANTIC = {
+  data_foundry_status: { "DF: Yes": "good", "DF: Suspended": "warn", "DF: Much work": "warn" },
+  suggestion: { "Yes": "good", "Yes (Disagreement)": "warn", "No": "bad", "No (Retired)": "bad", "TBD -> Yes": "warn", "TBD -> 2nd Tier": "warn", "Disagreement": "bad" },
+  decision_markers: {
+    // bad / disqualifying -> red
+    "Wrong Domain / Source Modality": "bad", "AHDS (Artifical/Handmade/Deterministic/Simulated)": "bad",
+    "Duplicate": "bad", "Missing source information": "bad", "Outdated": "bad", "Data Quality Issue": "bad",
+    "Trivial": "bad", "Ethical Issue": "bad", "Too Small": "bad", "Not Representative": "bad",
+    "Not Available (from Paper))": "bad", "Out-of-scope Task (CTR/RecSys/Ranking)": "bad",
+    "No Good Target (yet)": "bad", "No Good Target / Scientific Discovery": "bad",
+    // in progress / fixable -> amber
+    "Needs extensive data wrangling": "warn", "TBD": "warn",
+    // requested -> pink
+    "Data Requested": "pink",
+    // descriptive / neutral -> grey
+    "Time-series (Classification)": "neutral", "Time-series (Forecasting)": "neutral",
+    "Time-series (Regression)": "neutral", "Image": "neutral", "NLP (Text)": "neutral", "Robotics (RL)": "neutral",
+  },
+};
+const PEOPLE_COLORED = new Set(["Lennart", "Andrej"]);  // everyone else in checked_by -> grey
+function hashHue(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 360; }
+// Distinct hue per option spread by the golden angle, so options within a field never collide.
+function autoColor(field, value) {
+  const list = VOCAB[field] || [];
+  const i = list.indexOf(value);
+  const hue = Math.round((i >= 0 ? i * 137.508 : hashHue(String(value))) % 360);
+  return { bg: `hsl(${hue} 65% 89%)`, fg: `hsl(${hue} 55% 30%)` };
+}
+function colorFor(field, value) {
+  if (CUSTOM[field] && CUSTOM[field][value]) return CUSTOM[field][value];
+  if (field === "checked_by" && !PEOPLE_COLORED.has(value)) return SEM.neutral;
+  const sem = SEMANTIC[field] && SEMANTIC[field][value];
+  if (sem) return SEM[sem];
+  return autoColor(field, value);
+}
+function chipHtml(field, value) {
+  const c = colorFor(field, value);
+  return `<span class="chip" style="background:${c.bg};color:${c.fg}">${escapeHtml(value)}</span>`;
+}
+// Colors each option inside the inline list-editor popup with its chip color.
+// Per-cell editor params: reads the cell's current value so already-selected
+// options are marked (✓ + bold) in the popup, each with its color swatch.
+function listEditorParams(field, multi) {
+  return (cell) => {
+    const selected = new Set(asArray(cell.getValue()));
+    return {
+      values: VOCAB[field] || [], multiselect: multi, allowEmpty: true,
+      itemFormatter: (label, value) => {
+        const c = colorFor(field, value);
+        const sw = `<span class="opt-sw" style="background:${c.bg};border-color:${c.fg}"></span>`;
+        const sel = selected.has(value);
+        return `${sw}${sel ? "✓ " : ""}<span${sel ? ' style="font-weight:700"' : ""}>${escapeHtml(label)}</span>`;
+      },
+    };
+  };
+}
+
+// ---- column filters: tri-state (neutral / include / exclude) ---------------
+// Dropdown columns (and number columns: priority) do NOT use Tabulator's own header filters: a
+// Tabulator header filter holds a single value matched one way, which cannot express "has A AND B" or "not C".
+// Instead each such column owns an entry here and the whole set is evaluated inside the
+// one global filter predicate (see applyFilters), which keeps AND/NOT semantics, the
+// summary strip, and shareable links reading from a single source of truth.
+//   colFilters[field] = { inc: [...], exc: [...] }
+//   colModes[field]   = "all" | "any"
+// The picked values and the how-to-combine mode are stored separately on purpose: the mode is a
+// *setting you choose first* ("show rows with ANY of these") and must therefore survive while the
+// column has no picks yet, whereas colFilters only holds columns that actually constrain the view.
+// `mode` applies to `inc` on multiselect columns ("all" = every value must be present); a select
+// column holds one value per row, so its includes are always matched as "any of" (see effMode).
+const colFilters = {};
+const colModes = {};
+const hfButtons = {};                 // field -> the header button element (re-registered on redraw)
+const EMPTY_TOKEN = "∅";         // pseudo-option matching rows with no value in the column
+const EMPTY_LABEL = "(empty)";
+function isDropdownField(name) { const f = BY_NAME[name]; return !!f && ["select", "multiselect", "number"].includes(f.kind); }
+function colMode(field) { return colModes[field] === "any" ? "any" : "all"; }
+function colState(field) {
+  const s = colFilters[field];
+  return { inc: s ? s.inc : [], exc: s ? s.exc : [], mode: colMode(field) };
+}
+// Effective include-combination for a column: single-value columns (select, number) can only ever match one
+// of the picked values, so "all" would be unsatisfiable — report/behave as "any" there.
+function effMode(field, st) { return BY_NAME[field] && BY_NAME[field].kind !== "multiselect" ? "any" : st.mode; }
+function setColState(field, st) {
+  if (st && st.mode) colModes[field] = st.mode;
+  if (st && (st.inc.length || st.exc.length)) colFilters[field] = { inc: st.inc, exc: st.exc };
+  else delete colFilters[field];
+  refreshHfButton(field);
+  applyFilters();
+}
+// Pick the mode on its own, before (or after) choosing any values.
+function setColMode(field, mode) {
+  colModes[field] = mode === "any" ? "any" : "all";
+  applyFilters();
+}
+function optLabel(v) { return v === EMPTY_TOKEN ? EMPTY_LABEL : v; }
+// Tokens are strings (they come from the popover and the URL hash), while a number column holds numbers:
+// compare both as strings, so the priority filter's "5" matches a stored 5.
+function rowHasValue(field, d, token) {
+  const vals = asArray(d[field]).map(String);
+  return token === EMPTY_TOKEN ? vals.length === 0 : vals.includes(String(token));
+}
+function colFiltersPass(d) {
+  for (const field of Object.keys(colFilters)) {
+    const st = colState(field);
+    if (st.exc.some(v => rowHasValue(field, d, v))) return false;
+    if (st.inc.length) {
+      const ok = effMode(field, st) === "all"
+        ? st.inc.every(v => rowHasValue(field, d, v))
+        : st.inc.some(v => rowHasValue(field, d, v));
+      if (!ok) return false;
+    }
+  }
+  return true;
+}
+// Compact, URL-safe encoding for shareable links: "mode=any|+Yes|-No (Retired)".
+// A bare value (no +/-) is read as an include, so links from before tri-state filters
+// existed (#hf.suggestion=Yes) still restore correctly. A "+" typed into a link by hand
+// (#hf.priority=+5|+4) reaches us as a space (URLSearchParams reads "+" as " "), so a
+// leading space is an include too; copied links encode the "+" as %2B.
+function encodeColState(st) {
+  const parts = [];
+  if (st.mode === "any") parts.push("mode=any");
+  for (const v of st.inc) parts.push("+" + v);
+  for (const v of st.exc) parts.push("-" + v);
+  return parts.join("|");
+}
+function decodeColState(raw) {
+  const st = { inc: [], exc: [], mode: "all" };
+  for (const part of String(raw || "").split("|")) {
+    if (!part) continue;
+    if (part === "mode=any" || part === "mode=all") { st.mode = part.slice(5); continue; }
+    if (part[0] === "+" || part[0] === " ") st.inc.push(part.slice(1));
+    else if (part[0] === "-") st.exc.push(part.slice(1));
+    else st.inc.push(part);
+  }
+  return st;
+}
+
+// ---- text queries (column text filters + the global search) ------------------
+// Several whitespace-separated terms must ALL match (AND); `!term` must NOT match;
+// "quoted phrase" keeps spaces. This is what gives the text columns and the search box
+// the same AND/NOT power the dropdown columns get from tri-state options.
+function parseQuery(raw) {
+  const pos = [], neg = [];
+  const re = /(!?)(?:"([^"]*)"|(\S+))/g;
+  let m;
+  while ((m = re.exec(String(raw || "")))) {
+    const term = (m[2] != null ? m[2] : m[3] || "").trim().toLowerCase();
+    if (term) (m[1] ? neg : pos).push(term);
+  }
+  return { pos, neg };
+}
+function queryIsEmpty(q) { return !q.pos.length && !q.neg.length; }
+function queryMatches(q, haystack) {
+  const hay = String(haystack || "").toLowerCase();
+  return q.pos.every(t => hay.includes(t)) && !q.neg.some(t => hay.includes(t));
+}
+function describeQuery(raw) {
+  const q = parseQuery(raw);
+  const bits = [];
+  if (q.pos.length) bits.push(q.pos.map(t => `“${escapeHtml(t)}”`).join(' <span class="op">AND</span> '));
+  if (q.neg.length) bits.push(`<span class="neg">NOT ${q.neg.map(t => `“${escapeHtml(t)}”`).join(", ")}</span>`);
+  return bits.join(' <span class="op">AND</span> ');
+}
+// Everything a row's text is searched against (all fields, arrays flattened).
+function rowHaystack(d) {
+  return Object.values(d).map(v => (Array.isArray(v) ? v.join(" ") : v == null ? "" : v)).join(" ");
+}
+// Shared config for the free-text column filters (name, comments, links, year, …):
+// Tabulator's own input header filter, but matched with the AND / NOT query syntax.
+const TEXT_FILTER = {
+  headerFilter: "input",
+  headerFilterPlaceholder: "a b · !not",
+  headerFilterFunc: (headerValue, rowValue, rowData) => {
+    if (pinned.has(rowData.unique_name)) return true;   // pinned rows survive every filter
+    const q = parseQuery(headerValue);
+    return queryIsEmpty(q) || queryMatches(q, Array.isArray(rowValue) ? rowValue.join(" ") : rowValue);
+  },
+};
+
+// ----------------------------------------------------------------------------
+let SCHEMA, VOCAB, BY_NAME, table, EXAMINED_TITLE = "";
+const LINK_FIELDS = new Set();
+
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function asArray(v) { return Array.isArray(v) ? v : (v ? [v] : []); }
+function splitLines(v) { return String(v || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean); }
+function toast(msg, err = false) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = err ? "err" : "", 1600);
+}
+// Shared fast tooltip (used by the status column). One element, positioned near the
+// cursor, ~130ms show delay vs. the browser's slow native `title`.
+let _tipTimer = null;
+function showTip(e, text) {
+  clearTimeout(_tipTimer);
+  const el = document.getElementById("cellTip");
+  if (!text) { el.classList.remove("show"); return; }
+  _tipTimer = setTimeout(() => { el.textContent = text; el.classList.add("show"); moveTip(e); }, 130);
+}
+function moveTip(e) {
+  const el = document.getElementById("cellTip");
+  if (!el.classList.contains("show")) return;  // still in the show delay → nothing to move yet
+  const pad = 14, r = el.getBoundingClientRect();
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + r.width > innerWidth)  x = e.clientX - r.width - pad;
+  if (y + r.height > innerHeight) y = e.clientY - r.height - pad;
+  el.style.left = Math.max(4, x) + "px"; el.style.top = Math.max(4, y) + "px";
+}
+function hideTip() { clearTimeout(_tipTimer); document.getElementById("cellTip").classList.remove("show"); }
+// Tip text for a cell whose value is cut off by the column width — "" (no tip) when it
+// fits. Used for `unique_name`: it is one unbreakable token, so a long one is simply
+// clipped, and a hover is the only way to read the rest of it.
+function clippedValueTip(cell) {
+  const el = cell.getElement();
+  return el.scrollWidth > el.clientWidth + 1 ? String(cell.getValue() || "") : "";
+}
+
+// formatters
+function multiChips(field) { return cell => (cell.getValue() || []).map(v => chipHtml(field, v)).join(""); }
+function selectChip(field) { return cell => { const v = cell.getValue(); return v ? chipHtml(field, v) : ""; }; }
+function numberChip(field) {
+  return cell => { const v = cell.getValue(); return v == null || v === "" ? "" : chipHtml(field, String(v)); };
+}
+// The editor of a number column: "(none)" plus the allowed values. It hands back a Number or ""; onEdit
+// turns "" into null.
+function numberEditorParams(field) {
+  return {
+    values: [{ label: "(none)", value: "" }, ...(NUMBER_VALUES[field] || []).map(n => ({ label: String(n), value: n }))],
+    allowEmpty: true,
+    itemFormatter: (label, value) => {
+      if (value === "") return `<span style="color:#8a93a0">${escapeHtml(label)}</span>`;
+      const c = colorFor(field, String(value));
+      return `<span class="opt-sw" style="background:${c.bg};border-color:${c.fg}"></span>${escapeHtml(label)}`;
+    },
+  };
+}
+// A number cell's value as the record stores it: a Number, or null for none.
+function toNumber(v) { return v == null || v === "" ? null : Number(v); }
+function linksFmt(cell) {
+  return splitLines(cell.getValue()).map(u =>
+    /^https?:\/\//.test(u) ? `<a class="src" href="${escapeHtml(u)}" target="_blank" rel="noopener">${escapeHtml(u)}</a>` : escapeHtml(u)
+  ).join("<br>");
+}
+// Single source of truth for a row's status marker + color (first match wins).
+// 🤖 (AI-reviewed, unverified) ranks above a plain Yes/No: the AI's verdict is
+// provisional, so a human must still verify it — that takes precedence over showing
+// the (AI-supplied) suggestion as if it were settled.
+function rowStatus(d) {
+  const st = rowStatusOf(d);
+  // A claim names its holder in the tooltip: others leave the dataset alone until it is released. The live
+  // board's claim (live_claim) carries the stage, the expiry and the note.
+  const lc = d.live_claim;
+  if (!lc) return st;
+  const until = lc.expired ? `expired ${lc.expires_at.slice(0, 10)}` : `until ${lc.expires_at.slice(0, 10)}`;
+  return { ...st, t: `${st.t} · claimed by ${lc.holder} (${lc.stage}, ${until})` + (lc.note ? `: ${lc.note}` : "") };
+}
+function rowStatusOf(d) {
+  const sugg = d.suggestion, df = d.data_foundry_status || [], rev = (d.needs_review || []);
+  if (sugg === "Disagreement" || sugg === "Yes (Disagreement)")
+    return { m: "⚡", bg: "#7c3aed", fg: "#fff",
+             t: sugg === "Yes (Disagreement)" ? "Shipped, but with an open disagreement — to re-evaluate" : "Disagreement — needs resolution" };
+  if (df.includes("DF: Yes"))  return { m: "✓", bg: "#16a34a", fg: "#fff", t: "In Data Foundry" };
+  if (rev.includes("ai_unverified"))
+    return { m: "🤖", bg: "#0891b2", fg: "#fff",
+             t: "AI-reviewed (UNVERIFIED) — a human must verify" + (sugg ? " · AI suggests: " + sugg : "") };
+  if (sugg === "No" || sugg === "No (Retired)")
+    return { m: "✗", bg: "#dc2626", fg: "#fff", t: "Suggestion: " + sugg };
+  if (sugg === "Yes")          return { m: "★", bg: "#2563eb", fg: "#fff", t: "Accepted — not yet in Data Foundry" };
+  if (rev.length)              return { m: "⚠", bg: "#f97316", fg: "#fff", t: "Needs review: " + rev.join(", ") };
+  return { m: "•", bg: "#facc15", fg: "#6b4e00", t: "Pending / other" };
+}
+function statusFmt(cell) {
+  const st = rowStatus(cell.getRow().getData());
+  const el = cell.getElement();
+  // Tooltip is shown via the column's cellMouse* handlers (fast, full-cell) — not a
+  // native `title`, which is slow and felt anchored to the glyph.
+  el.style.background = st.bg; el.style.color = st.fg;
+  return `<span class="st">${st.m}</span>`;
+}
+// Pinned rows stay visible through any filter/search (session-scoped).
+const pinned = new Set();
+function pinFmt(cell) {
+  const d = cell.getRow().getData();
+  const id = d.unique_name;
+  const pin = `<span class="pin${pinned.has(id) ? " on" : ""}" title="Pin this row to keep it visible through filters">📌</span>`;
+  // On AI-reviewed (🤖) rows, the ✓ verify action sits just below the pin.
+  const verify = (!STATIC && (d.needs_review || []).includes("ai_unverified"))
+    ? `<span class="vmark" title="Verify this AI-reviewed dataset — opens a confirm dialog (pick your name, agree you read it)">✓</span>`
+    : "";
+  // 📓 links to the dataset's curation notebook on GitHub (main). Present only for datasets we
+  // have curated (a canonical datasets/**/<name>/<name>.ipynb exists), so it doubles as a
+  // "this is in Data Foundry" affordance. Opens in a new tab; the click is ignored by the pin handler.
+  const nb = d.notebook_url
+    ? `<a class="nblink" href="${d.notebook_url}" target="_blank" rel="noopener" title="Open the curation notebook on GitHub (main): ${d.notebook_path}">📓</a>`
+    : "";
+  // 📄 links to this record's own markdown file on GitHub (main) — present on every row, so a
+  // record can be referenced/shared directly from the UI (live and static build alike).
+  const rec = d.record_url
+    ? `<a class="nblink" href="${d.record_url}" target="_blank" rel="noopener" title="Open this curation record (markdown) on GitHub (main): ${d.record_path}">📄</a>`
+    : "";
+  // 🧩 links to the dataset's v2 definition (dataset.py) in the TabArena v0.2 working copy.
+  const v2 = d.v2_url
+    ? `<a class="nblink" href="${d.v2_url}" target="_blank" rel="noopener" title="Open the TabArena v0.2 definition on GitHub (main): ${d.v2_path}">🧩</a>`
+    : "";
+  return `<span class="pincell">${pin}${rec}${nb}${v2}${verify}</span>`;
+}
+// ---- comments: collapsed by default, click "▾ more" to expand ----------------
+// Records carry multi-paragraph comments, and an unclamped `comments` cell drives the whole
+// row's height (the column is variableHeight). Besides the scrolling cost, a row taller than
+// the window makes every editor on that row unusable — Tabulator positions a cell editor's
+// option list below the cell, so a window-tall cell puts the list off-screen. Clamping the
+// cell to a few lines fixes both, and `clampEditList` covers whatever still overflows.
+const CMT_CLAMP_LINES = 4;
+const CMT_CHARS_PER_LINE = 52;    // ~340px of 13px text; only used to decide "is this long?"
+const cmtExpanded = new Set();    // unique_names whose comment cell is currently expanded
+
+// Cheap line estimate — a real measurement would need a layout pass per cell on every redraw.
+function estLines(text) {
+  return text.split("\n").reduce((n, ln) => n + Math.max(1, Math.ceil(ln.length / CMT_CHARS_PER_LINE)), 0);
+}
+// Returns an element (not an HTML string) so the toggle can own its listeners and stop the
+// click from reaching the cell — otherwise Tabulator would open the textarea editor instead.
+function commentsFmt(cell) {
+  const raw = String(cell.getValue() || "");
+  const wrap = document.createElement("div");
+  if (!raw) return wrap;
+  const id = cell.getRow().getData().unique_name;
+  const long = estLines(raw) > CMT_CLAMP_LINES;
+  const open = cmtExpanded.has(id);
+  const body = document.createElement("div");
+  body.className = "cmt" + (long && !open ? " clamped" : "");
+  body.style.setProperty("--cmt-lines", CMT_CLAMP_LINES);
+  body.textContent = raw;
+  wrap.appendChild(body);
+  if (!long) return wrap;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "cmt-more";
+  btn.textContent = open ? "▴ less" : "▾ more";
+  btn.title = open ? "Collapse this comment" : "Show the full comment (the cell stays editable — click the text)";
+  // Both events must be stopped: Tabulator binds the edit trigger to the cell element, so an
+  // un-stopped click on the toggle would expand the comment *and* drop into the editor.
+  btn.addEventListener("mousedown", e => { e.stopPropagation(); e.preventDefault(); });
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    if (cmtExpanded.has(id)) cmtExpanded.delete(id); else cmtExpanded.add(id);
+    cell.getRow().reformat();
+  });
+  wrap.appendChild(btn);
+  return wrap;
+}
+
+// Tabulator anchors a cell editor's option list to the BOTTOM of the cell element and, when that
+// overflows the window, flips it up by the cell's own height (Popup._fitToScreen). Both rules
+// assume a normal-height cell: on a variableHeight row taller than the window the list ends up
+// entirely above the viewport, invisible and unclickable — and because any stray click then
+// blurs the editor, it reads as "it saved and closed the list on its own". Nudge it back into
+// view once Tabulator has positioned and measured it.
+function clampEditList(el) {
+  const h = el.offsetHeight;
+  const lo = window.scrollY + 8;
+  const hi = window.scrollY + window.innerHeight - h - 8;
+  const top = parseFloat(el.style.top);
+  if (!Number.isFinite(top)) return;
+  const want = Math.max(lo, Math.min(top, Math.max(lo, hi)));
+  if (Math.abs(want - top) > 1) el.style.top = want + "px";
+}
+function watchEditLists() {
+  const obs = new MutationObserver(muts => {
+    for (const m of muts) {
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.classList.contains("tabulator-edit-list") || n.classList.contains("tabulator-edit-select-list")) {
+          requestAnimationFrame(() => clampEditList(n));
+        }
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true });
+}
+
+function togglePin(row) {
+  const id = row.getData().unique_name;
+  if (pinned.has(id)) { pinned.delete(id); try { row.unfreeze(); } catch (e) { /* not frozen */ } }
+  else { pinned.add(id); try { row.freeze(); } catch (e) { /* freeze unsupported */ } }
+  row.reformat();
+  applyFilters();
+}
+
+// A pinned row is a Tabulator *frozen row*, and Tabulator renders those in
+// `.tabulator-frozen-rows-holder` — which it inserts into the HEADER area, outside the
+// scrollable `.tabulator-tableholder`. So a wheel event over a pinned row has no scrollable
+// ancestor and the grid does not move, which reads as the mouse being stuck on that row.
+// Forward the wheel to the body scroller by hand. (The holder exists from table build on,
+// empty until something is pinned, so this is wired once.)
+function forwardFrozenRowScroll() {
+  const grid = document.getElementById("grid");
+  const holder = grid.querySelector(".tabulator-frozen-rows-holder");
+  const scroller = grid.querySelector(".tabulator-tableholder");
+  if (!holder || !scroller) return;
+  holder.addEventListener("wheel", e => {
+    // deltaMode: 0 = pixels, 1 = lines, 2 = pages — normalise to pixels before scrolling.
+    const px = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
+    scroller.scrollTop += e.deltaY * px;
+    scroller.scrollLeft += e.deltaX * px;
+    e.preventDefault();  // without this the page, not the grid, would swallow the scroll
+  }, { passive: false });
+}
+
+// ---- column filter: header button + tri-state popover ----------------------
+// The button sits in Tabulator's header-filter slot and only opens the popover; the
+// popover lists every value of the column (vocabulary ∪ values actually present ∪
+// "(empty)") and cycles each one neutral → include (✓) → exclude (✕) → neutral.
+let popField = null;
+function plainColSummary(field, st) {
+  const parts = [];
+  if (st.inc.length) {
+    parts.push((effMode(field, st) === "all" ? "all of: " : "any of: ") + st.inc.map(optLabel).join(", "));
+  }
+  if (st.exc.length) parts.push("none of: " + st.exc.map(optLabel).join(", "));
+  return `${BY_NAME[field].label} — ${parts.join(" · ")}`;
+}
+function htmlColSummary(field, st) {
+  const parts = [];
+  if (st.inc.length) {
+    const joiner = effMode(field, st) === "all" ? ' <span class="op">AND</span> ' : ' <span class="op">OR</span> ';
+    parts.push(st.inc.map(v => escapeHtml(optLabel(v))).join(joiner));
+  }
+  if (st.exc.length) {
+    parts.push(`<span class="neg">NOT ${st.exc.map(v => escapeHtml(optLabel(v))).join(", ")}</span>`);
+  }
+  return parts.join(' <span class="op">AND</span> ');
+}
+function hfButtonInner(field, st) {
+  if (!st.inc.length && !st.exc.length) return '<span class="hfsum">filter…</span>';
+  const marks = [];
+  if (st.inc.length) marks.push(`<span class="hfn inc">✓${st.inc.length}</span>`);
+  if (st.exc.length) marks.push(`<span class="hfn exc">✕${st.exc.length}</span>`);
+  // With a single constraint there is room to name it; otherwise the counts carry the summary.
+  const only = (st.inc.length + st.exc.length) === 1 ? optLabel(st.inc[0] != null ? st.inc[0] : st.exc[0]) : "";
+  return `${marks.join(" ")}<span class="hfsum">${escapeHtml(only)}</span>`;
+}
+function refreshHfButton(field) {
+  const btn = hfButtons[field];
+  if (!btn) return;
+  const st = colState(field);
+  const on = !!(st.inc.length || st.exc.length);
+  btn.className = "hfbtn" + (on ? " on" : "");
+  btn.innerHTML = hfButtonInner(field, st);
+  btn.title = on
+    ? plainColSummary(field, st) + "  —  click to change"
+    : "Filter this column: click a value to require it (✓), click again to exclude it (✕). Several values combine with AND / NOT.";
+}
+function refreshHfButtons() { for (const f of Object.keys(hfButtons)) refreshHfButton(f); }
+// Custom header-filter "editor": really just a button. It never calls success(), so
+// Tabulator holds no value for the column and colFilters stays the single source of truth.
+function triStateHeaderFilter(field) {
+  return function (cell, onRendered) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    hfButtons[field] = btn;
+    btn.addEventListener("click", e => { e.stopPropagation(); openFilterPop(field, btn); });
+    if (typeof onRendered === "function") onRendered(() => refreshHfButton(field));
+    refreshHfButton(field);
+    return btn;
+  };
+}
+// Every option offered for a column: the vocabulary, plus any stray value present in the
+// data but missing from vocabularies.yaml (⚠ — those are exactly what the Review queue is
+// about), plus "(empty)" for rows with no value. Counts are over all records, not the
+// current view, so they stay stable while you build up a filter.
+function popOptions(field) {
+  const spec = BY_NAME[field] || {};
+  const vocabList = spec.kind === "number" ? (NUMBER_VALUES[field] || []).map(String) : VOCAB[spec.vocab || field] || [];
+  const known = new Set(vocabList);
+  const counts = new Map();
+  let emptyCount = 0;
+  for (const d of table.getData()) {
+    const vals = asArray(d[field]).map(String);
+    if (!vals.length) { emptyCount++; continue; }
+    for (const v of vals) counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  const strays = [...counts.keys()].filter(v => !known.has(v)).sort();
+  return [
+    ...vocabList.map(v => ({ v, n: counts.get(v) || 0 })),
+    ...strays.map(v => ({ v, n: counts.get(v) || 0, stray: true })),
+    { v: EMPTY_TOKEN, n: emptyCount },
+  ];
+}
+function popSearchTerm() {
+  const el = document.querySelector("#filterPop .fp-search input");
+  return el ? el.value : "";
+}
+// Re-rendering replaces the popover's contents, which detaches whatever was clicked — so every
+// interactive handler in here must stopPropagation(), or the outside-click listener would see a
+// node that is no longer inside #filterPop and close the popover after a single click. The point
+// of the popover is building up several constraints, so it must survive clicks.
+function renderFilterPop(keepSearch, focusSearch) {
+  const field = popField;
+  if (!field) return;
+  const pop = document.getElementById("filterPop");
+  const active = document.activeElement;
+  const keepFocus = focusSearch || !!(active && active.closest && active.closest("#filterPop .fp-search"));
+  const st = colState(field), spec = BY_NAME[field];
+  const inc = new Set(st.inc), exc = new Set(st.exc);
+  const all = popOptions(field);
+  const term = String(keepSearch || "").trim().toLowerCase();
+  const shown = term ? all.filter(o => optLabel(o.v).toLowerCase().includes(term)) : all;
+  const multi = spec.kind === "multiselect";
+  const rows = shown.map(o => {
+    const cls = inc.has(o.v) ? " inc" : exc.has(o.v) ? " exc" : "";
+    const mark = inc.has(o.v) ? "✓" : exc.has(o.v) ? "✕" : "";
+    const c = o.v === EMPTY_TOKEN ? { bg: "#f1f2f6", fg: "#8a93a0" } : colorFor(field, o.v);
+    const sw = `<span class="opt-sw" style="background:${c.bg};border-color:${c.fg}"></span>`;
+    const warn = o.stray ? '<span class="warn" title="This value is not in vocabularies.yaml">⚠</span>' : "";
+    return `<div class="fp-o${cls}" data-v="${escapeHtml(o.v)}" title="${escapeHtml(optLabel(o.v))}">`
+      + `<span class="mk">${mark}</span>${sw}<span class="lbl">${escapeHtml(optLabel(o.v))}</span>${warn}`
+      + `<span class="n" title="datasets with this value (of all records)">${o.n}</span></div>`;
+  }).join("") || '<div class="fp-none">No option matches.</div>';
+  const summary = (st.inc.length || st.exc.length)
+    ? htmlColSummary(field, st)
+    : '<span style="color:#8a93a0">No constraint — click values below.</span>';
+  pop.innerHTML =
+    `<div class="fp-head"><span class="fp-title">${escapeHtml(spec.label)}</span><span class="fp-x" title="Close">×</span></div>`
+    + (multi
+      ? `<div class="fp-mode" title="Choose how the values you tick with ✓ combine. Set this first, then tick values.">
+           <button type="button" data-mode="all" class="${st.mode === "all" ? "on" : ""}">match ALL ✓</button>
+           <button type="button" data-mode="any" class="${st.mode === "any" ? "on" : ""}">match ANY ✓</button>
+         </div>`
+      : "")
+    + `<div class="fp-hint">`
+    + (multi
+      ? `Rows must have <b>${st.mode === "all" ? "every" : "at least one"}</b> ✓ value — change that above at any time.<br>`
+      : "✓ values match as “any of” (a row has one value).<br>")
+    + `Click a value: <b>✓ require</b> → <b>✕ exclude</b> → off.</div>`
+    + (all.length > 8 ? `<div class="fp-search"><input type="text" placeholder="find a value…" value="${escapeHtml(keepSearch || "")}" /></div>` : "")
+    + `<div class="fp-list">${rows}</div>`
+    + `<div class="fp-foot"><span class="fp-sum">${summary}</span>`
+    + `<button type="button" class="fp-clear">✕ clear</button>`
+    + `<button type="button" class="fp-done" title="Close this popover (Esc also works) — filters are already applied">Done</button></div>`;
+  pop.querySelector(".fp-x").addEventListener("click", e => { e.stopPropagation(); closeFilterPop(); });
+  pop.querySelector(".fp-done").addEventListener("click", e => { e.stopPropagation(); closeFilterPop(); });
+  pop.querySelector(".fp-clear").addEventListener("click", e => {
+    e.stopPropagation();
+    setColState(field, null);
+    renderFilterPop(keepSearch);
+  });
+  pop.querySelectorAll(".fp-o[data-v]").forEach(el => {
+    el.addEventListener("click", e => { e.stopPropagation(); cycleOption(field, el.dataset.v, keepSearch); });
+  });
+  pop.querySelectorAll(".fp-mode button[data-mode]").forEach(el => {
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      setColMode(field, el.dataset.mode);   // settable before any value is ticked
+      renderFilterPop(keepSearch);
+    });
+  });
+  // Clicks that land on the popover's own chrome (padding, header, footer) must not bubble
+  // out to the document listener either — only a click truly outside should close it.
+  pop.onclick = e => e.stopPropagation();
+  const search = pop.querySelector(".fp-search input");
+  if (search) {
+    search.addEventListener("input", () => renderFilterPop(search.value, true));
+    if (keepFocus) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
+  }
+}
+function cycleOption(field, value, keepSearch) {
+  const st = colState(field);
+  const inc = st.inc.filter(v => v !== value), exc = st.exc.filter(v => v !== value);
+  let next;
+  if (st.inc.includes(value)) next = { inc, exc: [...exc, value], mode: st.mode };   // require → exclude
+  else if (st.exc.includes(value)) next = { inc, exc, mode: st.mode };               // exclude → off
+  else next = { inc: [...inc, value], exc, mode: st.mode };                          // off → require
+  setColState(field, next);
+  renderFilterPop(keepSearch);
+}
+function openFilterPop(field, anchor) {
+  popField = field;
+  const pop = document.getElementById("filterPop");
+  document.getElementById("statusMenu").classList.remove("show");
+  renderFilterPop("");
+  pop.style.visibility = "hidden";
+  pop.classList.add("show");
+  const r = anchor.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+  let top = r.bottom + 4;
+  if (top + pr.height > innerHeight) top = Math.max(8, innerHeight - pr.height - 8);
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pr.width - 8)) + "px";
+  pop.style.top = top + "px";
+  pop.style.visibility = "";
+}
+function closeFilterPop() {
+  popField = null;
+  document.getElementById("filterPop").classList.remove("show");
+}
+
+// ---- active-filter summary strip -------------------------------------------
+// Spells out every constraint currently in effect as a removable chip. This is the
+// readable counterpart to the header highlights: AND / OR / NOT are named in words,
+// and each ✕ drops exactly one constraint.
+function filterChips() {
+  const chips = [];
+  for (const [key, p] of Object.entries(PILLS)) {
+    if (!p.active) continue;
+    const el = document.querySelector("#" + p.el + " .l");
+    chips.push({
+      html: `<b>View:</b> ${escapeHtml(el ? el.textContent : key)}`,
+      clear: () => { p.active = false; syncPillClasses(); },
+    });
+  }
+  if (fStat.inc.length || fStat.exc.length) {
+    const nameOf = m => { const o = STATUS_OPTS.find(x => x.m === m); return (o ? o.label : m); };
+    const parts = [];
+    if (fStat.inc.length) parts.push(fStat.inc.map(m => `${m} ${escapeHtml(nameOf(m))}`).join(' <span class="op">OR</span> '));
+    if (fStat.exc.length) parts.push(`<span class="neg">NOT ${fStat.exc.map(m => `${m} ${escapeHtml(nameOf(m))}`).join(", ")}</span>`);
+    chips.push({ html: `<b>Status:</b> ${parts.join(' <span class="op">AND</span> ')}`, clear: () => { fStat = { inc: [], exc: [] }; } });
+  }
+  for (const field of Object.keys(colFilters)) {
+    chips.push({
+      html: `<b>${escapeHtml(BY_NAME[field].label)}:</b> ${htmlColSummary(field, colState(field))}`,
+      clear: () => { delete colFilters[field]; refreshHfButton(field); },
+    });
+  }
+  let textFilters = [];
+  try { textFilters = table.getHeaderFilters() || []; } catch (e) { /* pre-build */ }
+  for (const f of textFilters) {
+    if (!f.field || f.value == null || f.value === "") continue;
+    const spec = BY_NAME[f.field];
+    chips.push({
+      html: `<b>${escapeHtml(spec ? spec.label : f.field)}:</b> ${describeQuery(f.value)}`,
+      clear: () => { try { table.setHeaderFilterValue(f.field, ""); } catch (e) { /* gone */ } },
+    });
+  }
+  const term = document.getElementById("search").value.trim();
+  if (term) {
+    chips.push({
+      html: `<b>Search:</b> ${describeQuery(term)} <span class="op">(all datasets)</span>`,
+      clear: () => { document.getElementById("search").value = ""; },
+    });
+  }
+  return chips;
+}
+function renderFilterBar() {
+  const bar = document.getElementById("fbar");
+  const chips = filterChips();
+  bar.innerHTML = "";
+  if (!chips.length) { bar.classList.remove("show"); syncChrome(); return; }
+  bar.insertAdjacentHTML("beforeend", '<span class="fb-lead">Filtering</span>');
+  chips.forEach((c, i) => {
+    const el = document.createElement("span");
+    el.className = "fchip";
+    el.innerHTML = `<span class="ftxt">${c.html}</span><span class="fx" title="Remove this filter">✕</span>`;
+    el.querySelector(".fx").addEventListener("click", () => { c.clear(); applyFilters(); });
+    bar.appendChild(el);
+    if (i === chips.length - 1) {
+      const clr = document.createElement("button");
+      clr.type = "button"; clr.className = "fb-clear"; clr.textContent = "✕ Clear all filters";
+      clr.addEventListener("click", clearEverything);
+      bar.appendChild(clr);
+    }
+  });
+  bar.classList.add("show");
+  syncChrome();
+}
+// The table height is `calc(100vh - var(--chrome))`, so it has to be told how tall the
+// header chrome (top bar + filter strip) currently is; the strip appears/disappears and can
+// wrap to a second line. Setting the CSS variable is ALL this does on purpose:
+//
+// Do NOT call table.redraw() here. renderFilterBar() runs inside Tabulator's `dataFiltered`
+// event, i.e. while the table is still mid-render; redrawing from there re-measures the
+// `variableHeight` columns (chips / comments / links) against a half-rendered DOM and caches
+// wrong row heights — which showed up as randomly squashed rows after a second filter.
+// Tabulator's own `autoResize` (on by default) has a ResizeObserver on the table element, so
+// the height change from --chrome is picked up and redrawn by Tabulator itself, after its
+// current render cycle has finished.
+let _chrome = 0;
+function syncChrome() {
+  const bar = document.getElementById("bar"), fbar = document.getElementById("fbar");
+  const h = bar.offsetHeight + (fbar.classList.contains("show") ? fbar.offsetHeight : 0);
+  if (h === _chrome) return;
+  _chrome = h;
+  document.documentElement.style.setProperty("--chrome", h + "px");
+}
+
+// Status filter menu, opened by clicking the leftmost column header.
+// `slug` is the value used in shareable-link URLs (#status=…) — stable ASCII names
+// instead of percent-encoded emoji markers.
+const STATUS_OPTS = [
+  { m: "", slug: "", label: "All datasets", bg: "#e4e4ea", fg: "#444" },
+  { m: "⚡", slug: "disagreement", label: "Disagreement", bg: "#7c3aed", fg: "#fff" },
+  { m: "🤖", slug: "ai-review", label: "AI-reviewed (verify)", bg: "#0891b2", fg: "#fff" },
+  { m: "✓", slug: "in-df", label: "In Data Foundry", bg: "#16a34a", fg: "#fff" },
+  { m: "✗", slug: "no", label: "Suggestion: No", bg: "#dc2626", fg: "#fff" },
+  { m: "★", slug: "accepted", label: "Accepted (not in DF)", bg: "#2563eb", fg: "#fff" },
+  { m: "⚠", slug: "untriaged", label: "Needs review (untriaged)", bg: "#f97316", fg: "#fff" },
+  { m: "•", slug: "other", label: "Pending / other", bg: "#facc15", fg: "#6b4e00" },
+];
+// Status constraints use the same tri-state language as the column popovers: each status
+// can be required (✓) or excluded (✕). A row carries exactly one marker, so several
+// required statuses mean "any of them"; excludes are the useful case ("hide all ✗").
+let fStat = { inc: [], exc: [] };
+function statusActive() { return fStat.inc.length > 0 || fStat.exc.length > 0; }
+function statusPass(d) {
+  const m = rowStatus(d).m;
+  if (fStat.exc.includes(m)) return false;
+  return !fStat.inc.length || fStat.inc.includes(m);
+}
+function cycleStatus(m) {
+  const inc = fStat.inc.filter(x => x !== m), exc = fStat.exc.filter(x => x !== m);
+  if (fStat.inc.includes(m)) fStat = { inc, exc: [...exc, m] };        // require → exclude
+  else if (fStat.exc.includes(m)) fStat = { inc, exc };                // exclude → off
+  else fStat = { inc: [...inc, m], exc };                              // off → require
+  buildStatusMenu();
+  applyFilters();
+}
+function buildStatusMenu() {
+  const menu = document.getElementById("statusMenu");
+  menu.innerHTML = "";
+  // Sort-by-status entry (groups disagreements / in-DF / rejected together).
+  const sortItem = document.createElement("div");
+  sortItem.className = "smi";
+  sortItem.innerHTML = `<span class="smk" style="background:#334155;color:#fff">↕</span>Sort rows by status`;
+  sortItem.addEventListener("click", () => { table.setSort("_status", "asc"); menu.classList.remove("show"); });
+  menu.appendChild(sortItem);
+  const divider = document.createElement("div");
+  divider.style.cssText = "height:1px;background:#e5e8ee;margin:4px 4px 5px;";
+  menu.appendChild(divider);
+  menu.insertAdjacentHTML("beforeend",
+    '<div class="smhint">Click a status: <b>✓ require</b> → <b>✕ exclude</b> → off.</div>');
+  // The public build hides the disagreement / needs-review / AI-review workflow states.
+  const opts = STATIC ? STATUS_OPTS.filter(o => !["⚡", "⚠", "🤖"].includes(o.m)) : STATUS_OPTS;
+  for (const o of opts) {
+    const item = document.createElement("div");
+    const state = fStat.inc.includes(o.m) ? "inc" : fStat.exc.includes(o.m) ? "exc" : "";
+    // The "All datasets" row (no marker) clears the status constraint entirely.
+    item.className = "smi" + (o.m ? " " + state : (statusActive() ? "" : " active"));
+    item.innerHTML = `<span class="smk" style="background:${o.bg};color:${o.fg}">${o.m || "∗"}</span>`
+      + `<span class="smlbl">${o.label}</span>`
+      + `<span class="smst">${state === "inc" ? "✓" : state === "exc" ? "✕" : ""}</span>`;
+    item.addEventListener("click", e => {
+      // Status constraints layer on top of any active pill. cycleStatus() rebuilds this menu,
+      // detaching the clicked row, so the click must not reach the outside-click listener —
+      // it would treat the detached node as "outside" and close the menu after one pick.
+      e.stopPropagation();
+      if (!o.m) { fStat = { inc: [], exc: [] }; menu.classList.remove("show"); applyFilters(); return; }
+      cycleStatus(o.m);
+    });
+    menu.appendChild(item);
+  }
+  // The menu stays open so several statuses can be picked in one visit; give that an
+  // obvious exit (Esc and a click outside work too).
+  const done = document.createElement("button");
+  done.type = "button";
+  done.className = "smdone";
+  done.textContent = "Done";
+  done.title = "Close this menu (Esc also works) — the filter is already applied";
+  done.addEventListener("click", e => { e.stopPropagation(); menu.classList.remove("show"); });
+  menu.appendChild(done);
+}
+function openStatusMenu(e) {
+  buildStatusMenu();
+  const menu = document.getElementById("statusMenu");
+  const rect = (e.target.closest(".tabulator-col") || e.target).getBoundingClientRect();
+  menu.style.left = rect.left + "px";
+  menu.style.top = rect.bottom + "px";
+  menu.classList.add("show");
+}
+// Default sort order for the leftmost status column: accepted / in-Data-Foundry first, then the
+// attention states (AI-reviewed, disagreement, needs-review), then other, with rejected last
+// (Tabulator reverses this for the descending click).
+const STATUS_RANK = ["✓", "★", "🤖", "⚡", "⚠", "•", "✗"];
+function statusSorter(_a, _b, aRow, bRow) {
+  return STATUS_RANK.indexOf(rowStatus(aRow.getData()).m) - STATUS_RANK.indexOf(rowStatus(bRow.getData()).m);
+}
+// Status header: the column itself sorts (headerSort); the ▾ opens the filter menu
+// without triggering a sort (stopPropagation).
+function statusTitleFormatter() {
+  const wrap = document.createElement("span");
+  // funnel icon = "filter by status"; sits beside Tabulator's sort arrow on the header.
+  wrap.innerHTML = '<span class="stmenu" title="Filter by status">'
+    + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 .78 1.63L15 14.2V19a1 1 0 0 1-1.45.9l-3-1.5A1 1 0 0 1 10 17.5v-3.3L2.22 6.63A1 1 0 0 1 3 5z"/></svg>'
+    + '</span>';
+  wrap.querySelector(".stmenu").addEventListener("click", e => { e.stopPropagation(); openStatusMenu(e); });
+  return wrap;
+}
+function moreFmt(cell) {
+  const d = cell.getRow().getData();
+  const html = EXTRA.flatMap(f => asArray(d[f]).map(v => chipHtml(f, v))).join("");
+  return html || `<span class="more-empty">＋ tags…</span>`;
+}
+
+function toRow(rec) { const r = { ...rec }; for (const f of LINK_FIELDS) r[f] = (rec[f] || []).join("\n"); return r; }
+
+// ----------------------------------------------------------------------------
+// ---- AI-review verify workflow ---------------------------------------------
+// A compact ✓ on AI-reviewed (🤖) rows opens a confirm dialog: pick your name + affirm you
+// read the info, then it stamps you, drops AI (UNVERIFIED) + the AI-Filled tag, and the server
+// recomputes needs_review (the row leaves the Review queue).
+let verifyId = null;
+function lastCurator() { return localStorage.getItem("df_curator") || ""; }
+function fillCuratorSelect(sel, selected) {
+  const people = (VOCAB.checked_by || []).filter(p => p !== "AI (UNVERIFIED)");
+  sel.innerHTML = '<option value="">— select your name —</option>'
+    + people.map(p => `<option${p === selected ? " selected" : ""}>${escapeHtml(p)}</option>`).join("");
+}
+function syncVConfirm() {
+  const ok = document.getElementById("vCurator").value && document.getElementById("vAgree").checked;
+  document.getElementById("vConfirm").disabled = !ok;
+}
+// Open the confirm dialog for an AI-reviewed row.
+function openVerifyDialog(row) {
+  const d = row.getData();
+  if (!(d.needs_review || []).includes("ai_unverified")) return;
+  verifyId = d.unique_name;
+  document.getElementById("vName").textContent = d.unique_name + (d.name && d.name !== d.unique_name ? " — " + d.name : "");
+  document.getElementById("vSugg").textContent =
+    `Decision to record: ${d.suggestion || "(none)"} — edit the suggestion cell first if you disagree, then verify.`;
+  fillCuratorSelect(document.getElementById("vCurator"), lastCurator());
+  document.getElementById("vAgree").checked = false;
+  syncVConfirm();
+  document.getElementById("verifyOverlay").classList.add("show");
+}
+function closeVerifyDialog() { document.getElementById("verifyOverlay").classList.remove("show"); verifyId = null; }
+// Once a human signs off, the "⚠️ AI-FILLED — UNVERIFIED" disclaimer at the top of the comments is
+// no longer true, so verify relabels just that leading bold block as a plain "**AI summary:**"
+// heading — the AI's assessment and everything below the `---` (human notes) are left untouched.
+const AI_DISCLAIMER_RE = /\*\*[^*]*?AI-FILLED[\s\S]*?\*\*/;
+function relabelAiComments(comments) {
+  return (comments && AI_DISCLAIMER_RE.test(comments))
+    ? comments.replace(AI_DISCLAIMER_RE, "**AI summary:**")
+    : comments;
+}
+// Confirm: drop AI (UNVERIFIED) + the AI-Filled tag, relabel the disclaimer as an AI summary, and
+// stamp the chosen reviewer. The server recomputes needs_review, so the row leaves the Review queue.
+// (Edit the suggestion first to disagree.)
+async function confirmVerify() {
+  if (!verifyId) return;
+  const me = document.getElementById("vCurator").value;
+  if (!me || !document.getElementById("vAgree").checked) return;
+  const row = table.getRow(verifyId);
+  const d = row.getData();
+  const checked_by = (d.checked_by || []).filter(x => x !== "AI (UNVERIFIED)");
+  if (!checked_by.includes(me)) checked_by.push(me);
+  const tags = (d.tags || []).filter(x => x !== "AI-Filled (Verify)");
+  const comments = relabelAiComments(d.comments);
+  const patch = { checked_by, tags };
+  if (comments !== d.comments) patch.comments = comments;
+  try {
+    const updated = await putRecord(verifyId, patch);
+    const rowPatch = { checked_by, tags, needs_review: updated.needs_review };
+    if (comments !== d.comments) rowPatch.comments = comments;
+    row.update(rowPatch);
+    row.reformat();
+    localStorage.setItem("df_curator", me);
+    updateCount(); applyFilters();
+    toast(`Verified by ${me} — ${d.suggestion || "no suggestion"}`);
+    closeVerifyDialog();
+  } catch (e) { toast("Verify failed: " + e.message, true); }
+}
+
+async function putRecord(id, patch) {
+  const row = table.getRow(id);
+  const base = row ? row.getData()[MTIME_KEY] : undefined;
+  const res = await fetch("/api/records/" + encodeURIComponent(id), {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(base === undefined ? patch : { ...patch, [MTIME_KEY]: base }),
+  });
+  const data = await res.json();
+  if (res.status === 409) {
+    refreshPending = true;  // the poll reloads the rows once no editor is open
+    throw new Error(`${id} was changed elsewhere since this page loaded it. Reload the page, then edit again.`);
+  }
+  if (data.error) throw new Error(data.error);
+  if (row && data[MTIME_KEY] !== undefined) row.update({ [MTIME_KEY]: data[MTIME_KEY] });  // our own write
+  syncVersion();  // our own write moves the change token; don't reload for it
+  return data;
+}
+async function registerNew(vocabKey, values) {
+  if (!vocabKey) return;
+  const known = new Set(VOCAB[vocabKey] || []);
+  for (const v of values) {
+    if (v && !known.has(v)) {
+      const out = await (await fetch("/api/vocab", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ field: vocabKey, value: v }),
+      })).json();
+      if (out.values) VOCAB[vocabKey] = out.values;  // editor params read VOCAB live on open
+    }
+  }
+}
+
+// ---- live refresh (records changed on disk) ----------------------------------
+// This tab goes stale when a record is written from outside it: an agent's save_record, a
+// dashboard edit in another tab, a `git pull`, a hand edit, or a claim on the board. Poll the
+// cheap change token (/api/version = newest record mtime + count + claims tip) and, when it
+// moves, fetch only what changed (/api/records?since=<newest mtime this tab holds>&tip=<claims
+// tip of its rows>: the records written since, the names of all records, and the claim columns
+// when the board moved) and patch the table IN PLACE: updateOrAddData keeps scroll position,
+// sort, column filters, the URL-hash view and the pins, all of which a page reload would drop.
+// A refresh never lands while a cell editor, the extra-fields modal or the verify dialog is
+// open — it waits for the next tick instead. Live build only.
+const REFRESH_MS = 2000;
+let lastVersion = null;      // token of the records this tab currently shows
+let refreshPending = false;  // the token moved while the UI was busy
+let refreshInFlight = false;
+let editing = false;         // a Tabulator cell editor is open
+function uiBusy() {
+  return editing || verifyId !== null || modalId !== null || !!document.querySelector(".tabulator-editing");
+}
+async function fetchVersion() {
+  return (await (await fetch("/api/version", { cache: "no-store" })).json()).version;
+}
+async function syncVersion() {
+  try { lastVersion = await fetchVersion(); } catch (e) { /* server unreachable: the poll retries */ }
+}
+function rowChanged(current, incoming) {
+  if (!current) return true;
+  return Object.keys(incoming).some(k => JSON.stringify(current[k]) !== JSON.stringify(incoming[k]));
+}
+let rowsTip = null;  // the claims tip of the claim columns this tab shows; null: unknown, so the next catch-up resends them
+function newestMtime() {
+  // The mtimes are strings of nanoseconds (a JavaScript number would round them): compare as BigInt.
+  let newest = 0n;
+  for (const d of table.getData()) {
+    if (d[MTIME_KEY] !== undefined && d[MTIME_KEY] !== null) {
+      const v = BigInt(d[MTIME_KEY]);
+      if (v > newest) newest = v;
+    }
+  }
+  return newest;
+}
+async function refreshRecords() {
+  if (refreshInFlight) return;
+  refreshInFlight = true;
+  try {
+    const schema = await (await fetch(SCHEMA_URL, { cache: "no-store" })).json();
+    VOCAB = schema.vocabularies;  // editors and popovers read VOCAB live on open
+    const url = `${RECORDS_URL}?since=${newestMtime()}&tip=${encodeURIComponent(rowsTip || "")}`;
+    const delta = await (await fetch(url, { cache: "no-store" })).json();
+    const current = new Map(table.getData().map(d => [d.unique_name, d]));
+    const rows = delta.records.map(toRow);
+    if (delta.claims) {  // the board moved: every row's claim columns, rows of this delta included
+      for (const r of rows) Object.assign(r, delta.claims[r.unique_name] || {});
+      const fresh = new Set(rows.map(r => r.unique_name));
+      for (const [id, d] of current) {
+        const c = delta.claims[id];
+        if (!fresh.has(id) && c && rowChanged(d, c)) rows.push({ unique_name: id, ...c });
+      }
+    }
+    rowsTip = delta.tip;
+    const changed = rows.filter(r => rowChanged(current.get(r.unique_name), r)).map(r => r.unique_name);
+    const names = new Set(delta.names);
+    const gone = [...current.keys()].filter(id => !names.has(id));
+    if (!changed.length && !gone.length) return;
+    if (changed.length) await table.updateOrAddData(rows.filter(r => changed.includes(r.unique_name)));  // never empty
+    for (const id of gone) { pinned.delete(id); table.deleteRow(id); }
+    for (const id of changed) { const row = table.getRow(id); if (row) row.reformat(); }
+    setExaminedHint(table.getData());
+    applyFilters();
+    updateCount();
+    toast(`Reloaded from disk: ${changed.length + gone.length} record(s) changed`);
+  } finally { refreshInFlight = false; }
+}
+async function pollVersion() {
+  refreshClaimsInfo();
+  try {
+    const v = await fetchVersion();
+    if (lastVersion === null) lastVersion = v;
+    else if (v !== lastVersion) { lastVersion = v; refreshPending = true; }
+    if (refreshPending && !uiBusy()) { refreshPending = false; await refreshRecords(); }
+  } catch (e) { /* server unreachable (e.g. restarting): keep polling quietly */ }
+}
+function startLiveRefresh() {
+  if (STATIC) return;  // the GitHub Pages build has no server to ask
+  table.on("cellEditing", () => { editing = true; });
+  table.on("cellEdited", () => { editing = false; });
+  table.on("cellEditCancelled", () => { editing = false; });
+  syncVersion();
+  setInterval(pollVersion, REFRESH_MS);
+}
+
+// Header title with a "＋" to add a new option to this dropdown's vocabulary.
+function addBtnTitle(label, field) {
+  return () => {
+    const wrap = document.createElement("span");
+    wrap.innerHTML = `${escapeHtml(label)} <span class="addopt" title="Add a new option to this dropdown">＋</span>`;
+    wrap.querySelector(".addopt").addEventListener("click", async ev => {
+      ev.stopPropagation();
+      const v = (prompt(`New option for “${label}”:`) || "").trim();
+      if (v) { await registerNew(field, [v]); toast(`Added option “${v}”`); }
+    });
+    return wrap;
+  };
+}
+
+function columnDefs() {
+  const cols = [
+    { title: "", field: "_pin", frozen: true, width: 32, headerSort: false, headerFilter: false, download: false, hozAlign: "center", variableHeight: true, cssClass: "pincol", formatter: pinFmt, cellClick: (e, cell) => { if (e.target.closest(".nblink")) return; if (e.target.closest(".vmark")) openVerifyDialog(cell.getRow()); else togglePin(cell.getRow()); }, headerTooltip: "Pin a row (📌) · open its curation record on GitHub (📄) · open its curation notebook (📓, if curated) · verify AI-reviewed rows (✓)" },
+    { title: "", field: "_status", frozen: true, width: 64, headerSort: true, sorter: statusSorter, headerFilter: false, download: false, hozAlign: "center", formatter: statusFmt, headerTooltip: "Click the column to sort by status · click the funnel to filter by status", titleFormatter: statusTitleFormatter,
+      cellMouseEnter: (e, cell) => showTip(e, rowStatus(cell.getRow().getData()).t), cellMouseMove: e => moveTip(e), cellMouseLeave: () => hideTip() },
+  ];
+  // (The ✓ verify action lives in the leftmost pin column, stacked under 📌 on AI-reviewed rows.)
+  for (const name of PRIMARY) {
+    if (name === "unique_name") {
+      // 180px clips the longer names; hovering the cell shows the full value (see clippedValueTip).
+      cols.push({ title: "unique_name", field: "unique_name", frozen: true, width: 180, editor: false,
+        cssClass: "single-line", headerTooltip: "Hover a clipped name to read it in full",
+        cellMouseEnter: (e, cell) => showTip(e, clippedValueTip(cell)),
+        cellMouseMove: e => moveTip(e), cellMouseLeave: () => hideTip(), ...TEXT_FILTER });
+      continue;
+    }
+    const f = BY_NAME[name];
+    const c = { title: f.label, field: name, headerTooltip: f.help, resizable: true, width: 150, ...TEXT_FILTER };
+    if (FROZEN.has(name)) c.frozen = true;
+    if (f.kind === "text") {
+      if (name === "year") {
+        c.editor = "list"; c.width = 92; c.cssClass = "dd-cell";
+        c.editorParams = { values: YEARS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true };
+      } else {
+        c.editor = "input"; if (name === "name") c.width = 200;
+      }
+    }
+    else if (f.kind === "select") {
+      c.editor = "list"; c.cssClass = "dd-cell";
+      if (!f.board) c.titleFormatter = addBtnTitle(f.label, name);  // the board's curators are not a vocabulary
+      c.editorParams = listEditorParams(name, false);
+      c.formatter = selectChip(name);
+      // Tri-state popover: require (✓) / exclude (✕) any number of values. The state lives
+      // in colFilters and is applied by the global predicate (pinned rows always survive).
+      c.headerFilter = triStateHeaderFilter(name);
+    }
+    else if (f.kind === "multiselect") {
+      c.editor = "list"; c.titleFormatter = addBtnTitle(f.label, name);
+      c.editorParams = listEditorParams(name, true);
+      c.formatter = multiChips(name); c.width = 190; c.variableHeight = true; c.cssClass = "wrap-cell dd-cell";
+      // Same popover; here several required values combine with AND by default ("has A and B").
+      c.headerFilter = triStateHeaderFilter(name);
+    }
+    else if (f.kind === "number") {
+      // A small integer (priority 1-5): a centered chip picked from a list. Empty cells sort last in
+      // both directions, so "highest first" lists the prioritized records before the rest.
+      c.width = 86; c.hozAlign = "center"; c.cssClass = "dd-cell";
+      c.sorter = "number"; c.sorterParams = { alignEmptyValues: "bottom" };
+      c.editor = "list"; c.editorParams = numberEditorParams(name);
+      c.formatter = numberChip(name);
+      c.headerFilter = triStateHeaderFilter(name);  // the same ✓ / ✕ popover, over "1".."5" and (empty)
+    }
+    else if (f.kind === "links") { c.editor = "textarea"; c.editorParams = { shiftEnterSubmit: true }; c.formatter = linksFmt; c.width = 240; c.variableHeight = true; }
+    else if (f.kind === "body") {
+      c.editor = READ_ONLY.has(name) ? false : "textarea";
+      if (c.editor) c.editorParams = { shiftEnterSubmit: true };
+      if (name === "comments") { c.width = 340; c.variableHeight = true; c.formatter = commentsFmt; }
+      else { c.width = 200; c.cssClass = "single-line"; c.tooltip = true; c.formatter = cell => escapeHtml(String(cell.getValue() || "")); }
+    }
+    if (name === "data_foundry_status") c.width = 170;  // multiselect: DF state + benchmark tags
+    if (name === "claim_holder") c.width = 110;
+    cols.push(c);
+  }
+  cols.push({
+    title: "Optional Tags", field: "_more", headerSort: false, headerFilter: false, download: false, width: 280, variableHeight: true,
+    headerTooltip: "Original source, source benchmark/collection, required split, problem type, data state — click to edit.",
+    cssClass: "more-cell wrap-cell", formatter: moreFmt, cellClick: (e, cell) => openModal(cell.getRow().getData().unique_name),
+  });
+  // Read-only build: strip every editing affordance from editable columns, but
+  // leave the view-only columns (pin, status filter, "more" modal) untouched.
+  if (STATIC) {
+    for (const c of cols) {
+      if (!c.editor) continue;
+      c.editor = false;
+      delete c.editorParams;
+      delete c.titleFormatter;  // removes the "＋ add option" header button
+      if (c.cssClass) c.cssClass = c.cssClass.replace(/\bdd-cell\b/g, "").trim() || undefined;
+    }
+  }
+  return cols;
+}
+
+async function onEdit(cell) {
+  const f = cell.getField();
+  const spec = BY_NAME[f];
+  if (!spec) return;
+  let value = cell.getValue();
+  if (spec.kind === "links") value = splitLines(value);
+  else if (spec.kind === "multiselect") value = asArray(value);
+  else if (spec.kind === "number") value = toNumber(value);
+  else if (value === "") value = null;
+  // Tabulator commits a cell editor on blur, so merely opening a dropdown and clicking away
+  // fires cellEdited with an untouched value. Don't PUT (or toast "Saved") for a no-op: the
+  // spurious confirmation reads as "I just saved something I didn't mean to change".
+  let old = cell.getOldValue();
+  if (spec.kind === "links") old = splitLines(old);
+  else if (spec.kind === "multiselect") old = asArray(old);
+  else if (spec.kind === "number") old = toNumber(old);
+  else if (old === "") old = null;
+  if (JSON.stringify(value) === JSON.stringify(old)) {
+    if (spec.kind === "number") cell.restoreOldValue();  // the editor's "" for an empty cell: keep the stored null
+    return;
+  }
+  // The list editor rebuilds a multiselect's value in vocabulary order, so re-opening a dropdown
+  // and clicking away can come back with the same tags in a different order. That is still a
+  // no-op record-wise; put the stored order back so the cell keeps matching the file on disk.
+  if (spec.kind === "multiselect" && value.length === old.length
+      && [...value].sort().join(" ") === [...old].sort().join(" ")) {
+    cell.restoreOldValue();
+    return;
+  }
+  if (f === "claim_holder") return claimEdit(cell, value);  // a claim goes to the live board, never to the record
+  try {
+    if (spec.kind !== "number") await registerNew(spec.vocab, asArray(value));  // a number has no vocabulary
+    const updated = await putRecord(cell.getRow().getData().unique_name, { [f]: value });
+    const rowPatch = { needs_review: updated.needs_review };
+    if (spec.kind === "number") rowPatch[f] = value;  // keep the Number (or null), not the editor's raw value
+    cell.getRow().update(rowPatch);
+    cell.getRow().reformat();
+    updateCount();
+    toast("Saved");
+  } catch (e) { toast("Save failed: " + e.message, true); cell.restoreOldValue(); }
+}
+
+// ---- claims (the live board) --------------------------------------------------
+// The Claimed by column shows the live claims board (a git branch every curator pushes to), refreshed by the
+// server every 20 s; it is not a record field. Picking your own name claims the dataset, emptying the cell releases
+// it; the server pushes the change to the board. Someone else's name cannot be picked: they claim for themselves.
+let CLAIMS = { me: null };
+async function refreshClaimsInfo() {
+  try { CLAIMS = await (await fetch(STATIC ? "./claims.json" : "/api/claims", { cache: "no-store" })).json(); }
+  catch (e) { return; }
+  const el = document.getElementById("claimsInfo");
+  const where = `${CLAIMS.remote}/${CLAIMS.branch}`;
+  if (!CLAIMS.fetched_at) {
+    el.textContent = "🔒 claims: no board";
+    el.title = `The claims board (${where}) has not been fetched yet.` + (CLAIMS.error ? `\nLast fetch failed: ${CLAIMS.error}` : "");
+    return;
+  }
+  const age = Math.max(0, Math.round(Date.now() / 1000 - CLAIMS.fetched_at));
+  const ago = age < 120 ? `${age} s` : age < 7200 ? `${Math.round(age / 60)} min` : `${Math.round(age / 3600)} h`;
+  el.textContent = `🔒 ${CLAIMS.count} claims` + (CLAIMS.error ? " ⚠" : "");
+  el.title = `Claimed by shows the live claims board (${where}), fetched ${ago} ago.`
+    + (STATIC ? "" : CLAIMS.me ? `\nYou are ${CLAIMS.me}: pick your name in a Claimed by cell to claim, empty it to release.`
+      : "\nSet your curator name to claim here: git config data-foundry.curator <Name>, then restart the server.")
+    + (CLAIMS.error ? `\nLast fetch failed: ${CLAIMS.error}` : "");
+}
+async function claimEdit(cell, value) {
+  const id = cell.getRow().getData().unique_name;
+  let action;
+  if (!value) action = "release";
+  else if (value === CLAIMS.me) action = "claim";
+  else {
+    cell.restoreOldValue();
+    toast(CLAIMS.me ? `You claim as ${CLAIMS.me}; ${value} claims for themselves.`
+      : "Set your curator name first: git config data-foundry.curator <Name>", true);
+    return;
+  }
+  try {
+    const res = await fetch("/api/claims/" + encodeURIComponent(id), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    cell.getRow().update(toRow(data));
+    cell.getRow().reformat();
+    syncVersion();  // our own push moved the token
+    updateCount(); applyFilters(); refreshClaimsInfo();
+    toast(action === "claim" ? `Claimed ${id}: on the board for everyone` : `Released ${id}`);
+  } catch (e) { cell.restoreOldValue(); toast((action === "claim" ? "Claim" : "Release") + " failed: " + e.message, true); }
+}
+
+// ---- modal (extra fields) --------------------------------------------------
+let modalId = null;
+function openModal(id) {
+  modalId = id;
+  const d = table.getRow(id).getData();
+  document.getElementById("m-title").textContent = d.unique_name;
+  document.getElementById("m-sub").textContent = d.name || "";
+  renderModalBody();
+  document.getElementById("overlay").classList.add("show");
+}
+function closeModal() { document.getElementById("overlay").classList.remove("show"); modalId = null; }
+function renderModalBody() {
+  const d = table.getRow(modalId).getData();
+  const body = document.getElementById("m-body");
+  body.innerHTML = "";
+  if (STATIC) {  // read-only: show the selected values as chips, no toggles / add-row
+    for (const field of EXTRA) {
+      const chips = asArray(d[field]).map(v => chipHtml(field, v)).join("") || '<span class="more-empty">—</span>';
+      body.insertAdjacentHTML("beforeend",
+        `<div class="field"><h4>${escapeHtml(BY_NAME[field].label)}</h4><div class="opts">${chips}</div></div>`);
+    }
+    return;
+  }
+  for (const field of EXTRA) {
+    const spec = BY_NAME[field];
+    const cur = new Set(asArray(d[field]));
+    const opts = (VOCAB[spec.vocab] || []).map(opt => {
+      const col = colorFor(field, opt);
+      const sel = cur.has(opt) ? " sel" : "";
+      return `<span class="opt${sel}" style="background:${col.bg};color:${col.fg}" onclick="toggleExtra('${field}', this.dataset.v)" data-v="${escapeHtml(opt)}">${escapeHtml(opt)}</span>`;
+    }).join("");
+    const multi = spec.kind === "multiselect";
+    body.insertAdjacentHTML("beforeend", `
+      <div class="field">
+        <h4>${escapeHtml(spec.label)} ${multi ? "(multi)" : "(single)"}</h4>
+        <div class="opts">${opts}</div>
+        <div class="addrow">
+          <input type="text" placeholder="add new option…" id="add-${field}" onkeydown="if(event.key==='Enter')addExtraOption('${field}')" />
+          <button onclick="addExtraOption('${field}')">+ add</button>
+        </div>
+      </div>`);
+  }
+}
+async function toggleExtra(field, optionValue) {
+  const spec = BY_NAME[field];
+  const row = table.getRow(modalId);
+  const cur = asArray(row.getData()[field]);
+  let value;
+  if (spec.kind === "multiselect") {
+    const set = new Set(cur);
+    set.has(optionValue) ? set.delete(optionValue) : set.add(optionValue);
+    value = [...set];
+  } else {
+    value = cur[0] === optionValue ? null : optionValue;
+  }
+  try {
+    const updated = await putRecord(modalId, { [field]: value });
+    row.update({ [field]: value, needs_review: updated.needs_review });
+    row.reformat();
+    renderModalBody();
+    updateCount();
+    toast("Saved");
+  } catch (e) { toast("Save failed: " + e.message, true); }
+}
+async function addExtraOption(field) {
+  const input = document.getElementById("add-" + field);
+  const v = input.value.trim();
+  if (!v) return;
+  await registerNew(BY_NAME[field].vocab, [v]);
+  input.value = "";
+  await toggleExtra(field, v);  // re-renders modal with the new option selected
+}
+window.toggleExtra = toggleExtra;
+window.addExtraOption = addExtraOption;
+
+// ---- filters ---------------------------------------------------------------
+// Each pill is an exclusive view with a row-test and a header count element.
+// DF / TabArena / BeyondArena all read the merged `data_foundry_status` field (and work
+// in the read-only static build too); rev/dis are live-only workflow states. The Data
+// Foundry pill counts collection membership (TabArena ∪ BeyondArena) — the datasets
+// actually shipped — not every record carrying a "DF: …" integration tag.
+const inBenchmark = d => (d.data_foundry_status || []).some(v => v === "TabArena (v0.1)" || v === "BeyondArena");
+// The screening queue: records /screen-candidates screened (AI (UNVERIFIED) in checked_by) and did not reject
+// (a suggestion that does not start with "No"). A curator verifies them, highest priority first.
+const inScreening = d => (d.checked_by || []).includes("AI (UNVERIFIED)")
+  && !!d.suggestion && !String(d.suggestion).startsWith("No");
+// A pill may carry its own row order (`sort`), applied when it is switched on (see pillToggle).
+const PILLS = {
+  df:  { active: false, el: "pillDf",  count: "dfN",  test: inBenchmark },
+  tab: { active: false, el: "pillTab", count: "tabN", test: d => (d.data_foundry_status || []).includes("TabArena (v0.1)") },
+  bey: { active: false, el: "pillBey", count: "beyN", test: d => (d.data_foundry_status || []).includes("BeyondArena") },
+  // Review = anything still needing a curator: untriaged (no suggestion), out-of-vocab
+  // values, ship conflicts, and AI-reviewed-but-unverified rows (needs_review carries
+  // "ai_unverified"). So the AI-review pass stays visible here until a human signs off.
+  rev: { active: false, el: "pillRev", count: "revN", test: d => (d.needs_review || []).length > 0 },
+  scr: { active: false, el: "pillScr", count: "scrN", test: inScreening, sort: [{ column: "priority", dir: "desc" }] },
+  dis: { active: false, el: "pillDis", count: "disN", test: d => d.suggestion === "Disagreement" || d.suggestion === "Yes (Disagreement)" },
+};
+function anyPill() { return Object.values(PILLS).some(p => p.active); }
+// ---- row order: "field:dir" strings, comma-separated when several columns sort ("priority:desc") ----
+function encodeSort(sorters) { return sorters.map(s => (s.field || s.column) + ":" + s.dir).join(","); }
+// Tabulator's setSort swaps each sorter's `column` name for its Column object in place: hand it copies, so the
+// constants (DEFAULT_SORT, a pill's `sort`) keep their names.
+function sortCopy(sorters) { return sorters.map(s => ({ ...s })); }
+function currentSort() { try { return encodeSort(table.getSorters() || []); } catch (e) { return ""; } }
+function sortIsCustom() { const s = currentSort(); return !!s && s !== encodeSort(DEFAULT_SORT); }
+// Parse a `sort=` value; unknown or unsortable columns and other directions are dropped.
+function decodeSort(raw) {
+  const sortable = new Set(table.getColumns()
+    .filter(c => c.getField() && c.getDefinition().headerSort !== false).map(c => c.getField()));
+  const out = [];
+  for (const part of String(raw || "").split(",")) {
+    const at = part.lastIndexOf(":");
+    const field = (at < 0 ? part : part.slice(0, at)).trim();
+    const dir = at < 0 ? "asc" : part.slice(at + 1).trim().toLowerCase();
+    if (sortable.has(field) && (dir === "asc" || dir === "desc")) out.push({ column: field, dir });
+  }
+  return out;
+}
+function applyFilters() {
+  const q = parseQuery(document.getElementById("search").value);
+  table.setFilter(d => {
+    if (pinned.has(d.unique_name)) return true;  // pinned rows never vanish
+    if (!queryIsEmpty(q)) {
+      // A search always spans ALL datasets, ignoring the pills / status / column filters.
+      // The filter strip labels it "(all datasets)" so this override is visible, not silent.
+      return queryMatches(q, rowHaystack(d));
+    }
+    if (!statusPass(d)) return false;
+    for (const p of Object.values(PILLS)) if (p.active && !p.test(d)) return false;
+    return colFiltersPass(d);
+  });
+}
+function syncPillClasses() {
+  for (const p of Object.values(PILLS)) document.getElementById(p.el).classList.toggle("active", p.active);
+}
+// Clear every filter (search box, status constraints, pills, column popovers) — pins are untouched.
+function resetAllFilters() {
+  for (const p of Object.values(PILLS)) p.active = false;
+  fStat = { inc: [], exc: [] };
+  for (const field of Object.keys(colFilters)) delete colFilters[field];
+  for (const field of Object.keys(colModes)) delete colModes[field];   // also drop ALL/ANY preferences
+  document.getElementById("search").value = "";
+  syncPillClasses();
+  refreshHfButtons();
+}
+// Full reset used by both "✕ Clear filters" (top bar) and "✕ Clear all filters" (strip).
+function clearEverything() {
+  closeFilterPop();
+  try { table.clearHeaderFilter(); } catch (e) { /* none set */ }
+  resetAllFilters();
+  applyFilters();
+  history.replaceState(null, "", location.href.split("#")[0]);  // a cleared view carries no share hash
+}
+// `activeRows` is the filtered row set Tabulator hands to the `dataFiltered` event.
+// Prefer it: `getDataCount("active")` is stale when read synchronously inside that
+// handler (it lags one filter behind), which made the "N / M shown" indicator wrong.
+function updateCount(activeRows) {
+  const all = table.getData();
+  for (const p of Object.values(PILLS)) document.getElementById(p.count).textContent = all.filter(p.test).length;
+  const active = Array.isArray(activeRows) ? activeRows.length : table.getDataCount("active");
+  document.getElementById("count").innerHTML =
+    `${active} / <span class="hasinfo" title="${escapeHtml(EXAMINED_TITLE)}">${table.getDataCount()}</span> shown`;
+  markActiveFilters(active);
+}
+// Highlight every active filter (text header filters, tri-state column popovers, status,
+// global search), render the summary strip, and show the "Clear filters" / share buttons —
+// so it is always obvious when and how the view is being filtered.
+function markActiveFilters(active) {
+  let activeFields = new Set();
+  try { activeFields = new Set((table.getHeaderFilters() || []).map(f => f.field)); } catch (e) { /* pre-build */ }
+  table.getColumns().forEach(col => {
+    const el = col.getElement();
+    const field = col.getField();
+    // also flag the leftmost status column when a status constraint is active (it is not a
+    // Tabulator header filter, so it would otherwise show no active-cue)
+    const on = activeFields.has(field) || !!colFilters[field] || (field === "_status" && statusActive());
+    if (el) el.classList.toggle("hf-active", on);
+  });
+  const search = document.getElementById("search");
+  const hasSearch = !!search.value.trim();
+  search.classList.toggle("active", hasSearch);
+  const any = activeFields.size > 0 || Object.keys(colFilters).length > 0 || hasSearch || anyPill() || statusActive();
+  document.getElementById("clearFilters").classList.toggle("show", any);
+  syncShareLink();
+  const cnt = document.getElementById("count");
+  const activeCount = (active == null) ? table.getDataCount("active") : active;
+  cnt.classList.toggle("filtered", activeCount < table.getDataCount());
+  renderFilterBar();
+}
+// The 🔗 link shows whenever the view differs from the default: a filter (see markActiveFilters) or a sort.
+function syncShareLink() {
+  const filtered = document.getElementById("clearFilters").classList.contains("show");
+  document.getElementById("shareLink").classList.toggle("show", filtered || sortIsCustom());
+}
+
+// ---- shareable filter links -------------------------------------------------
+// The 🔗 button (shown next to ✕ Clear filters whenever the view is filtered or sorted) encodes
+// the current view — active pill, status constraints, search term, every column filter, and
+// the row order — into the URL hash (#pill=bey&status=+in-df|-no&q=…&hf.<field>=+A|-B&sort=priority:desc)
+// and copies the link. boot() re-applies the hash on load, so such links deep-link into the
+// live dashboard AND the read-only GitHub Pages build (view state is fully client-side).
+// Links made before include/exclude filters existed (bare `status=in-df`, `hf.tags=New IID`)
+// still restore: a value with no +/- prefix is read as a single "require". `sort=` takes any
+// sortable column as field:asc|desc (several comma-separated); a link without it keeps the
+// default order, or the order of its pill (#pill=scr sorts by priority, highest first).
+function filterStateToHash() {
+  const p = new URLSearchParams();
+  for (const [key, pill] of Object.entries(PILLS)) if (pill.active) p.set("pill", key);
+  if (statusActive()) {
+    const slug = m => { const o = STATUS_OPTS.find(x => x.m === m); return o && o.slug ? o.slug : m; };
+    p.set("status", [...fStat.inc.map(m => "+" + slug(m)), ...fStat.exc.map(m => "-" + slug(m))].join("|"));
+  }
+  const term = document.getElementById("search").value.trim();
+  if (term) p.set("q", term);
+  for (const field of Object.keys(colFilters)) p.set("hf." + field, encodeColState(colState(field)));
+  try {
+    for (const f of table.getHeaderFilters() || []) {
+      if (f.field && f.value != null && f.value !== "") p.set("hf." + f.field, f.value);
+    }
+  } catch (e) { /* pre-build */ }
+  // The order: written when it is not the default, and always under a pill with its own order, so the
+  // link restores exactly what is on screen (a curator may have re-sorted the Screening queue).
+  if (sortIsCustom() || Object.values(PILLS).some(x => x.active && x.sort)) p.set("sort", currentSort());
+  return p.toString();
+}
+// Restore a shared view from the URL hash. Unknown pills / statuses / columns / sort fields are
+// ignored, so stale or hand-edited links degrade gracefully; the live-only workflow states
+// (rev/scr/dis pills, ⚡/⚠/🤖 statuses) stay off in the static build, matching the hidden UI there.
+function applyFiltersFromHash() {
+  const raw = location.hash.replace(/^#/, "");
+  if (!raw) return;
+  const p = new URLSearchParams(raw);
+  const pill = p.get("pill");
+  if (pill && PILLS[pill] && !(STATIC && ["rev", "dis", "scr"].includes(pill))) PILLS[pill].active = true;
+  // status=+in-df|-no  (a bare slug / marker, as older links carry, means "require")
+  const hidden = m => STATIC && ["⚡", "⚠", "🤖"].includes(m);
+  for (const part of String(p.get("status") || "").split("|")) {
+    if (!part) continue;
+    const sign = part[0] === "-" ? "exc" : "inc";
+    const key = "+- ".includes(part[0]) ? part.slice(1) : part;  // " ": a hand-typed "+" (see decodeColState)
+    const opt = STATUS_OPTS.find(o => o.m && (o.slug === key || o.m === key));
+    if (opt && !hidden(opt.m) && !fStat[sign].includes(opt.m)) fStat[sign].push(opt.m);
+  }
+  if (p.get("q")) document.getElementById("search").value = p.get("q");
+  syncPillClasses();
+  for (const [k, v] of p.entries()) {
+    if (!k.startsWith("hf.")) continue;
+    const field = k.slice(3);
+    // Dropdown columns carry their include/exclude sets here; text columns keep using
+    // Tabulator's own header filter value.
+    if (isDropdownField(field)) {
+      const st = decodeColState(v);
+      colModes[field] = st.mode;
+      if (st.inc.length || st.exc.length) colFilters[field] = { inc: st.inc, exc: st.exc };
+    } else {
+      try { table.setHeaderFilterValue(field, v); } catch (e) { /* unknown column */ }
+    }
+  }
+  refreshHfButtons();
+  // sort=priority:desc; without one, a pill with its own order (Screening) applies it.
+  const sorters = decodeSort(p.get("sort"));
+  const pillSort = Object.values(PILLS).find(x => x.active && x.sort);
+  if (sorters.length) table.setSort(sorters);
+  else if (pillSort) table.setSort(sortCopy(pillSort.sort));
+}
+async function copyShareLink() {
+  const hash = filterStateToHash();
+  const url = location.href.split("#")[0] + (hash ? "#" + hash : "");
+  history.replaceState(null, "", url);  // also show the link in the address bar
+  try { await navigator.clipboard.writeText(url); toast("Link to this view copied"); }
+  catch (e) { prompt("Copy this link:", url); }  // clipboard API needs a secure context / permission
+}
+
+// The "N / M shown" count counts curation records, which under-counts the datasets actually
+// examined: a record often cites several source links (versions / mirrors / related sets). We stash
+// an avg-links-per-record × records estimate in EXAMINED_TITLE; updateCount() shows it as the hover
+// tooltip on the dotted-underlined total (Y).
+function setExaminedHint(rawRecords) {
+  // Records as served (links as an array) or as table rows (toRow joins them with newlines).
+  const count = v => (Array.isArray(v) ? v.length : String(v || "").split("\n").filter(Boolean).length);
+  const total = rawRecords.length;
+  const links = rawRecords.reduce((s, r) => s + count(r.source_links), 0);
+  const avg = total ? links / total : 0;
+  EXAMINED_TITLE =
+    `${total} curation records shown here — but many more datasets were examined. `
+    + `Records cite ~${avg.toFixed(1)} source links each on average → ≈ ${links} datasets/links looked at in total `
+    + `(a record often bundles several versions / sources of a dataset).`;
+}
+
+async function boot() {
+  SCHEMA = await (await fetch(SCHEMA_URL)).json();
+  VOCAB = SCHEMA.vocabularies;
+  BY_NAME = {};
+  for (const f of SCHEMA.fields) { BY_NAME[f.name] = f; if (f.kind === "links") LINK_FIELDS.add(f.name); }
+  const raw = await (await fetch(RECORDS_URL)).json();
+  setExaminedHint(raw);
+  const recs = raw.map(toRow);
+  const cols = columnDefs();
+
+  table = new Tabulator("#grid", {
+    // Height leaves room for the header chrome; --chrome grows when the filter strip appears
+    // (syncChrome measures the bar + strip and redraws the table).
+    data: recs, columns: cols, layout: "fitData", height: "calc(100vh - var(--chrome, 46px))",
+    // Keep the virtual DOM (rendering all ~1200 variable-height rows at once freezes startup),
+    // with a moderate render buffer as the trade-off: large enough that normal scrolling rarely
+    // shows a render gap, small enough to start fast. Buffer is px beyond the viewport (~a couple
+    // of screens). Raise it for smoother scroll at the cost of startup, lower it for faster start.
+    renderVerticalBuffer: 3000,
+    movableColumns: true, index: "unique_name",
+    initialSort: sortCopy(DEFAULT_SORT),  // group by status on load (accepted / in Data Foundry first)
+    rowFormatter: row => {
+      const p = row.getPosition(true);
+      const el = row.getElement();
+      el.classList.toggle("r-even", p % 2 === 0);
+      el.classList.toggle("r-odd", p % 2 === 1);
+      el.classList.toggle("pinned", pinned.has(row.getData().unique_name));
+    },
+  });
+  if (!STATIC) table.on("cellEdited", onEdit);  // no write path in the read-only build
+  table.on("dataFiltered", (filters, rows) => updateCount(rows));
+  table.on("dataSorted", () => syncShareLink());  // a sort alone makes the view worth a link
+  table.on("tableBuilt", () => { applyFiltersFromHash(); applyFilters(); updateCount(); forwardFrozenRowScroll(); });
+  startLiveRefresh();  // pick up records written outside this tab (agent, other tab, git pull)
+  refreshClaimsInfo();
+
+  watchEditLists();
+  document.getElementById("search").addEventListener("input", applyFilters);
+  document.getElementById("clearFilters").addEventListener("click", clearEverything);
+  document.getElementById("shareLink").addEventListener("click", copyShareLink);
+  document.addEventListener("click", e => {
+    const m = document.getElementById("statusMenu");
+    if (m.classList.contains("show") && !m.contains(e.target) && !e.target.closest(".tabulator-col")) m.classList.remove("show");
+    // The column-filter popover lives on <body>, so close it on any click outside it that
+    // is not on a header filter button (those toggle it themselves).
+    const pop = document.getElementById("filterPop");
+    if (pop.classList.contains("show") && !pop.contains(e.target) && !e.target.closest(".hfbtn")) closeFilterPop();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    closeFilterPop();
+    document.getElementById("statusMenu").classList.remove("show");
+  });
+  addEventListener("resize", syncChrome);
+  // Pills are exclusive among THEMSELVES (only one collection view at a time), but they
+  // layer with the status filter — pick a pill (e.g. BeyondArena), then narrow by status.
+  // Clicking an active pill turns it off. The status filter is left untouched. A pill with
+  // its own order (Screening: priority, highest first) sorts the table when switched on;
+  // leaving it restores the default order, unless the curator has re-sorted since.
+  const pillToggle = key => () => {
+    const was = PILLS[key].active;
+    const before = Object.values(PILLS).find(p => p.active);
+    for (const p of Object.values(PILLS)) p.active = false;
+    PILLS[key].active = !was;
+    syncPillClasses();
+    applyFilters();
+    if (PILLS[key].active && PILLS[key].sort) table.setSort(sortCopy(PILLS[key].sort));
+    else if (before && before.sort && currentSort() === encodeSort(before.sort)) table.setSort(sortCopy(DEFAULT_SORT));
+  };
+  for (const key of ["df", "tab", "bey"]) document.getElementById(PILLS[key].el).addEventListener("click", pillToggle(key));
+  // The public build keeps the Data Foundry / collection view pills; the review / screening /
+  // disagreement workflow pills are hidden (and left unwired).
+  if (STATIC) {
+    document.getElementById("pillRev").style.display = "none";
+    document.getElementById("pillScr").style.display = "none";
+    document.getElementById("pillDis").style.display = "none";
+  } else {
+    document.getElementById("pillRev").addEventListener("click", pillToggle("rev"));
+    document.getElementById("pillScr").addEventListener("click", pillToggle("scr"));
+    document.getElementById("pillDis").addEventListener("click", pillToggle("dis"));
+  }
+  document.getElementById("m-close").addEventListener("click", closeModal);
+  document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
+  // verify confirmation dialog
+  document.getElementById("vCancel").addEventListener("click", closeVerifyDialog);
+  document.getElementById("vConfirm").addEventListener("click", confirmVerify);
+  document.getElementById("vCurator").addEventListener("change", syncVConfirm);
+  document.getElementById("vAgree").addEventListener("change", syncVConfirm);
+  document.getElementById("verifyOverlay").addEventListener("click", e => { if (e.target.id === "verifyOverlay") closeVerifyDialog(); });
+  // about dialog
+  document.getElementById("aboutBtn").addEventListener("click", () => document.getElementById("aboutOverlay").classList.add("show"));
+  document.getElementById("aboutClose").addEventListener("click", () => document.getElementById("aboutOverlay").classList.remove("show"));
+  document.getElementById("aboutOverlay").addEventListener("click", e => { if (e.target.id === "aboutOverlay") document.getElementById("aboutOverlay").classList.remove("show"); });
+}
+boot();
+</script>
+</body>
+</html>
