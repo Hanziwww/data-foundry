@@ -46,6 +46,37 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: multi-output 187k-feature / 7.05 GiB CSR `.h5ad` (`NON_STANDARD_PROJECTION`, must never densify into RAM, `BIO-WIDE`; full multi-output cross-modality specification noted for Stage 2); **provenance bug in BioGAPs metadata** (wrong DOI `10.1038/s41467-023-36455-5` logged for BioGAPs remediation; corrected here to `10.1016/j.xgen.2023.100263`, `PROV-15`); do NOT predict donor `diagnosis` (only 15 donors -> `Too Small` + post-mortem `SEL-7`) or GEX->`cell_type` (`SEL-4` circularity); cross-modality donor-blocked ATAC -> single landmark brain lineage gene GEX is leak-free.
 - Priority: gap 0, use case 0 (scientific imputation benchmark), source + (Cell Genomics 2023 + GEO), shape + (105k nuclei, 15 donors, 4 brain banks), risk - (multi-output non-standard, 7.05 GiB sparse, wrong upstream BioGAPs DOI).
 
+## Review
+
+**Outcome:** not added; non-standard sparse multi-output cross-modality task (`ATAC <-> GEX`, 105,332 brain nuclei x 187,215 sparse features, 7.05 GiB CSR `.h5ad`). Full multi-output specification is documented in the BioGAPs non-standard single-cell report, and BioGAPs's erroneous *Nature Communications* DOI was corrected to *Cell Genomics* 2023 (`10.1016/j.xgen.2023.100263`).
+
+**Main points:** Keep deferred pending sparse/multi-output support rather than building a truncated dense projection or an underpowered 15-donor diagnosis task.
+
+**Record judgment:** valid non-standard candidate (`TBD -> 2nd Tier`). Per-modality `lognorm` and empty `.obsm` are verified leak-free across 15 donors and 4 brain banks, but dense `float32` requires 15.4 GiB (GEX) to 63.5 GiB (ATAC).
+
+**Issues for the curator:**
+
+1. **Keep `anderson_2023_brain_multiome_gse214979` deferred as a non-standard sparse multi-output specification?**
+
+   * **Problem:**
+     - Densifying `150,614` ATAC peaks or `36,601` GEX genes across `105,332` nuclei requires 15.4-63.5 GiB RAM, exceeding dense v2 tabular containers unless >95% of biological features are dropped[^1].
+     - Retargeting to donor-level Alzheimer's diagnosis is invalid because only 15 post-mortem donors exist[^2].
+     - Predicting `cell_type` from GEX would be circular because cell labels derive from GEX clustering[^3].
+   * **Background:** Upstream BioGAPs metadata mistakenly cites DOI `10.1038/s41467-023-36455-5`; verified provenance is Anderson et al. 2023 *Cell Genomics* 3(3):100263 (`10.1016/j.xgen.2023.100263`) for GEO `GSE214979`[^4].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Defer as non-standard spec (implemented) | Keeps `TBD -> 2nd Tier` with full sparse multi-output `.h5ad` spec | Preserves all 187k features and avoids circular or underpowered projections | Awaits sparse/multi-output benchmark support |
+     | B | Ship a pruned top-peak dense projection | Truncates ATAC peaks to a small dense table | Runnable in v2 tabular harness | Drops >98% of chromatin peaks |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **CLEAN-22** (Should): measured biological features should not be discarded solely for width.
+   [^2]: **TP-5** / **SEL-7** (Must): 15 donors fail minimum sample size and post-mortem autopsy diagnosis is not a prospective clinical decision.
+   [^3]: **SEL-4** (Must): targets derived from unsupervised clustering of the input matrix are forbidden.
+   [^4]: **PROV-8** / **PROV-15** (Must): records must cite the verified primary publication and flag upstream provenance errors.
+
 ## Reference
 
 @article{anderson2023single,

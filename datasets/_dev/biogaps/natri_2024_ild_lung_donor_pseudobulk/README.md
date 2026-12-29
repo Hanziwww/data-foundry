@@ -1,0 +1,459 @@
+---
+report_format: data-foundry-report-v2
+unique_name: natri_2024_ild_lung_donor_pseudobulk
+container_format: 2
+checksum: v2:199faf328be3d77cc854ab614f032a263631032064ada56f9423054688b19d76
+build: null
+build_stale: false
+data:
+  n_rows: 43
+  n_features: 27679
+  dtypes:
+    category: 2
+    float32: 27646
+    float64: 33
+  n_test_dataset_rows: null
+task:
+  target: disease_binary
+  problem_type: binary_classification
+  metric: roc_auc
+  metric_origin: fallback
+  scoring_columns: null
+  split_regime: grouped_non_iid
+  stratify_on: disease_binary
+  time_on: null
+  group_on: flowcell
+  group_labels: per_sample
+  group_time_on: null
+  grouping:
+    prediction_unit: row
+    aggregation: null
+    context: none
+    n_groups: 5
+    test_groups_per_fold:
+      min: 1
+      max: 1
+splits:
+  n_repeats: 1
+  n_folds: 5
+  random_state: 4267
+  time_horizon: null
+  time_horizon_unit: null
+  time_gap: null
+  time_gap_unit: null
+  reason: 'Leave-one-flowcell-out grouped CV across the 5 mixed-class Vanderbilt `10x
+    5'' v2` flowcells (`n=43`: 17 ILD /
+
+    26 controls), leaf `L-PLACE.groups`. Retaining only flowcells carrying both classes
+    removes 13 single-class
+
+    ILD-only flowcells (22 rows) and guarantees valid ROC AUC in every held-out run.'
+  n_train:
+    min: 27
+    max: 41
+  n_test:
+    min: 2
+    max: 16
+bundle_checks:
+  ok: true
+  errors: []
+  warnings: []
+  infos: []
+  accepted:
+    dataset_duplicate_columns: 1,498 rare singleton/doubleton Ensembl gene pairs share
+      identical minimal UMI detection across 1-2 of 43 donors; all are distinct Ensembl
+      genes retained under CLEAN-22.
+    groups_test_groups_few: '5 mixed-class sequencing flowcells are all unconfounded
+      Vanderbilt 10x 5'' v2 runs containing both ILD and control lungs. `probe group`
+      confirms strong cross-flowcell signal (2,000-gene sample: RF ROC AUC 0.950,
+      Linear 0.912; full-gene Stage-B Linear 0.992 / LGBM 1.000 vs shuffled 0.296
+      / 0.558).'
+    groups_largest_share_high: The largest flowcell (`HLKH5DSXY`, n=16/43 = 37.2%,
+      7 ILD / 9 controls) is a real balanced sequencing run, not a catch-all value.
+    splits_test_minority_few: 'Under leave-one-flowcell-out across 5 real sequencing
+      runs, held-out runs contain 1-7 minority donors (total n=43: 17 ILD / 26 controls,
+      clearing BIO-TP5 Tier 1 N>=40 and N_min=17>=15); multi-family models beat dummy
+      on 100% of splits.'
+decisions:
+- Filtered to unconfounded Vanderbilt 10x 5' v2 mixed-class flowcells (119 -> 65 ->
+  43) with flowcell LOGO
+---
+
+# natri_2024_ild_lung_donor_pseudobulk
+
+> Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
+
+Binary classification of `disease_binary`, scored with `roc_auc` on grouped splits by `flowcell`. 43 rows and 27,679 features. Source: Other (2024).
+
+Not built yet. The current definition gives checksum `v2:199faf328be3d77cc854ab614f032a263631032064ada56f9423054688b19d76`.
+
+## In brief
+
+**Question.** Does a human lung tissue donor have interstitial lung disease (ILD/IPF) based on lung scRNA-seq pseudobulk?
+
+**Use case.** A translational pulmonary research group benchmarks single-cell lung tissue transcriptional signatures of interstitial lung disease across unseen sequencing flowcells.
+
+**One row.** One human lung donor's scRNA-seq pseudobulk profile from the unconfounded Vanderbilt 10x 5' v2 mixed-flowcell subcohort (43 unique donors: 17 ILD / 26 controls across 5 balanced flowcells; one row per donor).
+
+**Predicted.** Whether the lung tissue came from an interstitial lung disease donor ("Yes") vs non-ILD control donor ("No").
+
+**Known at prediction time.** Per-donor log1p-CPM normalized pseudobulk expression across active Ensembl genes (`pb_ENSG*`) and 33 lung cell-type composition proportions (`comp_*`).
+
+**What the test data stands for.** Leave-one-flowcell-out grouped CV across the 5 sequencing flowcells containing both ILD and control donors, eliminating run-level batch leakage.
+
+**Our changes to the source.** We filter to Vanderbilt `10x 5' v2` mixed-class flowcells (n=43: 17 ILD / 26 controls across 5 flowcells), removing single-class external sources (`DNA`, `NTI`), `10x 5' v1` controls, and 13 ILD-only flowcells, normalize raw UMI via per-donor log1p(CPM), drop `shortcut_meta_*`, and decode `disease_binary` to No/Yes.
+
+> **Use case fit: approximate (a stand-in with a known gap).** Explanted end-stage ILD transplant lungs vs declined organ-donor control lungs represent established severe pathology rather than prospective screening, and removing confounded sources and 13 ILD-only flowcells leaves a compact n=43 cohort across 5 mixed-class flowcells.
+
+## Files in this folder
+
+| file | what it is |
+|---|---|
+| [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
+| [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
+
+- The curation record, with the triage decision, its sources and the review: [`curation/records/natri_2024_ild_lung_donor_pseudobulk.md`](../../../../curation/records/natri_2024_ild_lung_donor_pseudobulk.md)
+- The original source: <https://doi.org/10.1038/s41588-024-01702-0>
+- A copy (CZ CELLxGENE Discover Natri 2024 Lung Atlas (via BioGAPs SC2_ILD_LUNG_ATLAS)): <https://datasets.cellxgene.cziscience.com/c3d9262e-0dc5-4eca-bf20-56e6d96d0306.h5ad>
+- The collection this folder belongs to: [`biogaps/CHANGELOG.md`](../CHANGELOG.md)
+
+## Rebuild
+
+`dataset.py` reads its raw files from `local-data-warehouse/natri_2024_ild_lung_donor_pseudobulk/`. To get them:
+
+```text
+CZ CELLxGENE Discover Natri et al. 2024 lung donor pseudobulk curated as BioGAPs `SC2_ILD_LUNG_ATLAS`.
+Link locally via `_biogaps_utils.ensure_warehouse_link("natri_2024_ild_lung_donor_pseudobulk", "SC2_ILD_LUNG_ATLAS")`.
+```
+
+Then, from the repository root:
+
+```bash
+.venv/bin/python -m data_foundry.curation.cli dataset check datasets/_dev/biogaps/natri_2024_ild_lung_donor_pseudobulk   # pipeline and checks, no UUID; rewrites this page
+.venv/bin/python -m data_foundry.curation.cli dataset build datasets/_dev/biogaps/natri_2024_ild_lung_donor_pseudobulk   # also saves the container and records its UUID
+```
+
+Only curators run `build`, when the dataset ships.
+
+## Dataset and task
+
+| field | value |
+|---|---|
+| source | Other: https://doi.org/10.1038/s41588-024-01702-0 |
+| year | 2024 |
+| domain | medical & healthcare |
+| license | CC BY 4.0 (CZ CELLxGENE Discover) |
+| data_tags | Non-IID, Grouped, UnseenGroup |
+| reference | natri2024cell |
+| copy: CZ CELLxGENE Discover Natri 2024 Lung Atlas (via BioGAPs SC2_ILD_LUNG_ATLAS) | Other (2024): https://datasets.cellxgene.cziscience.com/c3d9262e-0dc5-4eca-bf20-56e6d96d0306.h5ad; license: CC BY 4.0 |
+| rows x columns | 43 x 27,681 |
+| task.target | disease_binary |
+| task.problem_type | binary_classification |
+| task.metric | roc_auc |
+| task.split_regime | grouped_non_iid |
+| task.stratify_on | disease_binary |
+| task.group_on | flowcell |
+| task.group_labels | per_sample |
+
+**Metric**
+
+| field | value |
+|---|---|
+| name | `roc_auc` (standard; takes proba; higher is better) |
+| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
+| definition | area under the ROC curve |
+| reason | Natri et al. 2024 (Nature Genetics) is an eQTL/atlas study without a supervised competition metric; ROC AUC is the binary fallback. |
+
+<details>
+<summary>Feature types: 2 categorical, 0 string, 0 datetime</summary>
+
+- categorical (2): `flowcell`, `disease_binary`
+- string (0): none
+- datetime (0): none
+
+</details>
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{natri2024cell,
+  title={Cell-type-specific and disease-associated expression quantitative trait loci in the human lung},
+  author={Natri, Heini M and Delorey, Toni M and Banovich, Nicholas E and Kropski, Jonathan A and others},
+  journal={Nature Genetics},
+  volume={56},
+  pages={595--604},
+  year={2024},
+  doi={10.1038/s41588-024-01702-0}
+}
+```
+
+</details>
+
+## Sample rows
+
+The first 5 of 43 rows of the final frame (random rows: the frame is shuffled); 12 of 27,681 columns, the target first. Cells are cut at 40 characters.
+
+| disease_binary | comp_B_cell | comp_CD8_positive_alpha_beta_cytotoxic_… | comp_adventitial_fibroblast | comp_alveolar_macrophage | comp_alveolar_type_1_fibroblast_cell | comp_basal_cell | comp_ciliated_cell | comp_classical_monocyte | comp_conventional_dendritic_cell | comp_endothelial_cell_of_arteriole | comp_endothelial_cell_of_respiratory_sy… |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Yes | 0.0168539 | 0.0280899 | 0 | 0.00561798 | 0 | 0.00561798 | 0.292135 | 0.0421348 | 0.0308989 | 0.00842697 | 0 |
+| No | 0.00161031 | 0.0241546 | 0.00483092 | 0 | 0 | 0.00161031 | 0.00161031 | 0.0853462 | 0.0112721 | 0.0338164 | 0.00322061 |
+| No | 0.0106383 | 0.0404255 | 0 | 0 | 0.00212766 | 0 | 0.00425532 | 0.153191 | 0 | 0 | 0 |
+| Yes | 0.00258604 | 0.0437637 | 0.0144221 | 0.00895166 | 0.00198926 | 0.0338174 | 0.152974 | 0.032226 | 0.0136264 | 0.0237716 | 0.00915059 |
+| No | 0 | 0.000461255 | 0.00461255 | 0.221172 | 0.000691882 | 0.00299815 | 0.118312 | 0.00530443 | 0.000230627 | 0.0212177 | 0.0348247 |
+
+## Curation notes
+
+We start from BioGAPs Tier-A `SC2_ILD_LUNG_ATLAS` (`119` lung donors x `31,481` columns).
+
+- Two-step source, assay, and flowcell deconfounding (`LEAK-14`/`LEAK-15`): in the full 119-donor table,
+  `shortcut_meta_sample_source` is 100% class-pure outside Vanderbilt (`DNA`: 19 controls / 0 ILD; `NTI`: 0
+  controls / 28 ILD) and `shortcut_meta_assay == "10x 5' v1"` holds 10 controls / 0 ILD. Filtering first to
+  `sample_source == 'Vanderbilt'` and `assay == "10x 5' v2"` yields `65` matched donors (`39` ILD / `26`
+  controls across 18 flowcells); `13` of those 18 flowcells (`22` donors) are 100% ILD-only, so retaining only
+  the `5` mixed-class flowcells yields `n=43` (`17` ILD / `26` controls) for clean leave-one-flowcell-out CV.
+- Library-size fix: raw summed UMI counts exhibit strong cell-count confounding (`libsize_auroc = 0.711`,
+  `n_cells_donor` AUROC `0.724`); per-donor row-wise `log1p(CPM)` normalization removes this strictly row-wise.
+- Dropped: secondary targets (`ipf_vs_control_binary`, `disease_status`, `disease_severity`), `n_cells_donor`,
+  all `shortcut_meta_*` columns (retaining `flowcell` solely as group key), IDs, and zero-variance genes.
+- Time basis: UnseenGroup: the use case evaluates pulmonary transcriptional signatures on donors sequenced on unseen Illumina flowcells, not across calendar time; tissue collection dates are not shipped.
+
+## Splits
+
+Leave one group out: one repeat of 5 folds, fold i testing the i-th group of `flowcell` (H3HLJDSX2-H5W7FDSX2, HC57FDRXX, HFJKFDSXY, HLKH5DSXY, HN3KNDMXX) and training on all the others.
+
+Leave-one-flowcell-out grouped CV across the 5 mixed-class Vanderbilt `10x 5' v2` flowcells (`n=43`: 17 ILD /
+26 controls), leaf `L-PLACE.groups`. Retaining only flowcells carrying both classes removes 13 single-class
+ILD-only flowcells (22 rows) and guarantees valid ROC AUC in every held-out run.
+
+1 repeat(s) x 5 fold(s) with seed 4267; train 27 to 41 rows, test 2 to 16 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+| repeat | fold | n_train | n_test |
+|---|---|---|---|
+| 0 | 0 | 32 | 11 |
+| 0 | 1 | 34 | 9 |
+| 0 | 2 | 41 | 2 |
+| 0 | 3 | 27 | 16 |
+| 0 | 4 | 38 | 5 |
+
+## Group structure
+
+One group is an Illumina sequencing flowcell (`shortcut_meta_flowcell`, 5 mixed-class flowcells within the
+Vanderbilt 10x 5' v2 subcohort). Leave-one-flowcell-out holds out each sequencing run to prevent batch leakage.
+
+| field | value |
+|---|---|
+| group column | `flowcell` |
+| labels | per_sample |
+| order inside a group | none |
+| prediction unit | row |
+| known about a group when predicting | none |
+
+| statistic | value |
+|---|---|
+| groups | 5 |
+| rows per group (min / median / max) | 2 / 9.0 / 16 |
+| largest group | 37.2% of the rows |
+| test groups per fold | 1 |
+| groups of two or more rows with a single label | 0.0% |
+| nearest neighbour in the same group | 48.8% of the rows (chance: 24.6%) |
+| label variance explained by the group | 0.04 (shuffled groups: 0.04) |
+
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
+
+## Decisions
+
+### 1. Filtered to unconfounded Vanderbilt 10x 5' v2 mixed-class flowcells (119 -> 65 -> 43) with flowcell LOGO
+
+External sources (`DNA` 19/0, `NTI` 0/28) and `10x 5' v1` (10/0) are 100% single-class (`LEAK-14`), reducing 119 donors to 65 Vanderbilt `10x 5' v2` donors across 18 flowcells; dropping 13 ILD-only flowcells (22 donors) retains 5 mixed-class flowcells (`n=43`: 17 ILD / 26 controls) with valid ROC AUC in every leave-one-flowcell-out fold.
+
+| shortcut_meta_sample_source | shortcut_meta_assay | rows | ild | control |
+|---|---|---|---|---|
+| DNA | 10x 5' v1 | 3 | 0 | 3 |
+| DNA | 10x 5' v2 | 16 | 0 | 16 |
+| NTI | 10x 5' v2 | 28 | 28 | 0 |
+| Vanderbilt | 10x 5' v1 | 7 | 0 | 7 |
+| Vanderbilt | 10x 5' v2 | 65 | 39 | 26 |
+
+## Bundle checks
+
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+
+
+Accepted on purpose:
+
+- `dataset_duplicate_columns`: 1,498 rare singleton/doubleton Ensembl gene pairs share identical minimal UMI detection across 1-2 of 43 donors; all are distinct Ensembl genes retained under CLEAN-22.
+- `groups_test_groups_few`: 5 mixed-class sequencing flowcells are all unconfounded Vanderbilt 10x 5' v2 runs containing both ILD and control lungs. `probe group` confirms strong cross-flowcell signal (2,000-gene sample: RF ROC AUC 0.950, Linear 0.912; full-gene Stage-B Linear 0.992 / LGBM 1.000 vs shuffled 0.296 / 0.558).
+- `groups_largest_share_high`: The largest flowcell (`HLKH5DSXY`, n=16/43 = 37.2%, 7 ILD / 9 controls) is a real balanced sequencing run, not a catch-all value.
+- `splits_test_minority_few`: Under leave-one-flowcell-out across 5 real sequencing runs, held-out runs contain 1-7 minority donors (total n=43: 17 ILD / 26 controls, clearing BIO-TP5 Tier 1 N>=40 and N_min=17>=15); multi-family models beat dummy on 100% of splits.
+
+## Data checks
+
+### Feature summary
+
+<details>
+<summary>Show the table (27,681 rows)</summary>
+
+| index | dtype | n_missing | pct_missing | n_unique | examples |
+|---|---|---|---|---|---|
+| disease_binary | category | 0 | 0 | 2 | No, Yes |
+| flowcell | category | 0 | 0 | 5 | HLKH5DSXY, H3HLJDSX2-H5W7FDSX2, HC57FDRXX, HN3KNDMXX, HFJKFDSXY |
+| pb_ENSG00000243485 | float32 | 0 | 0 | 10 | 0.0, 0.012, 0.0362, 0.0191, 0.0233, 0.0212, 0.0344, 0.0406, 0.1994, 0.0111 |
+| pb_ENSG00000239945 | float32 | 0 | 0 | 6 | 0.0, 0.2463, 0.0182, 0.0461, 0.0803, 0.049 |
+| pb_ENSG00000239906 | float32 | 0 | 0 | 7 | 0.0, 0.012, 0.0221, 0.0182, 0.1716, 0.022, 0.0205 |
+| pb_ENSG00000236601 | float32 | 0 | 0 | 8 | 0.0, 0.012, 0.0182, 0.0296, 0.0222, 0.049, 0.0285, 0.0289 |
+| pb_ENSG00000229905 | float32 | 0 | 0 | 7 | 0.0, 0.0221, 0.0191, 0.0212, 0.0222, 0.0205, 0.0285 |
+| pb_ENSG00000283040 | float32 | 0 | 0 | 43 | 2.4991, 2.101, 1.5065, 0.9322, 1.114, 1.3938, 1.3795, 1.8495, 2.7474, 1.4971 |
+| pb_ENSG00000177757 | float32 | 0 | 0 | 25 | 0.0, 0.2463, 0.0546, 0.0437, 0.3732, 0.0362, 0.0821, 0.0567, 0.0863, 0.1272 |
+| pb_ENSG00000225880 | float32 | 0 | 0 | 41 | 0.0, 1.4705, 1.7104, 1.3887, 1.1675, 0.5508, 1.3365, 1.08, 2.3814, 2.1623 |
+| pb_ENSG00000230368 | float32 | 0 | 0 | 40 | 0.0, 1.8416, 1.1834, 0.6947, 0.1243, 0.0998, 0.0546, 0.106, 1.537, 0.0711 |
+| pb_ENSG00000272512 | float32 | 0 | 0 | 14 | 0.0, 0.012, 0.0511, 0.0546, 0.0538, 0.0622, 0.0191, 0.0839, 0.0424, 0.0677 |
+| pb_ENSG00000231702 | float32 | 0 | 0 | 12 | 0.0, 0.012, 0.0546, 0.0221, 0.0649, 0.0296, 0.113, 0.7011, 0.0677, 0.0111 |
+| pb_ENSG00000242590 | float32 | 0 | 0 | 2 | 0.0, 0.0212 |
+| pb_ENSG00000224969 | float32 | 0 | 0 | 29 | 0.0, 0.7574, 0.2059, 0.1905, 0.6981, 0.0437, 0.638, 0.0538, 0.2376, 0.0821 |
+| pb_ENSG00000187634 | float32 | 0 | 0 | 37 | 0.0, 0.9204, 0.2238, 0.7221, 0.9039, 1.1941, 0.5132, 0.638, 0.8575, 0.5305 |
+| pb_ENSG00000188976 | float32 | 0 | 0 | 43 | 3.6192, 3.6671, 3.9592, 3.5258, 3.0162, 3.2741, 3.2714, 3.4734, 3.5221, 3.7734 |
+| pb_ENSG00000187961 | float32 | 0 | 0 | 40 | 0.0, 1.4705, 0.9204, 0.8127, 0.951, 0.7675, 1.1595, 1.3682, 1.8495, 0.9195 |
+| pb_ENSG00000187583 | float32 | 0 | 0 | 41 | 0.0, 0.2463, 0.7574, 1.1809, 1.1097, 0.3505, 0.6981, 0.5653, 1.6981, 0.7914 |
+| pb_ENSG00000187642 | float32 | 0 | 0 | 31 | 0.0, 0.2463, 0.2238, 0.5434, 0.0511, 0.2025, 0.1833, 0.6995, 0.6269, 0.4143 |
+| pb_ENSG00000273443 | float32 | 0 | 0 | 38 | 0.0, 0.4438, 0.4065, 0.5079, 0.0998, 0.4807, 0.2551, 0.5619, 0.1533, 1.3036 |
+| pb_ENSG00000188290 | float32 | 0 | 0 | 43 | 4.1116, 3.4527, 3.4843, 4.0819, 3.4191, 2.8652, 3.144, 3.258, 1.537, 3.4098 |
+| pb_ENSG00000187608 | float32 | 0 | 0 | 43 | 4.0356, 3.4407, 3.4451, 4.5567, 4.2744, 3.8728, 3.9124, 4.6061, 4.3042, 4.0988 |
+| pb_ENSG00000188157 | float32 | 0 | 0 | 42 | 0.0, 3.5332, 3.3254, 2.8794, 3.7367, 3.0688, 3.293, 3.0222, 3.6271, 2.1164 |
+| pb_ENSG00000237330 | float32 | 0 | 0 | 41 | 0.0, 0.7501, 0.5626, 0.561, 0.9694, 0.6376, 0.5478, 0.4, 0.638, 0.8575 |
+| pb_ENSG00000131591 | float32 | 0 | 0 | 42 | 0.0, 2.0047, 2.0041, 1.4493, 1.7927, 1.2278, 1.7428, 1.564, 1.6981, 1.8841 |
+| pb_ENSG00000223823 | float32 | 0 | 0 | 20 | 0.0, 0.0697, 0.106, 0.1048, 0.1259, 0.0622, 0.0191, 0.1511, 0.0288, 0.0461 |
+| pb_ENSG00000272141 | float32 | 0 | 0 | 40 | 0.0, 1.8416, 0.3203, 0.561, 1.2706, 0.6095, 0.6407, 0.6961, 1.5197, 0.6444 |
+| pb_ENSG00000205231 | float32 | 0 | 0 | 24 | 0.0, 0.9842, 0.0355, 0.0511, 0.2025, 0.0221, 0.2294, 0.2943, 0.0191, 0.0839 |
+| pb_ENSG00000162571 | float32 | 0 | 0 | 38 | 0.0, 4.1116, 0.5626, 3.0821, 2.336, 2.9884, 2.0215, 1.3024, 2.9416, 4.2043 |
+| pb_ENSG00000186891 | float32 | 0 | 0 | 42 | 0.0, 2.9812, 1.5636, 2.3542, 1.4438, 0.1905, 1.3065, 1.3156, 3.356, 2.9576 |
+| pb_ENSG00000186827 | float32 | 0 | 0 | 41 | 0.0, 2.1116, 2.1894, 2.1429, 1.4963, 0.8824, 1.7623, 2.5123, 3.3867, 2.9576 |
+| pb_ENSG00000078808 | float32 | 0 | 0 | 43 | 4.6449, 4.9056, 4.7567, 4.7986, 4.306, 4.7548, 4.66, 4.8641, 5.1508, 4.7077 |
+| pb_ENSG00000176022 | float32 | 0 | 0 | 42 | 0.0, 2.7601, 2.7061, 2.7911, 2.2571, 1.9508, 1.8972, 2.8797, 2.983, 3.2792 |
+| pb_ENSG00000184163 | float32 | 0 | 0 | 39 | 0.0, 0.2463, 1.0606, 0.561, 0.3682, 0.5201, 0.6981, 0.3221, 1.0244, 0.2636 |
+| pb_ENSG00000260179 | float32 | 0 | 0 | 21 | 0.0, 0.2463, 0.0355, 0.1064, 0.0649, 0.2636, 0.0649, 0.0212, 0.0288, 0.0584 |
+| pb_ENSG00000160087 | float32 | 0 | 0 | 43 | 3.581, 3.7852, 3.8098, 3.7466, 3.5479, 3.711, 3.667, 3.9994, 3.7174, 3.6402 |
+| pb_ENSG00000230415 | float32 | 0 | 0 | 10 | 0.0, 0.012, 0.0437, 0.1405, 0.0622, 0.0296, 0.0419, 0.0111, 0.0205, 0.0146 |
+| pb_ENSG00000162572 | float32 | 0 | 0 | 38 | 0.0, 0.6086, 0.5912, 0.3128, 0.5478, 0.4148, 1.0244, 1.537, 0.6444, 0.6136 |
+| pb_ENSG00000131584 | float32 | 0 | 0 | 42 | 0.0, 2.5218, 1.8967, 2.3542, 2.1382, 1.857, 2.1619, 2.2647, 2.7836, 2.4809 |
+| pb_ENSG00000169972 | float32 | 0 | 0 | 42 | 0.0, 2.648, 2.101, 3.0826, 2.6072, 2.6211, 2.5438, 2.5068, 2.7836, 2.4809 |
+| pb_ENSG00000127054 | float32 | 0 | 0 | 43 | 3.9953, 4.0209, 4.219, 4.101, 3.6511, 3.9546, 3.854, 3.9994, 4.0844, 4.3992 |
+| pb_ENSG00000224051 | float32 | 0 | 0 | 43 | 2.7057, 3.027, 2.9208, 2.5045, 2.3611, 2.6283, 2.6986, 3.0696, 1.537, 3.0615 |
+| pb_ENSG00000169962 | float32 | 0 | 0 | 32 | 0.0, 0.047, 0.0511, 0.2025, 0.2551, 0.1405, 0.0182, 0.1833, 0.0821, 0.0919 |
+| pb_ENSG00000107404 | float32 | 0 | 0 | 43 | 2.7057, 2.5119, 2.624, 2.3473, 2.1945, 2.2484, 2.6524, 3.258, 2.4809, 2.3937 |
+| pb_ENSG00000162576 | float32 | 0 | 0 | 40 | 0.0, 0.6086, 2.6274, 1.8745, 2.5656, 1.384, 1.1237, 2.5479, 3.6735, 2.1448 |
+| pb_ENSG00000175756 | float32 | 0 | 0 | 43 | 5.0868, 5.1929, 5.5513, 5.1394, 5.3739, 5.0422, 5.2141, 5.3467, 4.886, 5.0692 |
+| pb_ENSG00000221978 | float32 | 0 | 0 | 43 | 4.0405, 3.9213, 3.1385, 3.6306, 3.0239, 3.7658, 3.61, 3.9829, 3.5221, 3.5272 |
+| pb_ENSG00000242485 | float32 | 0 | 0 | 43 | 4.9078, 5.1256, 5.3586, 5.086, 5.1674, 4.8977, 4.9232, 4.8291, 4.4422, 4.7131 |
+| pb_ENSG00000235098 | float32 | 0 | 0 | 43 | 3.8926, 1.7764, 3.0594, 3.458, 2.8728, 3.1618, 3.2866, 2.4607, 0.0, 3.1165 |
+| pb_ENSG00000272455 | float32 | 0 | 0 | 36 | 0.0, 1.5327, 0.2238, 0.8169, 0.4556, 0.6698, 0.7608, 1.0854, 1.5078, 0.3849 |
+| pb_ENSG00000205116 | float32 | 0 | 0 | 12 | 0.0, 0.0437, 0.0538, 0.1395, 0.0191, 0.2312, 0.0803, 0.0212, 0.0999, 0.0111 |
+| pb_ENSG00000225285 | float32 | 0 | 0 | 41 | 0.0, 1.5327, 0.9204, 1.3887, 1.6251, 1.0049, 1.3655, 1.181, 1.5197, 1.5624 |
+| pb_ENSG00000179403 | float32 | 0 | 0 | 43 | 2.8924, 3.1145, 3.16, 2.9077, 2.4865, 2.4894, 3.3521, 2.6666, 1.537, 3.0686 |
+| pb_ENSG00000215915 | float32 | 0 | 0 | 42 | 0.0, 2.2678, 2.4155, 2.5679, 1.5716, 2.0433, 2.3814, 1.9791, 2.097, 1.537 |
+| pb_ENSG00000160072 | float32 | 0 | 0 | 42 | 0.0, 2.9078, 2.0537, 3.1385, 2.4427, 1.7715, 2.3004, 2.1774, 3.1868, 2.4809 |
+| pb_ENSG00000197785 | float32 | 0 | 0 | 42 | 0.0, 3.0628, 2.5713, 3.1706, 2.2212, 2.3155, 2.2719, 2.5373, 2.8883, 2.7474 |
+| pb_ENSG00000205090 | float32 | 0 | 0 | 33 | 0.0, 0.2238, 0.0919, 0.1905, 0.0546, 0.4148, 0.1405, 0.2439, 0.1833, 0.2783 |
+| pb_ENSG00000160075 | float32 | 0 | 0 | 43 | 5.0003, 5.2033, 5.1463, 4.8626, 4.9671, 5.083, 5.2149, 5.0746, 5.3251, 5.0908 |
+| pb_ENSG00000215014 | float32 | 0 | 0 | 42 | 0.0, 1.9264, 1.3915, 1.1007, 1.2042, 0.9039, 1.5949, 0.9677, 1.0244, 2.1164 |
+
+(27,621 more rows not shown)
+
+</details>
+
+### Target distribution
+
+| disease_binary | count | pct |
+|---|---|---|
+| No | 26 | 60.47 |
+| Yes | 17 | 39.53 |
+
+### Numeric features
+
+<details>
+<summary>Show the table (27,679 rows)</summary>
+
+| index | count | mean | std | min | max |
+|---|---|---|---|---|---|
+| comp_B_cell | 43 | 0.00710591 | 0.0117761 | 0 | 0.0599429 |
+| comp_CD8_positive_alpha_beta_cytotoxic_T_cell | 43 | 0.0640301 | 0.0875841 | 0 | 0.350937 |
+| comp_adventitial_fibroblast | 43 | 0.0121726 | 0.0245985 | 0 | 0.146296 |
+| comp_alveolar_macrophage | 43 | 0.028632 | 0.0550395 | 0 | 0.221172 |
+| comp_alveolar_type_1_fibroblast_cell | 43 | 0.00216245 | 0.00343045 | 0 | 0.0136632 |
+| comp_basal_cell | 43 | 0.0173195 | 0.0271283 | 0 | 0.116191 |
+| comp_ciliated_cell | 43 | 0.144431 | 0.145499 | 0 | 0.646828 |
+| comp_classical_monocyte | 43 | 0.0447882 | 0.0404442 | 0 | 0.153191 |
+| comp_conventional_dendritic_cell | 43 | 0.0119877 | 0.0150379 | 0 | 0.074215 |
+| comp_endothelial_cell_of_arteriole | 43 | 0.0187088 | 0.0209069 | 0 | 0.0983187 |
+| comp_endothelial_cell_of_respiratory_system_lymphatic_vessel | 43 | 0.0113977 | 0.0146734 | 0 | 0.0672126 |
+| comp_epithelial_cell_of_lung | 43 | 0.0204875 | 0.0353541 | 0 | 0.166667 |
+| comp_granzyme_K_associated_CD8_T_cell | 43 | 0.000956569 | 0.00244429 | 0 | 0.0140187 |
+| comp_helper_T_cell | 43 | 0.0391317 | 0.0543552 | 0 | 0.238315 |
+| comp_hematopoietic_cell | 43 | 0.00907855 | 0.00813972 | 0 | 0.037683 |
+| comp_lung_interstitial_macrophage | 43 | 0.00663711 | 0.0113716 | 0 | 0.0582355 |
+| comp_lung_secretory_cell | 43 | 0.0844525 | 0.0734598 | 0 | 0.291028 |
+| comp_macrophage | 43 | 0.131651 | 0.128125 | 0 | 0.64 |
+| comp_mast_cell | 43 | 0.00195673 | 0.00291495 | 0 | 0.0141243 |
+| comp_mesothelial_cell_of_pleura | 43 | 0.00240185 | 0.00418486 | 0 | 0.0149659 |
+| comp_monocyte | 43 | 0.019714 | 0.0207505 | 0 | 0.0738255 |
+| comp_myeloid_dendritic_cell_human | 43 | 0.0109127 | 0.00951943 | 0 | 0.0428164 |
+| comp_myofibroblast_cell | 43 | 0.00195677 | 0.00336186 | 0 | 0.0169492 |
+| comp_natural_killer_cell | 43 | 0.0445449 | 0.073197 | 0 | 0.3054 |
+| comp_pericyte | 43 | 0.00203628 | 0.00450968 | 0 | 0.0241546 |
+| comp_plasma_cell | 43 | 0.00186144 | 0.00441219 | 0 | 0.0252525 |
+| comp_plasmacytoid_dendritic_cell | 43 | 0.00127445 | 0.00241082 | 0 | 0.0106358 |
+| comp_pulmonary_alveolar_type_1_cell | 43 | 0.0238983 | 0.0380949 | 0 | 0.160796 |
+| comp_pulmonary_alveolar_type_2_cell | 43 | 0.167006 | 0.18118 | 0.00475737 | 0.833333 |
+| comp_pulmonary_capillary_endothelial_cell | 43 | 0.0326102 | 0.0569686 | 0 | 0.326892 |
+| comp_pulmonary_neuroendocrine_cell | 43 | 0.000780502 | 0.00175264 | 0 | 0.01 |
+| comp_smooth_muscle_cell | 43 | 0.00156157 | 0.00199919 | 0 | 0.00965018 |
+| comp_vein_endothelial_cell_of_respiratory_system | 43 | 0.0323536 | 0.0442481 | 0 | 0.254062 |
+| pb_ENSG00000243485 | 43 | 0.00923431 | 0.0315674 | 0 | 0.199409 |
+| pb_ENSG00000239945 | 43 | 0.0102314 | 0.0400804 | 0 | 0.2463 |
+| pb_ENSG00000239906 | 43 | 0.00619753 | 0.0265841 | 0 | 0.171649 |
+| pb_ENSG00000236601 | 43 | 0.00438414 | 0.0109913 | 0 | 0.0490223 |
+| pb_ENSG00000229905 | 43 | 0.00310707 | 0.00788843 | 0 | 0.0285198 |
+| pb_ENSG00000283040 | 43 | 1.52075 | 0.694198 | 0 | 4.37994 |
+| pb_ENSG00000177757 | 43 | 0.0532577 | 0.0783212 | 0 | 0.373247 |
+| pb_ENSG00000225880 | 43 | 1.28833 | 0.522896 | 0 | 2.38143 |
+| pb_ENSG00000230368 | 43 | 0.363013 | 0.480586 | 0 | 1.84156 |
+| pb_ENSG00000272512 | 43 | 0.0139625 | 0.023995 | 0 | 0.0839472 |
+| pb_ENSG00000231702 | 43 | 0.0268372 | 0.108013 | 0 | 0.701109 |
+| pb_ENSG00000242590 | 43 | 0.000492195 | 0.00322754 | 0 | 0.0211644 |
+| pb_ENSG00000224969 | 43 | 0.142636 | 0.214013 | 0 | 0.849237 |
+| pb_ENSG00000187634 | 43 | 0.554952 | 0.460785 | 0 | 1.8912 |
+| pb_ENSG00000188976 | 43 | 3.52335 | 0.408978 | 2.81958 | 5.30696 |
+| pb_ENSG00000187961 | 43 | 1.00487 | 0.427731 | 0 | 1.84948 |
+| pb_ENSG00000187583 | 43 | 0.794298 | 0.447203 | 0 | 1.69814 |
+| pb_ENSG00000187642 | 43 | 0.260227 | 0.228903 | 0 | 0.70148 |
+| pb_ENSG00000273443 | 43 | 0.423478 | 0.310148 | 0 | 1.30358 |
+| pb_ENSG00000188290 | 43 | 3.63555 | 0.936506 | 0 | 4.92359 |
+| pb_ENSG00000187608 | 43 | 4.05781 | 0.843248 | 0 | 5.729 |
+| pb_ENSG00000188157 | 43 | 3.13815 | 0.83686 | 0 | 3.88788 |
+| pb_ENSG00000237330 | 43 | 0.761864 | 0.394622 | 0 | 2.00707 |
+| pb_ENSG00000131591 | 43 | 1.68923 | 0.613725 | 0 | 4.37994 |
+| pb_ENSG00000223823 | 43 | 0.0318867 | 0.0485436 | 0 | 0.199409 |
+| pb_ENSG00000272141 | 43 | 0.869603 | 0.483064 | 0 | 1.98752 |
+| pb_ENSG00000205231 | 43 | 0.0836655 | 0.171339 | 0 | 0.984211 |
+
+(27,619 more rows not shown)
+
+</details>
+
+### Categorical features
+
+| column | rank | value | count | pct |
+|---|---|---|---|---|
+| disease_binary | 1 | No | 26 | 60.47 |
+| disease_binary | 2 | Yes | 17 | 39.53 |
+| flowcell | 1 | HLKH5DSXY | 16 | 37.21 |
+| flowcell | 2 | H3HLJDSX2-H5W7FDSX2 | 11 | 25.58 |
+| flowcell | 3 | HC57FDRXX | 9 | 20.93 |
+| flowcell | 4 | HN3KNDMXX | 5 | 11.63 |
+| flowcell | 5 | HFJKFDSXY | 2 | 4.65 |
+
+## Build
+
+Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.

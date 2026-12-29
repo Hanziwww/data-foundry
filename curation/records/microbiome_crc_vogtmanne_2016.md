@@ -48,6 +48,40 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: drop direct target copy `study_condition` (`LEAK-10`), IDs (`sample_id`, `subject_id`), and single-study constant columns (`study_name`, `disease_group`, `country`, `sequencing_platform`, `CLEAN-5`); drop 534 within-study all-zero species columns (`CLEAN-5`); keep compositional transforms (CLR/ALR) strictly fold-internal (`LEAK-30`); audit demographic case-control confounding (`age_years` AUROC=0.520, well matched (mean 61.8 vs 61.2); `bmi` AUROC=0.471, 3 NaN (mean 24.9 vs 25.3)); Well age-, sex-, and BMI-matched 1:1 case-control cohort (52/52); `BIO-TP5` Tier 1 standalone eligible (n=104, minority=52, ~17/fold in 3-fold CV).
 - Priority: gap 0 (medical & healthcare and binary not thin), use case 0 (approximate case-control), source + (peer-reviewed paper + Bioconductor curatedMetagenomicData v3), shape - (n=104, 547 active species), risk - (`PROV-6` single-cohort subset of pooled CRC benchmarks, `Selection Bias`).
 
+## Review
+
+**Outcome:** added. Single-study CRC stool species definition for Vogtmann et al. 2016 (USA) (`datasets/_dev/biogaps/microbiome_crc_vogtmanne_2016/dataset.py`, 104 subjects x 550 features, 0 errors, 0 unaccepted warnings); recommended to remain `TBD -> 2nd Tier` (or park) in favor of pooled multi-study CRC benchmarks.
+
+**Main points:** Decide whether to keep this individual CRC cohort as a standalone `2nd Tier` entry or consolidate under pooled multi-study CRC tasks (`microbiome_crc_metacyc_pathways` and `phlame_colorectal_cancer_metagenome`).
+
+**Record judgment:** clean standalone `TBD -> 2nd Tier` definition. Balanced US cohort (age AUROC 0.525) with modest within-cohort signal (RF ROC AUC 0.606).
+
+**Issues for the curator:**
+
+1. **Keep `microbiome_crc_vogtmanne_2016` as a standalone single-cohort dataset or retire in favor of the pooled 10-study CRC benchmarks?**
+
+   * **Problem:**
+     - All 104 subjects belong to the exact same cohort pooled inside `microbiome_crc_metacyc_pathways` (functional pathways, `n=1,340`) and `phlame_colorectal_cancer_metagenome` (pooled taxonomic species)[^1].
+     - Single-cohort IID splits cannot evaluate cross-country or cross-hospital microbiome transfer.
+     - Within-cohort discriminative signal is modest (`RF` 0.606, `Linear` 0.575, `LightGBM` 0.546) relative to pooled multi-study CRC cohorts[^2].
+   * **Experiments:**
+
+     | Probe | Dummy | Linear | RandomForest | LightGBM |
+     |---|---|---|---|---|
+     | `probe task` (30 IID splits, ROC AUC) | 0.500 | 0.575 | 0.606 | 0.546 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in `2nd Tier` (implemented) | Retains standalone single-cohort definition (`0` check warnings) | Preserves full BioGAPs 1:1 module parity and within-study baseline | Overlaps subjects with pooled CRC benchmarks; cannot test cross-study transfer |
+     | B | Park / mark subset of pooled CRC benchmark | Relies exclusively on pooled multi-study CRC tasks | Eliminates subject overlap and enforces cross-country `UnseenGroup` splits | Drops standalone per-study entry |
+
+   * **Recommendation:** B for core TabArena shipping (keeping A only in `2nd Tier` for BioGAPs parity). **Decision:** A or B?
+
+   [^1]: **PROV-6** (Must): individual cohorts contained inside a pooled multi-study benchmark share subjects and target, so curators decide whether only the pooled release ships.
+   [^2]: **TP-2** (Should): weak standalone signal strengthens the preference for pooled multi-study evaluation.
+
 ## Reference
 
 @article{vogtmann2016colorectal,

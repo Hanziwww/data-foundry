@@ -47,6 +47,40 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: drop direct target copy `study_condition` (`LEAK-10`), IDs, single-study constants, and 433 all-zero species (`CLEAN-5`); strong case-control age confounding (`age_years` alone AUROC = 0.734, T2D mean 53.5 vs control 41.7 yr; `Selection Bias`); unrecorded metformin exposure (post-diagnosis medication confounding, `SEL-7` / `## Review` open issue for human curators).
 - Priority: gap 0, use case 0 (weak clinical decision vs HbA1c; approximate), source + (Nature 2012 + Bioconductor), shape 0 (n=344, balanced), risk - (metformin treatment confounding, age AUROC 0.734).
 
+## Review
+
+**Outcome:** added. Chinese Type 2 Diabetes stool metagenomics definition (`datasets/_dev/biogaps/microbiome_t2d_qinj_2012/dataset.py`, 344 subjects x 651 features, 0 errors, 0 warnings); recommended to weigh `TBD -> 2nd Tier` vs `No` due to unrecorded metformin confounding (Forslund et al. 2015) and HbA1c clinical availability.
+
+**Main points:** Weigh unrecorded post-diagnosis metformin medication confounding and case-control age imbalance (`age_years` AUROC 0.734).
+
+**Record judgment:** `TBD -> 2nd Tier` with serious domain caveat. Multi-family signal is solid (`probe task` LightGBM ROC AUC 0.782, RF 0.765, Linear 0.652 vs dummy 0.500; zero bundle warnings), but clinical diagnosis uses HbA1c/glucose and Forslund et al. 2015 showed strong metformin confounding.
+
+**Issues for the curator:**
+
+1. **Keep `microbiome_t2d_qinj_2012` as `2nd Tier` or retire due to metformin confounding and HbA1c diagnostic availability?**
+
+   * **Problem:**
+     - Type 2 diabetes is diagnosed clinically by routine HbA1c or fasting blood glucose rather than stool metagenomics, and most cases are already diagnosed and medicated[^1].
+     - Forslund et al. 2015 (*Nature*) demonstrated that much of the gut-microbiome T2D signature in Qin 2012 reflects unrecorded metformin exposure rather than untreated disease, compounded by an 11.8-year age gap (`age_years` alone AUROC 0.734)[^2].
+   * **Experiments:**
+
+     | Probe | Dummy | Linear | RandomForest | LightGBM | Single feature (`age_years`) |
+     |---|---|---|---|---|---|
+     | `probe task` / `leak` (30 splits, ROC AUC) | 0.500 | 0.652 | 0.765 | 0.782 | 0.674 (probe fold) / 0.734 (full) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as `2nd Tier` (implemented) | Ships 344 balanced Chinese subjects with metformin/age caveats documented | Well-known benchmark cohort (`n=344`, 0 bundle warnings, strong signal) | Unrecorded metformin confounding and weak clinical utility vs HbA1c |
+     | B | Drop `age_years` / `bmi` / `sex` | Evaluates microbiome-only signal | Removes direct age shortcut | Metformin confounding in microbial taxa remains |
+     | C | Retire as `No` | Excludes cohort on retrospective treatment confounding | Strictly enforces clinical utility and treatment-naive diagnosis | Removes T2D from microbiome coverage |
+
+   * **Recommendation:** A (parked in `2nd Tier` for human verdict between A and C). **Decision:** A, B, or C?
+
+   [^1]: **SEL-7** / **USE-1** (Must): tasks whose target is already known or settled by a cheap routine assay require careful justification.
+   [^2]: **USE-8** (Should): unrecorded post-diagnosis medication and recruitment age shift constitute major confounding.
+
 ## Reference
 
 @article{qin2012metagenome,

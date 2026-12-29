@@ -47,3 +47,39 @@ type_adapter_id: curation-record-v1
 - Perez 2022 SLE single-cell cohort (CELLxGENE): Task SC2: disease status from per-donor single-cell summaries; binary; 261 donors, 1.26M cells; access: open (processed, CC BY 4.0); raw dbGaP phs002812; the paper's use: Proposal only, no experiments: SC2 cohort; leave-one-cohort-out, donor-blocked; remarks: Single-cell; donor-level table would be derived (proportions / pseudobulk). Pool/batch confounding.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `SC2_PEREZ_2022_SLE` (`sc2_perez_2022_donor_summary.parquet`, `261` deduplicated unique donors [162 SLE / 99 normal] x `30,194` columns: `30,172` verified exact integer raw-UMI Ensembl pseudobulk genes `pb_ENSG*` [Phase 2 rebuilt from `adata.raw.X`, removing earlier globally z-scored `adata.X` leakage; 4,015 = 13.3% zero-variance] + `11` `comp_*` cell-type proportions summing to 1.0; `libsize_auroc = 0.472`, `n_cells_donor` AUROC = 0.509). **Critical batch confounding uncovered (`LEAK-15`, `Selection Bias`, `Class-dependent Recording`):** `shortcut_meta_pool` (4 processing cohorts) is severely confounded with SLE status — Pool `1.0` holds **38 controls / 0 SLE (100% control)**, Pool `2.0` holds **108 SLE / 12 controls (90% SLE)**, Pool `3.0` holds 19 SLE / 7 controls, Pool `4.0` holds 35 SLE / 42 controls; ancestry also shifts (`Asian`: 83 SLE / 24 control vs `European American`: 75 / 74), and cases are largely diagnosed/treated CLUES patients (`SEL-7`/`BIO-CC`). Even after stripping all `shortcut_meta_*` (`pool`, `library`, `age`, `sex`, `ancestry`), `n_cells_donor`, and secondary labels (`LEAK-10`/`LEAK-33`), Pool 1/2 processing effects remain baked into raw counts; note naive 4-pool LOGO fails because Pool 1 is single-class (`splits_test_single_class`). Stage 2 must evaluate within-pool/batch-aware controls and flag `LEAK-15` prominently in `## Review`.
+
+## Review
+
+**Outcome:** added. Pool-grouped PBMC single-cell pseudobulk definition for systemic lupus erythematosus (SLE) (`datasets/_dev/biogaps/perez_sle_donor_level_scrna/dataset.py`, 223 donors x 25,508 features across 3 mixed-class multiplexing pools after dropping 100%-control `Pool 1.0`, 0 errors, 0 unaccepted warnings); recommended as `TBD -> 2nd Tier`.
+
+**Main points:** Confirm dropping 100%-control `Pool 1.0` (38 controls / 0 SLE) with 3-pool leave-one-pool-out CV (`n=223`), and weigh the strong single-gene Type-I interferon marker (`pb_ENSG00000133106` / `EPSTI1` single-feature ROC AUC 0.947).
+
+**Record judgment:** deconfounded `TBD -> 2nd Tier` cross-pool SLE pseudobulk definition (`Stage-A` 0 leaks across all 25,508 columns; `Stage-B` full-gene 3-pool LOGO LightGBM ROC AUC 0.939 / Linear 0.931 vs shuffled 0.468 / 0.465; `probe task` 2,000-gene random sample LightGBM 0.949, `selected_linear` 0.910, RF 0.903, Linear 0.888 vs single-feature `pb_ENSG00000133106` 0.947 [`one_feature`]; `probe group` IID LGBM 0.972 vs grouped 0.949 [gap +0.023], across-pool LGBM 0.923 / Linear 0.752 / RF 0.712; `probe leak` 0.0% exact copies, without `pb_ENSG00000133106` AUC 0.884).
+
+**Issues for the curator:**
+
+1. **Keep 3-pool LOGO after dropping 100%-control `Pool 1.0` (`n=223`), revert to 261-donor IID, or retire due to single-gene interferon dominance (`0.947` AUC)?**
+
+   * **Problem:**
+     - Raw multiplexing `Pool 1.0` contains 38 healthy controls and 0 SLE cases (100% control), creating severe batch-by-class confounding under IID splits; dropping `Pool 1.0` and applying 3-pool LOGO removes `Pool 1.0` leakage and lowers cross-pool Linear transfer from 0.985 IID to 0.752 across-pool (0.888 per-fold) while preserving genuine SLE signal (`Pool 2` 108/12, `Pool 3` 19/7, `Pool 4` 35/42)[^1].
+     - Even across unseen processing pools, a single canonical interferon-stimulated gene (`pb_ENSG00000133106`, `EPSTI1`) achieves 0.947 ROC AUC on the 2,000-gene probe sample (nearly matching LightGBM 0.949; dropping it lowers AUC to 0.884), triggering `one_feature`[^2].
+   * **Experiments:**
+
+     | Evaluation (3-pool LOGO on `n=223`, ROC AUC) | Linear | Selected Linear | RandomForest | LightGBM | Single feature / Shuffled |
+     |---|---|---|---|---|---|
+     | Full-gene `BIO-WIDE` Stage-B (top-2k inside fold) | 0.931 | — | — | 0.939 | 0.465 / 0.468 (shuf) |
+     | Official `probe task` (2,000 random genes, 3 splits) | 0.888 | 0.910 | 0.903 | 0.949 | 0.947 (`pb_ENSG00000133106`) |
+     | Official `probe group` (2,000 random genes, across pools) | 0.752 | — | 0.712 | 0.923 | 0.972 (IID LGBM, gap +0.023) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop `Pool 1.0` (38 controls) and apply 3-pool LOGO (`n=223`) (implemented) | Holds out each mixed-class processing pool (`Pools 2, 3, 4`); `log1p`-CPM and `shortcut_meta_*` dropped | Blocks 100%-control `Pool 1.0` confounding completely; shows +0.122 non-linear spread over linear (`probe task`); min 7 controls/fold clears BioGAPs >=5 floor | `Pool 2` remains 90% SLE (108/12); single interferon gene (`EPSTI1`) reaches 0.947 (`one_feature`) |
+     | B | Keep all 261 donors IID in `2nd Tier` | Retains `Pool 1.0` under random donor splits | Full 261-donor BioGAPs count | Leaves 100%-control `Pool 1.0` (38/0) batch confounding unblocked (inflates Linear AUC to 0.992) |
+     | C | Retire as `No` | Excludes cohort on single-gene interferon dominance + residual `Pool 2` prevalence shift | Strictly guards against `one_feature` dominance and clinical case-control treatment shift | Drops the only SLE single-cell pseudobulk cohort |
+
+   * **Recommendation:** A (or C if human curators judge single-gene interferon separation too dominant for core TabArena). **Decision:** A, B, or C?
+
+   [^1]: **LEAK-15** / **SPLIT-29** (Must): class-imbalanced processing pools (`Pool 1.0` 38/0) require dropping the single-class pool and grouping by pool to block batch shortcuts.
+   [^2]: **TP-4** (Should): a single Type-I interferon gene (`pb_ENSG00000133106`) reaches 0.947 ROC AUC on the 2,000-gene probe sample (`one_feature`).
