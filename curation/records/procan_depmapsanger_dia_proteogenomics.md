@@ -46,6 +46,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Non-standard 8,497-target cross-modality task (`BIO-MULTI`)** -> document complete spec separately for Stage 2 plus optional clearly labeled single-target projection; (2) **Block missingness**: 242/940 lines have `has_rna=False` (all 19,193 RNA columns NaN) and 1 line lacks CNA -> drop `has_rna`/`has_cna`/`n_*_non_null` flags from `X`, and for RNA-based single-target projection either retain `has_rna=True` (n=698) or keep block-missing NaNs with CNA (`CLEAN-22`); (3) **301-line overlap with CCLE TMT** (`PROV-4`); (4) `BIO-WIDE` memory protocol for 57,783 features. Open CC-BY-4.0 Figshare download.
 - Priority: gap 0, use case 0 (scientific discovery / cell-line imputation), source + (*Cancer Cell* + CC-BY-4.0 Figshare), shape + (N=940 cell lines across 28 lineages, zero z-score leak), risk - (non-standard 8,497-target output, 242 missing RNA blocks, 301-line overlap with CCLE).
 
+## Review
+
+**Outcome:** added. Clearly labeled single-target oncology biomarker projection (`VIM`/Vimentin DIA-MS protein abundance from primary RNA-seq, N=696 across 27 cancer lineages); full 8,497-protein task documented separately.
+
+**Main points:** Confirm shipping the single-target `VIM` cross-lineage projection and noting the 301-cell-line overlap with CCLE TMT.
+
+**Record judgment:** valid single-target cross-modality projection. Stage-A scan confirmed zero z-scoring and verified cognate `rna_VIM_7431` biological association (r=0.908); Stage-B probes confirmed massive cross-lineage signal (LightGBM RMSE 1.839 vs 4.001 shuffled; Linear 2.263 vs 4.818).
+
+**Issues for the curator:**
+
+1. **Ship the single-target `VIM` projection alongside sibling `ccle_depmap_tmt_proteogenomics` (301 overlapping cell lines)?**
+
+   * **Problem:**
+     - ProCan-DepMapSanger DIA shares 301 cancer cell lines with CCLE TMT (different mass-spectrometry technology: SWATH/DIA vs TMT10-MS3), and 242 of 940 lines lack RNA-seq[^1].
+     - Projecting onto EMT biomarker `VIM` (0.3% missing among RNA-profiled lines) provides a distinct biological target from CCLE's `ERBB2` projection while holding out 27 complete cancer lineages.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship `VIM` DIA-MS projection (implemented) | N=696 x 19,184 RNA features grouped by 27 lineages | strong cross-lineage signal (RMSE 1.839 vs 4.001 shuffled); distinct MS platform and target from CCLE | shares 301 cell-line identities with CCLE TMT (documented) |
+     | B | Keep only one cell-line proteogenomics dataset | retires either ProCan DIA or CCLE TMT | eliminates cell-line overlap across the collection | loses DIA vs TMT platform comparison |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **PROV-4** (Must): overlapping sample identities across sibling datasets (301 cell lines between ProCan DIA and CCLE TMT) are disclosed explicitly.
+
 ## Reference
 
 @article{goncalves2022procan,

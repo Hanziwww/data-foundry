@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Metric: paper is exploratory multi-omic analysis without a fixed threshold (MET-6), fallback `roc_auc` (MET-1, MET-8).
 - Risks documented: (1) fails `TP-5` Must / `BIO-TP5` Tier 3 standalone (`N=21 < 25, N_min=7 < 8`); (2) strip `recist_raw` (`LEAK-10`) inside pooled R1 LOCO; (3) zero global z-score leak verified (`frac_z_like=0.0`, median mean 3.72). Excluded from standalone Stage 2 curation.
 
+## Review
+
+**Outcome:** not added; too small for standalone supervised splitting (Too Small). Pre-treatment urothelial atezolizumab cohort holds only 21 patients (7 responders).
+
+**Main points:** Confirm `No` standalone (held-out pooled R1 LOCO fold only)?
+
+**Record judgment:** rejected standalone (N=21 < 25, 7 responders < 8).
+
+**Issues for the curator:**
+
+1. **Confirm `No` standalone due to N=21 and only 7 responders?**
+
+   * **Problem:**
+     - Twenty-one patients and 7 responders fall below both the hard sample-size floor (N >= 25) and minority-class floor (N_min >= 8)[^1].
+     - The cohort remains usable only as an external held-out trial fold inside pooled multi-cohort R1 LOCO.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out as `No` standalone (implemented) | keeps record rejected (`Too Small`) | upholds hard minimum size policy | none found |
+     | B | Add standalone | builds 21-row folder | none found | 7-row test folds with 2 positives cannot rank models |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Must): hard Tier-3 floor excludes N < 25 or N_min < 8 from standalone curation.
+
 ## Reference
 
 @article{snyder2017urothelial,

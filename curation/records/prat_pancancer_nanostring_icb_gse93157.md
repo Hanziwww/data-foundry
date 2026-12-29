@@ -46,6 +46,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) MUST strip `recist_raw` (`LEAK-10`) and constant metadata/ID cols, while keeping `cancer_type` (`SKCM/LUAD/LUSC/HNSC`, balanced `p=0.799`) as a valid baseline clinical feature; (2) **Drop 40 all-NaN columns** in `_clean()` (`CLEAN-5`, leaving 725 measured probes); note 9 slightly negative log2 values down to `-1.47` (valid background-subtracted NanoString log2); (3) **Compact N (`BIO-TP5` Tier 1)**: 20 responders -> ~6.7/test fold in 3-fold CV (requires accepting `splits_test_minority_few` warning + `TP-2` signal verification); (4) zero global z-score leak verified (`frac_z_like=0.0`, median mean 7.35). Open public GEO download.
 - Priority: gap 0, use case + (clinic-ready FFPE NanoString treatment decision), source + (*Cancer Research* + GEO), shape 0 (compact N=65, 20 positives, 725 immune genes), risk - (small N=65 -> 6.7 positives/fold and 40 all-NaN probes to clean).
 
+## Review
+
+**Outcome:** added; recommended `No` (Unpredictable). Small 4-cancer NanoString immune panel cohort (N=65) fails official task signal probe; recommended not to ship standalone.
+
+**Main points:** Retire standalone for zero official task-probe signal (`no_signal`, `unstable`)?
+
+**Record judgment:** valid pre-treatment NanoString panel (N=65, 725 measured probes + cancer type, zero leaks), but official task probe flags `no_signal` and `unstable` (Linear beats dummy on only 30% of splits).
+
+**Issues for the curator:**
+
+1. **Retire `prat_pancancer_nanostring_icb_gse93157` standalone as unpredictable?**
+
+   * **Problem:**
+     - Official task probes flag `no_signal` and `unstable` across all families, with the best model (linear) beating the dummy on only 30% of 60 splits (6 responders per test fold)[^1].
+     - Pooling four distinct tumor types (SKCM 25, LUAD 22, LUSC 13, HNSC 5) in only 65 patients leaves strong-regularization L2 at 0.532 +/- 0.092 and Random Forest at 0.457.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Retire as `No` (`Unpredictable`) | excludes noisy 65-patient pan-cancer cohort | avoids grading models on noise; aligns with task probe flags | loses the only NanoString immune panel in R1 |
+     | B | Keep standalone (implemented) | ships N=65, 726-feature table as defined | preserves compact targeted immune-panel benchmark | fails official learnability and stability checks |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-1**, **TP-2**, and **TP-5** (Must): tasks must show stable learnable signal above dummy controls.
+
 ## Reference
 
 @article{prat2017nanostring,

@@ -49,6 +49,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **`BIO-TP5` Tier 2 (`N=27 < 40`, `N_min=8 < 15`, `Too Small`)**: only 2.7 positives/fold in 3-fold CV -> do NOT ship standalone `dataset.py`; use inside pooled R1 LOCO; (2) MUST strip `recist_raw` (`LEAK-10`), drop 8,342 zero-var genes (`CLEAN-5`); (3) zero global z-score leak verified (`frac_z_like=0.0`, median mean 7.22). Open public GEO download.
 - Priority: gap 0, use case + (real oncology decision), source + (*Nat Commun* + GEO), shape - (Tier 2: N=27, only 8 positives), risk - (underpowered standalone and superseded by `su2c_mark_nsclc_icb_2023`).
 
+## Review
+
+**Outcome:** not added; below standalone sample and minority-class floor (Too Small standalone; reserved for pooled multi-cohort R1 LOCO). Pre-treatment NSCLC cohort has only 27 patients and 8 responders.
+
+**Main points:** Confirm reserving for pooled multi-cohort R1 LOCO rather than adding standalone?
+
+**Record judgment:** Tier-2 small cohort (N=27, 8 responders / 19 non-responders; 8,342 zero-variance genes out of 34,041 TPM genes).
+
+**Issues for the curator:**
+
+1. **Leave out as standalone and reserve for pooled 16-cohort R1 LOCO?**
+
+   * **Problem:**
+     - Only 27 patients and 8 responders exist, yielding just 2-3 responders per 3-fold test split[^1].
+     - Using the cohort as an intact held-out external trial fold in pooled R1 LOCO scores all 8 responders together.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out standalone / reserve for pooled LOCO (implemented) | keeps record `TBD -> 2nd Tier` without standalone folder | avoids 2-3 positive test folds | not available standalone |
+     | B | Add standalone | builds 27-row standalone folder | none found | fails standalone size floor severely |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): biomedical Tier-1 standalone floor requires N >= 40 and N_min >= 15.
+
 ## Reference
 
 @article{jung2019nsclc,

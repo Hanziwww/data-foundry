@@ -48,6 +48,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Severe plate confounding (`LEAK-14`, `Class-dependent Recording`)**: `chi2_p=4.99e-35` across 15 plates with 4 control-only plates (`056-012..015`, 22 Healthy / 0 SLE) -> MUST drop `batch_id`, group splits by plate, audit `meta_qc_warn_frac` for class correlation (`LEAK-13`), and evaluate sensitivity on the 11 mixed plates only; (2) Olink Explore 3072 NPX values are centered near 0 (`median mean=0.04, std=0.73`, native Olink intensity normalization, `frac_z_like=0.002` — check `LEAK-30`); (3) companion journal citation not yet verified (GEO direct source). Open public GEO FTP download.
 - Priority: gap 0, use case 0 (case-control established Phase 3 SLE vs healthy volunteers), source 0 (GEO deposit without verified peer-reviewed DOI yet), shape + (N=804, 2,941 proteins, 15 plates), risk - (severe `p=4.99e-35` plate confounding with 4 control-only plates and `Selection Bias`).
 
+## Review
+
+**Outcome:** added. Plasma Olink Explore 3072 lupus cohort restricted to the 11 mixed assay plates with plate-grouped CV; curator weighs case-control diagnostic realism.
+
+**Main points:** Confirm dropping the 4 control-only plates and shipping the plate-grouped case-control diagnostic task.
+
+**Record judgment:** valid after plate decontamination. Removing 4 control-only plates (22 Healthy / 0 SLE, chi2 p = 4.99e-35) yields N=782 (720 SLE / 62 Healthy) across 11 mixed plates; official probes confirm zero flags (Linear AUROC 0.984 vs 1-feature 0.741, plate-group gap +0.008).
+
+**Issues for the curator:**
+
+1. **Keep the plate-decontaminated SLE vs Healthy Olink cohort despite case-control design?**
+
+   * **Problem:**
+     - Plates `056-012` through `056-015` contained 22 healthy controls and zero SLE patients, creating a severe assay-plate leak that is removed by restricting to the 11 mixed plates[^1].
+     - The remaining task still contrasts established SLE patients against healthy volunteers rather than symptomatic rheumatology mimics[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep 11 mixed plates, plate-grouped (implemented) | N=782 (720 SLE, 62 Healthy) grouped by `plate` | removes control-only plate confounding; tests unseen Olink plate transfer across 2,941 proteins (2,942 features) | case-control healthy comparator is easier than clinic differential diagnosis |
+     | B | Retire as `No` | excludes cohort under case-control concern | restricts PR1 strictly to prognostic cohorts | loses the largest plate-grouped Olink Explore 3072 dataset |
+
+   * **Recommendation:** A as a 2nd-tier plate-grouped proteomics benchmark, or B if case-control healthy comparators are excluded. **Decision:** A or B?
+
+   [^1]: **LEAK-14** (Must): 100% single-class assay plates must be removed before grouped splitting.
+   [^2]: **SEL-7** and **USE-2** (Should): case-control healthy-vs-diagnosed designs are flagged as approximate clinical stand-ins.
+
 ## Reference
 
 @misc{gse318618sle2026,

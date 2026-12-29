@@ -47,6 +47,33 @@ type_adapter_id: curation-record-v1
 - Metric: none found (descriptive natural-history proteomic atlas), fallback `roc_auc` (MET-1, MET-8).
 - Risks documented for BioGAPs back-port: (1) fails `SEL-7`/`USE-2` red line (congenital known karyotype); (2) direct target leak column `meta_ds_subtype` is `NA` for 296/297 Controls and populated for 638/638 T21 + 1 Control (`Unsure`, `LEAK-10`); (3) severe 13-site confounding (`batch_id` `chi2_p=5.91e-26`, `Class-dependent Recording`, `LEAK-14`); (4) massive anthropometric shortcut `clin_height_cm` Spearman `r=-0.488` (`p=2.55e-41`); (5) Olink Explore HT NPX centered around 0 (`median mean=0.018`, `LEAK-30`). Excluded from Stage 2 curation.
 
+## Review
+
+**Outcome:** not added; congenital karyotype known from birth (No Good Target / Scientific Discovery). Predicting Down syndrome from 5,401 plasma Olink proteins fails the clinical-utility red line and carries direct target leaks.
+
+**Main points:** Confirm excluding `trisomy21_karyotype` as `No`?
+
+**Record judgment:** rejected at screening. Congenital trisomy 21 is diagnosed prenatally or at birth by karyotyping (ages 0.6-68.9 yr in cohort), compounded by `meta_ds_subtype` leakage (populated only in T21), 13-site confounding (p = 5.91e-26), and height shortcut (r = -0.488).
+
+**Issues for the curator:**
+
+1. **Leave out `htp_trisome_down_syndrome_olink` as a congenital karyotype target with no clinical prediction use case?**
+
+   * **Problem:**
+     - Predicting congenital trisomy 21 karyotype from adult/pediatric plasma proteomics replicates a known-from-birth genetic diagnosis rather than an actionable clinical decision[^1].
+     - The raw table also embeds direct subtype leak `meta_ds_subtype`, severe 13-site confounding (p = 5.91e-26), and an anthropometric height shortcut (r = -0.488)[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out as `No` (implemented) | keeps record rejected (`No Good Target / Scientific Discovery`) | upholds clinical-utility red line matching retired trisomy precedent | excludes a clean 5,401-protein Explore HT resource until clinical comorbidity targets exist |
+     | B | Add despite congenital target | curates trisomy-21 classifier | exposes 5,401 Explore HT features | violates non-negotiable clinical utility red line |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **SEL-7** and **USE-2** (Must): congenital conditions already known at prediction time are rejected (`mice_protein_trisomy_discriminant` precedent).
+   [^2]: **LEAK-10** and **LEAK-14** (Must): target-conditional `meta_ds_subtype` and severe 13-site confounding.
+
 ## Reference
 
 @misc{galbraith2026htpolink,

@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) MUST strip `recist_raw` (`LEAK-10`) and constant metadata/ID cols; (2) drop 18,935 (31.9%) zero-variance genes (`CLEAN-5`); (3) **Right at `BIO-TP5` Tier 1 floor (`N=40, N_min=18`)**: 6 positives/test fold in 3-fold CV (requires accepting `splits_test_minority_few` warning + multi-family `TP-2` signal verification, else defer exclusively to pooled R1 LOCO); (4) unrecorded multi-arm chemo-immunotherapy regimen heterogeneity (nivo+chemo vs soti+chemo vs soti+nivo+chemo); (5) zero global z-score leak verified (`frac_z_like=0.0`, median mean 6.76); `BIO-WIDE` memory protocol for 40,433 active genes. Open public cBioPortal download.
 - Priority: gap 0, use case 0 (treatment response but multi-arm chemo-immunotherapy label absent), source + (*Nature Medicine* + cBioPortal iAtlas), shape - (right at N=40 floor with p=40,433), risk - (high variance at 6 positives/fold and overlaps pooled iAtlas).
 
+## Review
+
+**Outcome:** added. First-line metastatic pancreatic cancer chemo-immunotherapy trial cohort sitting right at the Tier-1 floor (N=40, 18 responders) with confirmed L2/RF signal; curator weighs borderline N.
+
+**Main points:** Keep borderline Tier-1 cohort (N=40, L2 AUROC 0.613, RF 0.586) standalone or reserve for pooled R1 LOCO?
+
+**Record judgment:** valid Phase 2 trial cohort sitting exactly at the Tier-1 floor (N=40, N_min=18). Zero leaks; Full-matrix L2 reaches 0.613 (beats 0.5 on 87% of splits) and Top-500 RF reaches 0.586 (80%).
+
+**Issues for the curator:**
+
+1. **Keep `prince_2022_paad_icb_response` standalone at N=40 or defer to pooled R1 LOCO?**
+
+   * **Problem:**
+     - With exactly 40 patients (18 responders, 6 per test fold) and no treatment-arm column for the three Phase 2 chemo-immunotherapy regimens, the cohort sits right on the standalone floor[^1].
+     - Full-matrix L2 (0.613, beating 0.5 on 87% of splits) and Random Forest (0.586, 80%) verify real learnable signal above chance.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep standalone (implemented) | ships N=40 PAAD cohort with accepted minority warning | adds pancreatic cancer diversity with verified signal | tiny test folds (13-14 patients) and unseparated trial arms |
+     | B | Reserve for pooled R1 LOCO only | removes standalone definition | avoids N=40 fold variance | loses standalone PAAD cohort |
+
+   * **Recommendation:** A as 2nd-tier standalone, or B for pooled-only evaluation. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should) and **USE-5** (Should): sits at N=40 Tier-1 floor; pools three randomized chemo-immunotherapy arms.
+
 ## Reference
 
 @article{padron2022prince,
