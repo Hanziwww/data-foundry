@@ -27,7 +27,8 @@
   - **5** domain wrinkle ledgers (`_wrinkles_<domain>.md`) and **5** non-standard specification ledgers (`_nonstandard_<domain>.md`).
 - Passed adversarial panel sign-off (`[panel-wave2-all-approved]`, 5/5 domains) and technical verification (`[verified-wave2]`, 135/135 `dataset check` checksum parity + representative end-to-end container build round-trips across all 5 biomedical families + `129/129` pytest + `0` `review_page.py check` warnings across `166` BioGAPs `## Review` sections).
 
-## Wave 3 — Final Synthesis, Static Dashboard, Back-Port Report & Fork Draft PRs (2026-12-29)
+## Wave 3 — Final Synthesis, Static Dashboard, Visualizations, Back-Port Report & Fork PRs (2026-12-29)
 - Built static read-only curation dashboard (`data-foundry-curation build-site site/`, `2,850` records, `34` guideline docs, exit `0`).
 - Authored `datasets/_dev/biogaps/BIOGAPS_CURATION_SUMMARY.md` and BioGAPs upstream back-port engineering report (`DATA_FOUNDRY_WRINKLES_AND_REMEDIATION.md`).
-- Committed `feat/biogaps-curation`, pushed to fork `Hanziwww/data-foundry` (`upstream` untouched), and opened stacked Draft PRs on `Hanziwww/data-foundry`.
+- Generated and verified 4 publication-grade cleaned-portfolio figures (`datasets/_dev/biogaps/_generate_figures.py` + `figures/fig1..fig4.png` and `fig2.svg`) embedded in `BIOGAPS_CURATION_SUMMARY.md` and Fork PR #2.
+- Committed `feat/biogaps-curation`, pushed to fork `Hanziwww/data-foundry` (`upstream` untouched), marked stacked PRs #1 and #2 Ready for Review, and invited TabArena maintainers (`EliHei2`, `LennartPurucker`) as fork collaborators/reviewers.

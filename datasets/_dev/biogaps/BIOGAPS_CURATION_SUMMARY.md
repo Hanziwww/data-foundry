@@ -38,7 +38,26 @@ Every single row in `biogaps_master_registry.csv` (`168` modules) was determinis
 
 ---
 
-## 2. Technical Profile of the `135` Built BioGAPs Definitions (`datasets/_dev/biogaps/`)
+## 2. Visual Portfolio Overview (`datasets/_dev/biogaps/figures/`)
+
+All four publication-grade figures below are generated programmatically from committed repository artifacts (`_generate_figures.py`, zero external or local path dependencies) across all **168** BioGAPs Tier-A modules and **143** cleaned Data Foundry v2 datasets (`135` built in `datasets/_dev/biogaps/` + `8` reused upstream `datasets/_dev/tabarena-v0pt2/`, totaling `3,649,777` curated rows).
+
+### Figure 1 — Curated Portfolio Taxonomy, Triage & Disposition
+![Curated Portfolio Taxonomy and Disposition](figures/fig1_curated_portfolio_taxonomy_and_disposition.png)
+
+### Figure 2 — Cleaned `N` vs `p` Landscape Across All 143 Data Foundry v2 Datasets
+![Curated N vs p Landscape](figures/fig2_curated_n_vs_p_landscape.png)
+*(Vector version: [`figures/fig2_curated_n_vs_p_landscape.svg`](figures/fig2_curated_n_vs_p_landscape.svg))*
+
+### Figure 3 — 22-Track Regimes, Metrics, Wide/SMILES Coverage & Audit Markers Heatmap
+![Curated Tracks, Regimes, and Wrinkles Heatmap](figures/fig3_curated_tracks_regimes_and_wrinkles_heatmap.png)
+
+### Figure 4 — Sanitization Impact, Bundle-Check Cleanliness, Open Reviews & Upstream Wrinkles Scorecard
+![Curated Quality, Cleaning, and Review Scorecard](figures/fig4_curated_quality_cleaning_and_review_scorecard.png)
+
+---
+
+## 3. Technical Profile of the `135` Built BioGAPs Definitions (`datasets/_dev/biogaps/`)
 
 All **135 / 135** definitions pass Data Foundry v2 bundle checks with **`0` errors, `0` unaccepted warnings, and `0` unused `accepted_check_warnings`**, pass `ruff check` and `ruff format --check` (`rc=0`), and match their generated `README.md` (`data-foundry-report-v2`) v2 checksums cleanly.
 
@@ -55,7 +74,7 @@ All **135 / 135** definitions pass Data Foundry v2 bundle checks with **`0` erro
 
 ---
 
-## 3. Application of `BIOMEDICAL_CURATION_POLICY.md` (`BIO-*`) & Quality Verification
+## 4. Application of `BIOMEDICAL_CURATION_POLICY.md` (`BIO-*`) & Quality Verification
 
 All Data Foundry **Must** rules (`SEL-1`, `SEL-4`, `SEL-5`, `SEL-7`, `LEAK-1..44`, `PROV-1..18`, `EV-4`, `CLEAN-2..25`, `MET-1..18`) were held at zero compromise while applying the panel-approved biomedical extensions:
 
@@ -79,9 +98,9 @@ All Data Foundry **Must** rules (`SEL-1`, `SEL-4`, `SEL-5`, `SEL-7`, `LEAK-1..44
 
 ---
 
-## 4. Non-Built, Reused, and `recommended No` Modules (Full Transparency Ledger)
+## 5. Non-Built, Reused, and `recommended No` Modules (Full Transparency Ledger)
 
-### 4.1 Reused Upstream `datasets/_dev/tabarena-v0pt2/` Definitions (`8` Modules — Not Duplicated)
+### 5.1 Reused Upstream `datasets/_dev/tabarena-v0pt2/` Definitions (`8` Modules — Not Duplicated)
 
 | BioGAPs ID | Track | Upstream `unique_name` (`v2_path`) | Key Parity / Upgrade Note |
 | :--- | :--- | :--- | :--- |
@@ -94,7 +113,7 @@ All Data Foundry **Must** rules (`SEL-1`, `SEL-4`, `SEL-5`, `SEL-7`, `LEAK-1..44
 | `ME1_HANNUM_GSE40279` | `ME1` | `gse40279_methylation_age` | Upstream restores `430,448` KNN-imputed cells to NaN from BeadStudio, drops plate-coarsened `ethnicity`, groups by `9` plates |
 | `SEQ_SPLICE_UCI_TABARENA` | `SEQ_VARIANTS` | `splice` | Upstream curates raw 60-bp primate splice table cleanly |
 
-### 4.2 Built Datasets Flagged `recommended No` for Curator Disposition (`4` Modules)
+### 5.2 Built Datasets Flagged `recommended No` for Curator Disposition (`4` Modules)
 
 | BioGAPs ID | Data Foundry `unique_name` | Empirical Reason Surfaced in `## Review` |
 | :--- | :--- | :--- |
@@ -103,7 +122,7 @@ All Data Foundry **Must** rules (`SEL-1`, `SEL-4`, `SEL-5`, `SEL-7`, `LEAK-1..44
 | `R1_GSE93157` | `prat_pancancer_nanostring_icb_gse93157` | `Unpredictable` (`probe task` `no_signal, unstable`, Linear beats dummy `30%`, RF `0.457`) across 65 pooled 4-cancer NanoString biopsies |
 | `SEQ_CLINVAR_NONCODING_REGULATORY` | `clinvar_noncoding_regulatory_variants` | `Trivial` / `Selection Bias` on full set (`6,039/6,091 = 99.15%` canonical ±1/±2 splice rows are pathogenic, `1-feat 0.9822` vs LGBM `0.9868`); Option B non-canonical slice (`n=49,085`) retains `0.9030` AUROC |
 
-### 4.3 Parked Modules (`not added;` — `12` Modules)
+### 5.3 Parked Modules (`not added;` — `12` Modules)
 
 - **`R1` Tier-2 Small-N (`5`, reserve for pooled 16-cohort LOCO)**: `gse91061_melanoma_nivolumab_response`, `kim_2018_gastric_pembrolizumab_prjeb25780`, `van_den_ende_eac_atezolizumab_gse165252`, `jung_nsclc_icb_gse135222`, `gse78220_melanoma_antipd1_response`.
 - **`SC1` Ultra-Wide Sparse Multiome `.h5ad` (`2`, awaits v3 sparse multi-output API)**: `neurips2021_bmmc_multiome_atac_gex` (`3.7–32.3 GiB` dense), `anderson_2023_brain_multiome_gse214979` (`15.4–63.5 GiB` dense).
@@ -111,7 +130,7 @@ All Data Foundry **Must** rules (`SEL-1`, `SEL-4`, `SEL-5`, `SEL-7`, `LEAK-1..44
 - **`CH1` Unsplittable Single-Locus (`1`)**: `nasser_2021_immune_crispri_e2g` (`96.1%` rows on `chr10`, `89.2%` on `PPIF`; external cross-cell-state transfer only).
 - **`DISTILLATION` Relational Graph (`1`)**: `biogaps_distill_ksea_benchmarkin` (`0` non-teacher columns in eval parquet; requires phosphosite-to-OmniPath relational graph assembly).
 
-### 4.4 Rejected Modules (`No` — `13` Modules)
+### 5.4 Rejected Modules (`No` — `13` Modules)
 
 - **Exact / Subset Duplicates (`3`, `PROV-6`)**: `sepsis_prediction_hospital_b_duplicate`, `cns_tumor_methylation_antwerp_epicv2_duplicate` (`ME1_EPIC_V2_FULL == ME1_GSE325845` byte/value-identical), `cfdna_targeted_methylation_gse97923_duplicate`.
 - **Retrospective / Congenital Known-Diagnosis Red Line (`2`, `SEL-7`)**: `brfss_2019_2021_cvd_survey`, `htp_trisome_down_syndrome_olink`.
@@ -121,7 +140,7 @@ All Data Foundry **Must** rules (`SEL-1`, `SEL-4`, `SEL-5`, `SEL-7`, `LEAK-1..44
 
 ---
 
-## 5. Data Foundry v3 Capability Gaps Surfaced by Biomedical Benchmarks
+## 6. Data Foundry v3 Capability Gaps Surfaced by Biomedical Benchmarks
 
 Detailed technical specifications for all non-standard tasks live in the five domain companion reports (`_nonstandard_clinical.md`, `_nonstandard_methyl_cfdna.md`, `_nonstandard_rna_proteomics.md`, `_nonstandard_sc_microbiome.md`, `_nonstandard_genomics_chem.md`). Five recurring Data Foundry platform gaps emerged:
 
@@ -133,7 +152,7 @@ Detailed technical specifications for all non-standard tasks live in the five do
 
 ---
 
-## 6. Open Human-Judgment Decisions Ready for TabArena Maintainers
+## 7. Open Human-Judgment Decisions Ready for TabArena Maintainers
 
 Across all **166** BioGAPs records carrying `## Review` sections (**191** open issues, passing `review_page.py check` with `0` warnings), the primary cross-cutting human decisions queued for `elyas`, `Lennart`, and `Andrej` are:
 1. **Cross-release / sibling overlaps (`PROV-6`)**: `MSK-MET 2021` vs `MSK-CHORD 2024` (`52.2%` overlap) vs `MSK-IMPACT 2017` (`73.0%` overlap); `pbcseq` vs `cirrhosis_patient_survival_prediction`; `meps_total_healthcare_expenditure` vs `meps_icd10_rx_timelines_utilization`; `microbiome_crc_*` individual studies vs pooled `microbiome_crc_metacyc_pathways` / `phlame_colorectal_cancer_metagenome`; `encode_re2g` vs `gasperini_2019` (`44,786` shared K562 BED pairs).
