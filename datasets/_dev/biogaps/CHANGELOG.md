@@ -27,8 +27,9 @@
   - **5** domain wrinkle ledgers (`_wrinkles_<domain>.md`) and **5** non-standard specification ledgers (`_nonstandard_<domain>.md`).
 - Passed adversarial panel sign-off (`[panel-wave2-all-approved]`, 5/5 domains) and technical verification (`[verified-wave2]`, 135/135 `dataset check` checksum parity + representative end-to-end container build round-trips across all 5 biomedical families + `129/129` pytest + `0` `review_page.py check` warnings across `166` BioGAPs `## Review` sections).
 
-## Wave 3 — Final Synthesis, Static Dashboard, Visualizations, Back-Port Report & Fork PRs (2026-12-29)
+## Wave 3 — Final Synthesis, Static Dashboard, Minimalist Figures, Review Portal & Domain PRs (2026-12-29)
 - Built static read-only curation dashboard (`data-foundry-curation build-site site/`, `2,850` records, `34` guideline docs, exit `0`).
-- Authored `datasets/_dev/biogaps/BIOGAPS_CURATION_SUMMARY.md` and BioGAPs upstream back-port engineering report (`DATA_FOUNDRY_WRINKLES_AND_REMEDIATION.md`).
-- Generated and verified 4 publication-grade cleaned-portfolio figures (`datasets/_dev/biogaps/_generate_figures.py` + `figures/fig1..fig4.png` and `fig2.svg`) embedded in `BIOGAPS_CURATION_SUMMARY.md` and Fork PR #2.
-- Committed `feat/biogaps-curation`, pushed to fork `Hanziwww/data-foundry` (`upstream` untouched), marked stacked PRs #1 and #2 Ready for Review, and invited TabArena maintainers (`EliHei2`, `LennartPurucker`) as fork collaborators/reviewers.
+- Authored `datasets/_dev/biogaps/BIOGAPS_CURATION_SUMMARY.md`, `BIOGAPS_CATALOG.csv` (`168` modules), and BioGAPs upstream back-port engineering report (`DATA_FOUNDRY_WRINKLES_AND_REMEDIATION.md`).
+- Generated 3 minimalist *Nature Methods*-style reference figures (`_generate_figures.py` -> `fig1_n_vs_p_landscape`, `fig2_portfolio_disposition`, `fig3_sanitization_deltas` in 300 DPI `.png` + editable `.svg`).
+- Deployed static interactive GitHub Pages Review Portal (`gh-pages` branch -> `https://hanziwww.github.io/data-foundry/`) with 5 domain-scoped review pages, full 166-record review page, curation dashboard, and downloadable `.csv`/`.xlsx` catalog.
+- Committed `feat/biogaps-curation`, pushed to fork `Hanziwww/data-foundry` (`upstream` untouched), created 5 focused domain review PRs (`#3` Clinical Ready for Review; `#4`–`#7` Draft), converted PR `#2` into a clean Master Index PR (zero inline figure clutter), and assigned `elihei-prior` as PR reviewer (`LennartPurucker` collaborator invitation pending).
