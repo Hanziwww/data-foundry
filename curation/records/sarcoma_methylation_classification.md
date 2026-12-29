@@ -10,6 +10,8 @@ decision_markers:
 tags:
 - AI-Filled (Verify)
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2020'
 domain: medical & healthcare
@@ -43,3 +45,5 @@ type_adapter_id: curation-record-v1
 - as published: 1,505 sarcoma samples, one per patient: reference set 1,077 cases in 62 tumour + 3 control methylation classes, validation set 428; Illumina 450k (GPL13534) and EPIC (GPL21145) arrays, IDATs plus ...; target: methylation class / sarcoma type of the tumour (the same quantity as sarcoma's reviewed histological type, across 62 soft-tissue and bone types instead of 4); access: open (GEO; labels in the paper's Supplementary Data 1).
 - Why: same task as sarcoma (type a sarcoma from its omic profile; the record's own use case cites Koelsche et al. 2021 as the real use) with the same kind of features (per-sample methylation beta values) known at diagnosis; also covers the small-blue-round-cell differential (Ewing, rhabdomyosarcoma, CIC/BCOR, an SBRCT ...
 - Adds: 5x the patients (1,077 against 201), all sarcoma types instead of 5 TCGA types, per-sample IDATs so no all-patient preprocessing (the sarcoma record's kept leak); risks: very wide (450k/850k probes, two array types), category-4 classes were defined from methylation clusters (label partly derived from the features), ...
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_GSE140686` (`1,505 x 408,768` intersected 450K/EPIC v1 probes, float32, `2.064 GiB`, `0.00%` NaN, beta in `[0.0, 1.0]`, SHA-256 `5f7a7337565d...`), combining Koelsche et al. 2021 reference (`1,077`) and validation (`428`) cohorts with Supplementary Data 1 labels joined (`101` `who_entity` classes including `28` `is_control_tissue` rows -> `USE-8` drop option). **Key wrinkles confirmed by inspection:** (1) **`SEL-4` residual circularity**: measured concordance `who_entity == capper_who_mapped_entity` is **`100.0%` (`1.000`)** across all 1,505 rows (`is_ambiguous_mapping = False` everywhere), meaning BioGAPs's `who_entity` remains 1:1 tied to Koelsche's methylation reference class (including category-2/4 cluster-designated classes; requires human `SEL-4` check). (2) **Severe `TP-8` long-tail**: across 101 classes (min=1, median=9.0, max=81), `22` are singletons, `25 < 3`, `27 < 5`, and `56 < 10` (`BIO-TP5` filtering `n >= 3` or sarcoma-family grouping needed for 3-fold CV). (3) **Cross-platform & material shift (`BIO-CC`)**: mixes `485` 450K + `1,020` EPIC v1 (`982` FFPE / `523` frozen) with marked class-by-array imbalance (e.g., Leiomyosarcoma `5` 450K vs `76` EPIC v1; Chordoma `33` vs `35`). (4) **Upstream preprocessing (`LEAK-30`)**: Koelsche's GEO processed betas reflect whole-cohort `removeBatchEffect` (IDAT rebuild per `PROV-13` remains the gold standard). Ultra-wide (`408,768` cols -> `BIO-WIDE` protocol).

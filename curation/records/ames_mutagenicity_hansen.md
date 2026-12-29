@@ -8,6 +8,8 @@ priority: 2
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
+collections:
+- BioGAPs
 original_source: Other
 year: '2009'
 domain: chemistry & material science
@@ -44,3 +46,5 @@ type_adapter_id: curation-record-v1
 - Adds: no mutagenicity task in the benchmark. Checks: overlap and label conflicts between the merged sources, and whether Xu 2012 is a version of the same compilation (PROV-6) or its own record
 
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: overlapping Ames compilations (Xu 2012 and Hansen 2009) (`ames_mutagenicity`; PROV-6). The curator keeps one, or both as distinct tasks.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TDC_AMES_MUTAGENICITY` (Track `COMPOUND_DESCRIPTORS`, TDC Harvard Dataverse `4259564` [Hansen et al. 2009], `n=6,715` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; binary `ames_mutagenic`: `3,629` pos [`54.04%`] / `3,086` neg, `0%` NaN, `0` salt dots, `0` InChIKey-14 duplicates, `2,738` Murcko scaffolds with `1,164` acyclic compounds individually keyed as `ACYCLIC::<ik14>`). **Wrinkle check (`SPLIT-31`):** The bare benzene scaffold `c1ccccc1` holds **`1,098` compounds (`16.35%`, >10% threshold!)** — per `molecules.md` and `SPLIT-31`, `scaffold_groups()` splits scaffolds >10% into singleton groups so benzene does not create an oversized fold. **Stage 2 plan (`CLEAN-24`/`BIO-MOL`):** Ship `Smiles(column="SMILES")`, drop all `1,092` precomputed ECFP4/RDKit columns, group via `scaffold_groups()`, metric `roc_auc` (Hansen 2009 & TDC criterion, `MET-5`). Note overlap with `ames_mutagenicity` (Xu et al. 2012, `7,617` compounds; `PROV-6` curator choice).

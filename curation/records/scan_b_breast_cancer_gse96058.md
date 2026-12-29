@@ -13,6 +13,8 @@ tags:
 - 'Time: Lost'
 - 'Target: Varying Delay'
 - 'Entities: Recur'
+collections:
+- BioGAPs
 original_source: Other
 year: '2017'
 domain: medical & healthcare
@@ -40,3 +42,18 @@ type_adapter_id: curation-record-v1
 - Priority: gap 0, use case + (direct), source + (JCO Precision Oncology, SCAN-B), shape + (3,273 x 30k), risk - (target choice, replicates).
 
 **Assessment (AI, 2026-12-01):** a candidate from the screening of the curator's Zotero collection "Data Sources - Domain Benchmarks", not screened yet. Found as better data for `gse1992_breast_cancer_gene_expression, gse3143_breast_cancer_gene_expression, gse4335_breast_cancer_gene_expression, dutch_breast_cancer_gene_expression_dbcd`: 3,273 patients (3,409 samples), Sweden 2010-2013, clinical status and overall survival (Brueffer et al. 2018); `gse81538_breast_ki67` is the same study's Ki67 cohort.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_SCANB_BREAST_GSE96058` (N=3,273 unique Swedish breast cancer patients from `GSE96058` + `GSE202203` RFI extension; single block `mo1_scanb_breast.parquet` 3,273 × 30,896: 30,865 `log2(FPKM+0.1)` RNA-seq genes + clinical/pathology covariates; zero global z-score leak `frac_z_like=0.0`). BioGAPs primary task is fixed-horizon 36-month overall survival (`os_36m_event`: 184 deceased / 3,065 alive / 24 `<NA>` [0.73% early censored -> N=3,249 labeled, 5.66% pos], very clean under `BIO-CENS`). Measured wrinkles for Stage 2: (1) drop **2,261 (7.3%) zero-variance gene columns** in `_clean()` (`CLEAN-5`, leaving 28,604 genes); (2) `instrument_model` (`HiSeq 2000` 2,969 vs `NextSeq 500` 304) has identical mortality (`p=1.0`) with a minor censoring-NA shift (`0.6%` vs `2.3%`, `p=0.0026`; only 2 instruments -> `[L-PLACE.random]` with cross-sequencer sensitivity check); (3) strip all `OS/RFI/PFI` survival times, events, `censoring_status_*`, `type` (constant), IDs (`LEAK-10`, `LEAK-41`), and note `pam50_subtype` is RNA-derived; (4) `BIO-WIDE` memory protocol for 28,604 genes.
+
+## Reference
+
+@article{brueffer2020scanb,
+  title={The mutational landscape of the SCAN-B real-world primary breast cancer transcriptome},
+  author={Brueffer, Christian and Gladchuk, Sergii and Winter, Christof and Vallon-Christersson, Johan and Hegardt, Cecilia and H{\"a}kkinen, Jari and George, Anthony M and Chen, Yilun and Ehinger, Anna and Larsson, Christer and others},
+  journal={EMBO Molecular Medicine},
+  volume={12},
+  number={10},
+  pages={e12118},
+  year={2020},
+  doi={10.15252/emmm.202012118}
+}

@@ -10,6 +10,8 @@ decision_markers:
 tags:
 - AI-Filled (Verify)
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2018'
 domain: medical & healthcare
@@ -42,3 +44,5 @@ type_adapter_id: curation-record-v1
 - as published: 2,801 patients (2,682 tumours in 82 CNS tumour classes plus controls), Illumina 450k array per sample; the methylation class is a GEO sample characteristic; target: CNS tumour methylation class (multiclass); access: open (GEO).
 - Why: the strongest public methylation-classification task: a real diagnostic tool in routine use, a documented label per sample, 14x the units of sarcoma; no record for it (glioblastoma, lgg_low_grade_glioma are MLOmics/TCGA cuts)
 - Adds: a second wide-omics multiclass task at scale; risks as for the sarcoma reference set (some classes defined by methylation clustering, 450k probes wide)
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_GSE90496` (`2,801 x 428,799` 450K beta probes, float32, `4.549 GiB`, `0.00%` NaN, beta in `[3e-6, 0.9997]`, SHA-256 `efaf5c4a46a0...`). Directly addresses the upstream `SEL-4` unsupervised-clustering critique: instead of targeting `capper_class` (91 methylation clustering classes), BioGAPs targets independent histopathological **`who_entity`** (66 WHO entities mapped from Capper et al. 2018 histopathology metadata) and ships explicit audit flags `is_ambiguous_mapping` (`742` rows: 332 combines-entities, 322 combines-grades, 88 not-in-WHO) and `is_control_tissue` (`119` non-tumour controls -> optional drop under `USE-8`). Measured concordance `who_entity == capper_who_mapped_entity` is `67.5%` overall (`97.4%` on the 2,059 non-ambiguous rows), confirming genuine separation from raw cluster IDs. Remaining wrinkles confirmed for Stage 2: multiclass long-tail (`66` classes: min=1, median=20.5, max=375; `4` singletons, `6 < 5`, `15 < 10` -> requires `TP-8`/`BIO-TP5` rare-class thresholding `n >= 3` or WHO-family aggregation so 3-fold CV avoids `splits_class_missing`), FFPE/frozen mix (`1,878` FFPE / `923` frozen), and ultra-wide matrix (`428,799` probes -> `BIO-WIDE` float32 + zero-sampling leak scan + fold-honest probe, `CLEAN-22`).

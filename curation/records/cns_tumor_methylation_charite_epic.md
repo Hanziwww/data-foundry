@@ -11,6 +11,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Lost'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2025'
 collection_period: Unknown
@@ -42,3 +44,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Charité CNS tumour methylation, EPIC v1 and v2 (GSE289137): ME1 external test: WHO diagnosis from EPIC v1/v2 beta values; 555 EPIC v1 + 132 EPIC v2 samples; access: open (GEO); the paper's use: Proposal only, no experiments: external cross-platform test for ME1; remarks: Labels are WHO diagnoses, need a class-to-diagnosis map to the Capper classes.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_GSE289137` (`687 x 426,357` intersected EPIC v1/v2 beta probes, float32, `1.138 GiB`, `3.27%` natural NaN, beta in `[0.0, 1.0]`, SHA-256 `a3ad6564a986...`; `555` EPIC v1 + `132` EPIC v2, all FFPE). BioGAPs harmonizes the 64 raw WHO diagnosis strings into `53` `who_entity` classes (`who == capper_mapped = 1.000`, external WHO-only). **Wrinkles confirmed by inspection:** (1) **56 all-NaN feature columns** present in the Parquet -> must be dropped in Stage 2 `_clean()` under `CLEAN-5`. (2) **Severe `TP-8`/`BIO-TP5` long-tail**: across 53 classes (min=1, median=4.0, max=147), `11` are singletons, `19 < 3`, `30 < 5`, and `40 < 10`, preventing unmodified 3-fold CV without rare-class thresholding (`n >= 3`) or WHO-family target. (3) **WHO 2021 integrated-diagnosis circularity (`USE-5`/`SEL-5`)**: routine Charite diagnoses can incorporate Heidelberg/crossNN methylation classifier output for methylation-defined entities. (4) **Array-version mix**: `555` EPIC v1 vs `132` EPIC v2 (top classes span both, e.g., Astrocytoma IDH-mut 120/27, GBM 52/18, Meningioma 56/27). Best role in BioGAPs is cross-platform OOD external validation for `ME1_GSE90496`, with Stage 2 standalone requiring `CLEAN-5` + `BIO-TP5` rare-class handling + `BIO-WIDE` protocol.

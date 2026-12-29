@@ -14,6 +14,8 @@ tags:
 - 'Entities: Recur'
 - Tiny Data
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2018'
 collection_period: Unknown
@@ -44,3 +46,18 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Riaz 2017 nivolumab melanoma (GSE91061): R1: response from pre-treatment RNA-seq; 51 pre-treatment of 109 samples; access: open (GEO); the paper's use: Proposal only, no experiments: R1 cohort; remarks: Tiny; pre/on-treatment pairs per patient.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_GSE91061` (N=49 strictly pre-treatment `timepoint='pre'` melanoma patients — on-treatment biopsies already removed; 22,065 HGNC raw counts, 0% missing, zero z-score leak `frac_z_like=0.0`; `responder`: 10 pos / 39 neg). Under updated `BIO-TP5` (`N_min >= 15` Tier 1 floor), `N_min=10` (~3.3 positives/test fold) places `R1_GSE91061` in **Tier 2** -> **pooled 16-cohort R1 RNA-seq LOCO (`N=1,210`) strongly preferred over standalone `dataset.py`**. Strip direct leak `recist_raw` (`LEAK-10`) when pooling.
+
+## Reference
+
+@article{riaz2017nivolumab,
+  title={Tumor and microenvironment evolution during immunotherapy with nivolumab},
+  author={Riaz, Nadeem and Havel, Jonathan J and Makarov, Vladimir and Desrichard, Alexis and Urba, Walter J and Sims, Jennifer S and Hodi, F Stephen and Mart{\'i}n-Algarra, Salvador and Mandal, Rajna and Sharfman, William H and others},
+  journal={Cell},
+  volume={171},
+  number={4},
+  pages={934--949},
+  year={2017},
+  doi={10.1016/j.cell.2017.09.028}
+}

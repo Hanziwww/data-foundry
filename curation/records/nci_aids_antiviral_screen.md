@@ -15,6 +15,7 @@ tags:
 - Expanding Science Catalogue
 collections:
 - ChemPile
+- BioGAPs
 original_source: GOV Website
 year: '2004'
 collection_period: 1987-1997
@@ -160,6 +161,8 @@ CC (2026-11-13, Andrej): time basis `UnseenGroup` instead of `Timeless`:
 - `Timeless` now means a fixed target in data with no time dimension. The split does not change.
 
 CC (2026-11-17, Andrej): the declared split (grouped on `scaffold`, 3x3 folds, `UnseenGroup`) is checked: the split decision tree, walked without the current split, reaches the split it ships (blind split walk, cross-dataset item).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_HIV_MOLECULENET` (Track `COMPOUND_DESCRIPTORS`, MoleculeNet `HIV.csv`, `n=40,919` unique compounds × `1,092` precomputed features [`1,024` ECFP4 + `68` RDKit] alongside `canonical_smiles`, `inchikey`, `scaffold_id`; binary `hiv_active`, `1,402` positives = `3.43%`, `0%` NaN, `0` salt dots, `0` InChIKey-14 stereoisomer duplicates, `20,537` Murcko scaffolds with acyclic `ACYCLIC::<ik14>`). Upstream TabArena v0.2 definition (`datasets/_dev/tabarena-v0pt2/nci_aids_antiviral_screen/dataset.py`) already builds directly from the primary NCI DTP SD release (`42,682` compounds, stereo stripped, `Smiles(column="SMILES")` per `CLEAN-24`, Murcko scaffold split per `SPLIT-31`) — **reuse upstream v0.2 directly** without duplicating the upstream build (`PROV-4`/`PROV-6`, `BIO-MOL`). BioGAPs's precomputed ECFP4/RDKit columns would be dropped under `CLEAN-24`; its `HIV.csv` MoleculeNet copy omits ~1,763 NCI DTP structures compared to the primary SD file.
 
 ## Review
 

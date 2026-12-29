@@ -12,6 +12,8 @@ tags:
 - 'Time: Lost'
 - 'Entities: Recur'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2022'
 collection_period: Unknown
@@ -45,3 +47,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - CUPLR WGS feature table (Hartwig + PCAWG, Nguyen et al. 2022): Cancer type / tissue of origin from genome-wide mutation features; multiclass; 6,756 tumours; access: open (CC BY 4.0 on Zenodo per the proposal; Zenodo id not given); the paper's use: Proposal only, no experiments: named as WGS comparison table for D1; remarks: Zenodo record not linked in the proposal; locate it from the CUPLR paper/GitHub.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `D1_CUPLR_WGS_ZENODO` (Track `D1`, `d1_cuplr_wgs.parquet`, `n=7,043` unique WGS tumor patients × `4,131` features [`3,051` float64 + `869` bool `gene.*` + `211` int64], `0%` NaN, `17` `harmonized_cancer_family` classes [min class `41` Mesothelium, max `1,080` Gastrointestinal] and `37` fine `cancer_type` classes across `HMF` [`4,393` metastatic] and `PCAWG` [`2,650` primary]). **Key resolution:** BioGAPs already fixed the `304` multi-tumor HMF patient duplicates (deduplicated from raw `7,552` down to `7,043` unique `patient_id` = `sample_id`, `0` patient duplicates!). **Wrinkles found for Stage 2:** (1) **`467` zero-variance feature columns** must be dropped in `_clean()` (`CLEAN-5`); (2) **`cohort` (`HMF` vs `PCAWG`) is heavily confounded with cancer family** (e.g. Mesothelium `41` HMF vs `0` PCAWG; Lung `555` HMF vs `88` PCAWG; Hematologic `27` HMF vs `271` PCAWG) — MUST drop `cohort`, `patient_id`, `sample_id`, and `cancer_type` (direct finer target leak, `LEAK-10`) from `X`; (3) note metastatic-vs-primary shift between HMF and PCAWG (`Class-dependent Recording` / domain shift check in Stage 2 probes); (4) `869` `gene.*` columns are `bool` dtype (convert cleanly in `_feature_types`); metric `log_loss` (`MET-11`).

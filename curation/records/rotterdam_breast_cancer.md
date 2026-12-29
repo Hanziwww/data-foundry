@@ -7,6 +7,8 @@ suggestion: TBD -> Yes
 priority: 2
 tags:
 - AI-Filled (Verify)
+collections:
+- BioGAPs
 original_source: Other
 year: '2013'
 domain: medical & healthcare
@@ -41,3 +43,5 @@ type_adapter_id: curation-record-v1
 - as published: 2,982 primary breast cancer patients, 15 columns: year of surgery, age, menopause, tumour size, grade, positive nodes, PR, ER, hormonal and chemotherapy, days to relapse and relapse flag, days to ...; target: death within 5 years of primary surgery, built from dtime and death, with patients censored before 5 years dropped (Haberman's target); recurrence-free ...; access: open.
 - Why: Same task as haberman_survival: survival 5 years after surgery for primary breast cancer. Haberman's three features (age, year of operation, positive axillary nodes) are all columns here. | Classic published prognostic cohort with a direct clinical use; fixed-horizon framing as in cirrhosis (USE-5). Also found by the ...
 - Adds: 2,982 patients against 306. A cohort operated decades after Haberman's 1958-1970 one, so less Outdated. Adds tumour size, grade, ER, PR, menopausal status and the treatments, which answers the Trivial and Not Representative markers (two features plus a year). Event times are given, so the 5-year label can be rebuilt ...
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_ROTTERDAM_BREAST_TRIAL` (2,982 x 20, CRAN `survival::rotterdam`, primary fixed-horizon `rfs_5yr`: 2,856 observed [1,275 events = 44.64%], 126 early-censored `<NA>` = 4.23%; secondary `os_5yr`: 2,837 observed [753 deaths = 26.54%], 145 `<NA>` = 4.86%). Very clean fixed-horizon projection (`BIO-CENS`, 4.23% censoring). Verified parquet wrinkles: (1) `surgery_year` spans 1978-1993 (16 years — enables temporal split check in Stage 2 under `SPLIT-10`/`SPLIT-14`); (2) `grade` takes only `{2, 3}`; (3) `hormon` and `chemo` are post-surgery adjuvant treatments (`USE-4`/`LEAK-10` framing choice: prognosis under assigned regimen vs pre-adjuvant risk — document in Stage 2 `## Review`); (4) strip `event_time`, `event_indicator`, `os_time`, `os_event`, `censoring_status_rfs_5yr`, `os_5yr`, `censoring_status_os_5yr`, `patient_id`, `cohort` (`LEAK-10`); (5) note the 43 deaths after relapse censoring (Royston & Altman 2013) and full survival/IPCW framing. Clean Stage 2 fixed-horizon build.

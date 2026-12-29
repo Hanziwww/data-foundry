@@ -14,6 +14,8 @@ tags:
 - 'Entities: Recur'
 - Tiny Data
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2016'
 collection_period: Unknown
@@ -44,3 +46,18 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Hugo 2016 anti-PD-1 melanoma (GSE78220): R1: response; 28 patients; access: open (GEO); the paper's use: Proposal only, no experiments: R1 cohort; remarks: Tiny n (28).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_GSE78220` (N=26 strictly pre-treatment `timepoint='pre'` melanoma patients; 25,192 HGNC FPKM genes, 0% missing, zero z-score leak `frac_z_like=0.0`; 20 unstranded / 6 stranded `p=0.652`; `responder`: 14 pos / 12 neg). Falls in updated `BIO-TP5` **Tier 2** (`N=26 < 40`, `N_min=12 < 15`, 4 minority/fold in 3-fold CV -> **pooled 16-cohort R1 RNA-seq LOCO `N=1,210` strongly preferred over standalone `dataset.py`**). Strip direct leak `recist_raw` (`LEAK-10`) when pooling.
+
+## Reference
+
+@article{hugo2016melanoma,
+  title={Genomic and transcriptomic features of response to anti-PD-1 therapy in metastatic melanoma},
+  author={Hugo, Willy and Zaretsky, Jesse M and Sun, Lu and Song, Chunying and Moreno, Blanca Homet and Hu-Lieskovan, Siwen and Berent-Maoz, Beata and Pang, Jia and Chmielowski, Bartosz and Cherry, Grace and others},
+  journal={Cell},
+  volume={165},
+  number={1},
+  pages={35--44},
+  year={2016},
+  doi={10.1016/j.cell.2016.02.065}
+}

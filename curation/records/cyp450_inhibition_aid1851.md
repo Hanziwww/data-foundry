@@ -10,6 +10,7 @@ tags:
 - Non-IID (Grouped)
 collections:
 - ChemPile
+- BioGAPs
 original_source: Other
 year: '2009'
 domain: chemistry & material science
@@ -50,3 +51,5 @@ type_adapter_id: curation-record-v1
 - Notes: Five configs of one source: Veith et al. 2009 (Nat Biotechnol 27:1050), a qHTS of about 17,000 MLSMR compounds against five isoforms, deposited as PubChem AID 1851 with full concentration-response curves, so the original also supports a potency regression. Features: SMILES string only, so a container keeps the string ...
 
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: both end at PubChem AID 1851 (`tdc_cyp3a4_veith`; PROV-4). The curator keeps one, or both as distinct tasks.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TDC_CYP3A4_INHIBITION` (Track `COMPOUND_DESCRIPTORS`, TDC Harvard Dataverse `4259582` [Veith et al. 2009 / PubChem AID 1851 CYP3A4 cut], `n=12,087` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; binary `cyp3a4_inhibitor`: `5,037` pos [`41.67%`] / `7,050` neg, `0%` NaN, `0` salt dots, `0` InChIKey-14 duplicates, `7,643` Murcko scaffolds, largest scaffold `c1ccccc1` = `511` [`4.23%`]). **Stage 2 plan (`CLEAN-24`/`SPLIT-31`/`BIO-MOL`):** Ship `Smiles(column="SMILES")`, drop all `1,092` precomputed ECFP4/RDKit columns, group via `scaffold_groups()`, metric `roc_auc` (`MET-5`/`MET-8`). Note sibling `tdc_cyp3a4_veith` and the full 5-isozyme PubChem AID 1851 qHTS panel (`CYP1A2/2C9/2C19/2D6/3A4`).

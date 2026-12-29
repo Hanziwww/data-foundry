@@ -7,6 +7,14 @@ suggestion: TBD -> Yes
 priority: 2
 tags:
 - AI-Filled (Verify)
+- Clinical Study
+- 'Samples: Over Time'
+- 'Time: Lost'
+- 'Target: Varying Delay'
+- Many features
+- Non-IID (Grouped)
+collections:
+- BioGAPs
 original_source: Other
 year: '2012'
 domain: medical & healthcare
@@ -41,3 +49,18 @@ type_adapter_id: curation-record-v1
 - as published: 2,509 primary breast tumours on cBioPortal (study API: allSampleCount 2509, 1,980 with expression). Clinical columns: age at diagnosis, tumour size and stage, grade, positive lymph nodes, ...; target: death (or death of disease) within 5 years of diagnosis, from overall survival months and status, with patients censored before 5 years dropped; access: open.
 - Why: Same task as haberman_survival (5-year survival after breast cancer surgery). Age and positive nodes are among the features, and all clinical features are known at surgery. | the same target as ljubljana_breast_cancer (recurrence events after breast-cancer surgery) with features of the same kind, nearly column for ...
 - Adds: About 1,900-2,500 patients against 306, and more recent diagnoses. Adds receptor status, grade, size and treatment. Also has a cause of death, so breast-cancer death can be told apart from other deaths. Could replace or sit beside the Rotterdam hit, which is closer in setting. Leave the PAM50 and expression-derived ...
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_METABRIC_CBIOPORTAL` (N=1,980 unique breast cancer patients, 3 blocks: primary RNA `mo1_metabric.parquet` 1,980 × 20,384 genes + clinical, `mo1_metabric_cna.parquet` 1,980 × 22,542, `mo1_metabric_mut.parquet` 1,866 × 175; ODbL attribution notice verified, EV-4; zero global z-score leak `med_mean=6.17`). BioGAPs primary task is fixed-horizon 12-month progression-free interval (`pfi_12m_event`: 89 progressed / 1,868 event-free / 23 `<NA>` [1.16% = 22 early censored + 1 missing -> N=1,957 labeled, 4.55% pos], cleanly below 15% `BIO-CENS` threshold; `os_12m_event` has only 30 positives). Measured wrinkles for Stage 2: (1) 5 site cohorts (`tss`: `METABRIC_COHORT_1..5`, sizes 763/521/288/238/170, balanced `p=0.585`) support true site-grouped evaluation `[L-PLACE.groups]`; (2) drop constant cols (`sex`, `cancer_type`, `sample_type`, `type`), strip all survival/time/censoring columns (`LEAK-10`, `LEAK-41`), normalize typo `er_ihc='Positve'` -> `'Positive'`; (3) flag RNA-derived molecular cluster columns (`intclust`, `claudin_subtype`, `threegene`) to avoid collinearity/circularity with the 20,384 expression features; (4) added missing `SPLIT-34` collection tags (`Clinical Study`, `Samples: Over Time`, `Time: Lost`, `Target: Varying Delay`) to resolve `0 collection types` ahead of Wave 2.
+
+## Reference
+
+@article{curtis2012metabric,
+  title={The genomic and transcriptomic architecture of 2,000 breast tumours reveals novel subgroups},
+  author={Curtis, Christina and Shah, Sohrab P and Chin, Suet-Feung and Turashvili, Gulisa and Rueda, Oscar M and Dunning, Mark J and Speed, Doug and Lynch, Andy G and Samarajiwa, Shamith and Yuan, Yinyin and others},
+  journal={Nature},
+  volume={486},
+  number={7403},
+  pages={346--352},
+  year={2012},
+  doi={10.1038/nature10983}
+}

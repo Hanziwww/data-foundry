@@ -11,6 +11,8 @@ tags:
 - 'Samples: Unknown'
 - 'Target: Unknown'
 - Many features
+collections:
+- BioGAPs
 original_source: GOV Website
 year: '2018'
 collection_period: Unknown
@@ -39,3 +41,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - TCGA alternative splicing PSI (8,705 patients): Splicing PSI matrices as inputs; parked (no demand evidence); access: open; the paper's use: Proposal only, no experiments: parked candidate; remarks: No target defined by the proposal.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `PARKED_SPLICING_TCGA_PANCAN_2018` (`8,616` patients x `55,000` open-tier TCGA PanCanAtlas alternative-splicing PSI features in `[0.0, 1.0]`, float32, `0.537 GiB`, `0.04%` NaN, `24` zero-variance cols droppable under `CLEAN-5`, SHA-256 `e95b0327ca09...`). Directly resolves the upstream `SEL-3` "no label" concern by joining open-tier TCGA PanCanAtlas Clinical Data Resource (Liu et al. 2018 *Cell*) survival endpoints (`pfi_12m_event`, `os_12m_event`, `pfi_days`, `os_days`, `dss_days`) and `tss` (`686` tissue source sites) onto Kahles et al. 2018 open-tier PSI matrices (zero controlled-access files used, `SEL-1` clean). Under `BIO-CENS`, native survival projects cleanly to **12-month progression-free interval (`pfi_12m_event`)**: dropping `1,324` (`15.37%`) early-censored `<NA>` rows per `LEAK-23`/`CLEAN-15` yields analytic `n = 7,292` (`1,417` progressed [19.43%] / `5,875` progression-free; all 32 cancer types have >=1 event), grouped by hospital `tss` (`686` sites, `Grouped (NON-IID)`, `UnseenGroup`). **Wrinkles logged for Stage 2:** (1) Strip ALL time/event/competing survival columns (`os_event`, `os_days`, `pfi_event`, `pfi_days`, `dss_event`, `dss_days`, `pfi_24m_event`, `os_12m_event`) per `LEAK-10`/`LEAK-41`; (2) early censoring exceeds `15%` (`15.37%`) and open-tier TCGA-CDR lacks calendar enrollment/administrative-cutoff dates needed for `BIO-CENS` Step 0 (`LEAK-24`/`SPLIT-9`) -> `fit='approximate'` and native time-to-event survival framing noted (`BIO-CENS`); (3) includes `365` metastatic (`06`) + `9` recurrent (`02`) + `1` additional-primary (`05`) samples alongside `8,241` primary tumours (`01`); (4) literal `'NA'` strings (`2,634` rows) in `ajcc_stage` must be converted to proper NaN; (5) shares TCGA patient cohort with `tcga_multiomics_pfi_survival` / `tcga_pancancer_tumor_type` (distinct splicing PSI modality per `PROV-7`).

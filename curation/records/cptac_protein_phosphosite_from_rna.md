@@ -12,6 +12,7 @@ tags:
 - Multi-target
 collections:
 - https://arxiv.org/abs/2611.23779
+- BioGAPs
 domain: biology & life sciences
 source_links:
 - https://pdc.cancer.gov
@@ -42,3 +43,18 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" (); item 43: "TabBioMed: A Large-Scale Benchmark for Biomedical Tabular Learning" (https://arxiv.org/abs/2611.23779).
 - CPTAC proteogenomics on PDC (DREAM proteogenomics sub-challenges 2/3): Task PR2: protein and phosphosite abundance from tumour mRNA + CNA; multi-output regression; 100-200 tumours per cohort (>1,000 across 10 cohorts), 7-11k proteins and 10-90k phosphosites; access: open (PDC CPTAC DUA click-through, CC BY 4.0 proteomics); RNA/CNA from GDC open tier; the paper's use: Proposal only, no experiments: PR2, leave-one-cancer-cohort-out, per-target Pearson r (DREAM best 0.50-0.53 proteins); remarks: Thousands of targets: a multi-output task; would need one target or a set of per-target tables.
 - cptac_histology: binary; 101 x 12592; domain Proteomics. Binary classification of endometrioid (0) versus serous (1) carcinoma from CPTAC UCEC tumour proteomics (umich), aligned to MSSM baseline histological annotations. One tumour profile per patient; clear-cell, mixed and unrecorded histologies are excluded. The release contains 101 patients: 80 endometrioid and 21 serous. Normal-tissue profiles and clinical annotations are excluded from the features; access: open (PDC, CC-BY-4.0); the paper's use: TabBioMed task #6: Five stratified outer folds use three-fold inner CV for hyperparameter selection; primary metric ROC-AUC; 21-23 models default + HPO (per-dataset scores in the repo, not extracted); remarks: Tiny n (101 patients, 80/21) with 12,592 protein features; endometrioid vs serous from UCEC tumour proteomics (Dou et al. 2020, Cell).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `PR2_CPTAC_PDC_GDC` (N=1,028 primary tumors across 10 CPTAC-2/3 cancer cohorts & 189 TMT plexes; 4 blocks rebuilt from NCI PDC CC-BY-4.0 + GDC open tier: RNA `60,669` [1,027 non-null] + CNA `60,603` [1,013 non-null] -> TMT Proteome `15,094` [36.0% NaN] + Phosphoproteome `126,662` [83.3% NaN]; zero global z-score leak `frac_z_like=0.0`). Non-standard cross-modality 141,756-target regression (`BIO-MULTI`): full structured specification noted separately for Stage 2, plus optional clearly labeled representative single-target biomarker projection (e.g., `ERBB2`/`EGFR` abundance from RNA+CNA, ~100% observed, grouped by `cohort` `[L-EXP.kind]`).
+
+## Reference
+
+@article{yang2020cptac,
+  title={Community assessment of the predictability of cancer protein and phosphoprotein levels from genomics and transcriptomics},
+  author={Yang, Mi and Petralia, Francesca and Li, Zhi and Li, Hongyang and Ma, Weiping and Song, Xiaoyu and Kim, Sunkyu and Lee, Hyunwoo and Yu, Han and Lee, Boreom and others},
+  journal={Cell Systems},
+  volume={11},
+  number={2},
+  pages={186--195},
+  year={2020},
+  doi={10.1016/j.cels.2020.06.013}
+}

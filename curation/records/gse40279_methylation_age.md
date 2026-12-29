@@ -12,6 +12,7 @@ tags:
 - Experimental Results
 collections:
 - TabBench-Bio
+- BioGAPs
 original_source: Other
 year: '2012'
 domain: biology & life sciences
@@ -70,6 +71,8 @@ CC (2026-11-26, Andrej): the declared split (grouped on `plate`, 20x3 folds, `Un
 
 CC (2026-11-30, Lennart): issue 6 c (second round; adds to Andrej's issue 1 C of 2026-11-26): "Ship as in a, and put the clause to both curators." The dataset ships under the outside-model clause as written: no clock that never saw the series beats the best honest model (Horvath 2018's skin and blood clock ties, MAE 3.875 against 3.851). The kept-leak note names cAge and Zhang 2019 with the measured floor; a draft of the clause for both curators is in issue 6.
 **Assessment (AI, 2026-11-30):** measured the published clocks on the 60 shipped splits, each recalibrated per split on the training side, against a ridge on a fold-honest top-5000 with its penalty chosen by leave-one-plate-out cross-validation (MAE 3.851, RMSE 5.121; the panel's 5.279 came from a more strongly penalised ridge). cAge (fitted on these rows) MAE 2.262 raw and Zhang 2019 (likely fitted on them) 2.896 recalibrated beat it on every split; Hannum 3.897; Horvath 2013 4.489; Horvath 2018 skin and blood (never saw the series) 3.875, wins 25 of 60, paired SE 0.052, 3.819 with its chrX CpG from the raw signal file. The protocol reproduces the panel's Hannum, Lin and Horvath 2013 RMSEs exactly. dataset check 0/0/0 over 29 checks.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_HANNUM_GSE40279` (`656 x 473,034` 450K beta probes, float32, `1.062 GiB`, SHA-256 `a3cc2e364fd9...`, target `age_years` 19-101, 4 `study_center` sites, 9 `plate`s). TabArena's existing human-verified `v2_path` (`datasets/_dev/tabarena-v0pt2/gse40279_methylation_age/dataset.py`, signed off by Andrej & Lennart) is **strictly cleaner** than the BioGAPs Parquet on three concrete points: (1) BioGAPs ingests the GEO average-beta matrix retaining the authors' all-sample KNN imputation (`0.00%` NaN, `LEAK-30`), whereas TabArena rebuilds from BeadStudio signal intensities restoring `430,448` imputed cells (`0.139%`) to NaN (`PROV-13`); (2) BioGAPs retains `ethnicity` (exact 1:1 coarsening of `plate`, `LEAK-33`), which TabArena drops; (3) BioGAPs splits by `sample_id`/`study_center` (4 sites: UCSD 304, Utah 178, USC 139, Boston 35) rather than grouping by all 9 assay `plate`s (`UnseenGroup`, plate age means 38.5-76.2 yr). Stage 2 BioGAPs curation defers to TabArena's existing `v2_path` (no duplicate definition under `PROV-4`/`PROV-6`), while recording the BioGAPs parity delta and preserving the published-clock contamination clause (`cAge`, `Zhang 2019`, `Hannum`, `Lin`; `LEAK-9`, `PROV-15`).
 
 ## Review
 

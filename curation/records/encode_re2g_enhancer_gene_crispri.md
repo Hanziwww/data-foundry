@@ -12,6 +12,8 @@ tags:
 - Experimental Results
 - 'Samples: No Time Dimension'
 - 'Entities: Recur'
+collections:
+- BioGAPs
 original_source: Other
 year: '2023'
 collection_period: Unknown
@@ -45,3 +47,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - ENCODE-rE2G CRISPRi enhancer-gene training set (ENCSR998YDI): Task CH1: CRISPRi-confirmed regulatory effect per element-gene pair from DNase/ATAC, H3K27ac, Hi-C contact, distance; binary, 4.5% positives; 10,356 pairs (471 pos, K562) + 4,378 held-out pairs (190 pos, 8 screens, 5 cell types); tens of features; access: open (ENCODE, unrestricted); the paper's use: Proposal only, no experiments: proposed first-release task; hold-one-chromosome-out in K562 then other cell types; AUPRC (ENCODE-rE2G LR 0.66, extended 0.74, ABC 0.56-0.61); remarks: Rows share elements and genes (grouped); distance confounding. Features already built.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `CH1_ENCSR998YDI` (Track `CH1`, `ch1_encsr998ydi_enhancer_gene.parquet`, `n=10,356` K562 pairs × `48` chromatin/ABC/rE2G features, binary `label` with `471` positives = `4.55%`, `23` chromosomes [all 23 have positives], `2,113` genes, `3,941` elements, `3.78%` overall NaN / `7.26%` max col NaN). **Key resolution:** BioGAPs already joined the K562 epigenomic/3D-contact/ABC/rE2G tracks and verified **zero CRISPR readout leakage** (`EffectSize`, `pValue`, `Significant` strictly absent), resolving the upstream `Needs extensive data wrangling` barrier for Stage 2! **Wrinkles found for Stage 2:** (1) **5 exact duplicate feature pairs** must be deduplicated (`re2g_element_overlap_flag == abc_element_overlap_flag`, `re2g_normalized_dnase_prom == abc_normalized_dhs_prom`, `re2g_3d_contact == abc_hic_contact_pl_scaled_adj`, `re2g_abc_score == abc_score`, `abc_activity_base == abc_normalized_dhs`); (2) **2 constant-when-nonnull columns** (`re2g_is_self_promoter`, `abc_target_gene_is_expressed` = `1.0` when present, `7.3%` NaN) act as pure missingness indicators and must be dropped (`CLEAN-5`); (3) `screen_id` (`Gasperini2019`: `5,299` rows, `6.79%` pos; `Nasser2021`: `3,751`, `2.35%`; `Schraivogel2020`: `1,306`, `1.76%`), `reference`, coordinates (`chromStart`/`chromEnd`/`startTSS`/`endTSS`), `pair_id`, `element_id`, `gene_id` must be excluded from `X`; (4) `CH1_GASPERINI_2019_K562` (`gasperini_2019_k562_crispri_e2g`) shares `44,786` physical BED-interval overlapping rows with `CH1_ENCSR998YDI`'s `Gasperini2019` subset (`PROV-6` cross-dataset overlap note); (5) group by `chrom` (hold-one-chromosome-out / locus-disjoint `[L-EXP.kind]`) and evaluate `average_precision` (`MET-9`/`BIO-MET`, ENCODE-rE2G primary criterion at `4.55%` positives).

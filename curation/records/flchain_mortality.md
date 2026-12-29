@@ -7,6 +7,8 @@ suggestion: TBD -> 2nd Tier
 priority: 2
 tags:
 - AI-Filled (Verify)
+collections:
+- BioGAPs
 original_source: Other
 year: '2012'
 domain: medical & healthcare
@@ -39,3 +41,5 @@ type_adapter_id: curation-record-v1
 - as published: residents aged 50+, 7,874 rows (a stratified half of the study sample), samples 1995-2003, about 8 features (age, sex, sample year, kappa, lambda, FLC group, creatinine, MGUS), time to death; target: death within a fixed horizon (for example 10 years); access: open.
 - Why: Real population cohort, larger than most SurvSet sets; weaker: a marker study (leans scientific discovery), few features, flc.grp derived from kappa and lambda, and the cause-of-death column must go | population-based real cohort, mid-size
 - Adds: A general-population mortality task; lower priority than the others | lab-marker mortality task; few features. Drop chapter (cause of death, after outcome)
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_FLCHAIN_LONGITUDINAL` (7,874 x 16, CRAN `survival::flchain`, primary fixed-horizon `mort_5yr`: 7,679 observed [935 deaths = 12.18%], 195 early-censored `<NA>` = 2.48%). BioGAPs already stripped post-outcome `chapter` (cause of death). Verified wrinkles: (1) `LEAK-30` confirmed — `flc_grp` (1..10) is an exact global decile of `kappa + lambda_flc` computed across all 7,874 rows and MUST be dropped in Stage 2 `_clean`; (2) 3 rows have `event_time == 0` (died on draw day — verify/note); (3) strip `event_time`, `event_indicator`, `censoring_status_5yr`, `mort_10yr`, `censoring_status_10yr`, `patient_id`, `cohort` (`LEAK-10`); (4) `sample_yr` spans 1995-2003 (9 annual cohorts — test temporal split vs IID under `SPLIT-10`/`SPLIT-14`, noting the 5-year outcome delay); (5) drop 195 early-censored `<NA>` rows (`2.48%`, well within `BIO-CENS` threshold) with full survival/IPCW framing noted. Clean Stage 2 fixed-horizon candidate.

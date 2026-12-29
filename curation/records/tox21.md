@@ -10,6 +10,7 @@ tags:
 - Non-IID (Grouped)
 collections:
 - ChemPile
+- BioGAPs
 original_source: GOV Website
 year: '2014'
 domain: chemistry & material science
@@ -48,3 +49,5 @@ type_adapter_id: curation-record-v1
 - Notes: 11 configs of one source: the Tox21 10K library screened by qHTS, released for the Tox21 Data Challenge 2014 (NCATS/NIEHS/EPA). ChemPile-LIFT leaves out NR-ER-LBD, which ChemNLP has. Assays: NR-AhR, NR-AR, NR-AR-LBD, NR-Aromatase, NR-ER, NR-PPAR-gamma, SR-ARE, SR-ATAD5, SR-HSE, SR-MMP, SR-p53. The challenge release ...
 
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: one Tox21 source in five records; `tox21` is the broadest cut (`tox21_challenge`, `tox21_challenge_2014`, `tox21_nr_ahr`, `tox21_sr_mmp`; PROV-4, PROV-6). The curator keeps one, or both as distinct tasks.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TOX21_MULTITASK` (Track `COMPOUND_DESCRIPTORS`, MoleculeNet `tox21.csv.gz` [NIH NCATS Tox21 2014 Challenge], `n=7,459` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; **`12` sparse binary toxicity targets `target_*`** [7 NR + 5 SR assays], values `{0.0, 1.0}` with `7.5%–26.0%` target missingness and positive rates `2.88%` [`target_nr_ppar_gamma`] to `16.08%` [`target_sr_are`]; `0` salt dots, `0` InChIKey-14 duplicates, `3,936` Murcko scaffolds, benzene `c1ccccc1` = `1,437` [`19.27%`, >10% -> singleton split under `scaffold_groups()`]). **BioGAPs registry wrinkle:** `biogaps_master_registry.csv` mislabels `COMP_TOX21_MULTITASK` as `multi_target_regression` when all 12 targets are strictly **binary multi-label classification**! Under `BIO-MULTI` & `BIO-MOL`, the full 12-assay multi-label specification is preserved separately (and a canonical single-assay projection such as `target_sr_mmp` [`n=5,537` observed, `15.89%` pos] or `target_nr_ahr` [`n=6,225` observed, `11.92%` pos], aligning with upstream sibling records `tox21_nr_ahr` and `tox21_sr_mmp`, using `Smiles(column="SMILES")`, `scaffold_groups()`, and Tox21 Challenge `roc_auc` [`MET-4`]).

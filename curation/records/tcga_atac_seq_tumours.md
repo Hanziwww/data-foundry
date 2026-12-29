@@ -11,6 +11,8 @@ tags:
 - 'Samples: No Time Dimension'
 - 'Entities: Recur'
 - Many features
+collections:
+- BioGAPs
 original_source: GOV Website
 year: '2018'
 domain: medical & healthcare
@@ -40,3 +42,18 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - TCGA ATAC-seq (Corces 2018, 410 tumours): Extra sparse block for MO1; parked as standalone (cancer type trivially predictable); access: open; the paper's use: Proposal only, no experiments: parked; extra block in MO1; remarks: Parked by the proposal itself.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_TCGA_ATAC_AWG` (N=403 unique TCGA tumors across 149 `tss` sites; `mo1_tcga_atac_awg.parquet` 403 × 562,714: 562,709 `float32` pan-cancer ATAC peaks). Four critical BioGAPs wrinkles measured: (1) **Registry metadata bug**: `biogaps_master_registry.csv` mislabels `primary_task_type='fixed_horizon_censored'`, whereas the actual parquet targets `cancer_type` (`multiclass_classification`, 23 classes, 0% NA) with no survival columns; (2) **Corrupted `x`-suffixed labels**: 31/403 rows carry `LGGx` (13), `ACCx` (9), and `GBMx` (9) instead of canonical TCGA `LGG`/`ACC`/`GBM` (verified 403/403 exact patient match to `MO1_TCGA_GDC_CDR`); (3) **Ultra-rare classes (`TP-8`, `BIO-TP5`)**: `CESC` (n=2) and `CHOL` (n=4) trigger `splits_class_missing` across 3-fold `tss`-grouped CV unless `CESC` (<3) is dropped with explicit `## Review` disclosure (or alternatively linked to `MO1_TCGA_GDC_CDR` `pfi_12m_event`: 58 pos / 278 neg / 67 NA); (4) mild `LEAK-30` note on pan-cancer union peak calling across the 403 tumors, and mandatory `BIO-WIDE` `float32` memory/probe protocol for 562,709 features.
+
+## Reference
+
+@article{corces2018tcgaatac,
+  title={The chromatin accessibility landscape of primary human cancers},
+  author={Corces, M Ryan and Granja, Jeffrey M and Shams, Shadi and Louie, Bryan H and Seoane, Jose A and Zhou, Wanding and Silva, Tiago C and Groeneveld, Clarice and Wong, Christopher K and Cho, Seung Woo and others},
+  journal={Science},
+  volume={362},
+  number={6413},
+  pages={eaav1898},
+  year={2018},
+  doi={10.1126/science.aav1898}
+}

@@ -19,6 +19,7 @@ tags:
 collections:
 - New (BeyondArena)
 - TabSTAR
+- BioGAPs
 original_source: Kaggle
 year: '2019'
 collection_period: 2010s
@@ -48,6 +49,8 @@ CC (2026-10-01, Lennart): Leak audit: the data is fine; the scoring has to chang
 CC (2026-11-01, Lennart): the target rule (CLEAN-25) and the cut-end rule (CLEAN-14): the target ships as No/Yes, Yes the event (1 is the event).
 
 CC (2026-11-18, Andrej): time basis `UnseenGroup` in place of `ForcedGroupedFromTemporal` (Review issue 3, B; full-information split check; as dementia_prediction): the use case scores new ICU patients, the tree's panel leaf for new units. The split is unchanged (whole patients); patients admitted later stay untested.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL1_PHYSIONET_2019_HOSP_A` (13,814 x 181, primary `sepsis_after_window` 6.99% pos = 965; companion Hospital B mapped as `sepsis_prediction_hospital_b_duplicate`, `No`/`Duplicate` under `PROV-6`). Distinct task framing vs upstream `datasets/_dev/tabarena-v0pt2/sepsis_prediction_1m/dataset.py`: upstream pools Hospitals A & B at hourly resolution (1,552,210 patient-hours across 40,336 stays) with the challenge's exact `normalized_early_detection_utility` metric, whereas BioGAPs constructs a single-landmark 24h stay-level summary (excluding stays <30h and sepsis onset <=30h) separated by hospital for cross-hospital shift. BioGAPs Hospital A wrinkles verified on parquet: (1) `etco2_last/max/mean/min` are 100% NaN and `etco2_count` is constant `0.0` (whereas measured in 17.5% of Hosp B — cross-hospital missingness shift, `CLEAN-5`/`LEAK-13`); (2) recording outliers (`baseexcess_max` up to 100 [3 rows >40], `fio2_max` up to 10.0 [1 row >1.0, 9 <0.2], `temp_min` down to 20.9 [5 rows <30], `CLEAN-11`); (3) `unit1`/`unit2` duplicate `icu_unit`; drop `record_id`, `hospital`, `cohort`, `max_observation_hour`. Upstream `sepsis_prediction_1m` remains canonical in Stage 2 (`PROV-6`).
 
 ## Review
 

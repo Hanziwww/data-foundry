@@ -9,6 +9,8 @@ decision_markers:
 - Outdated
 tags:
 - AI-Filled (Verify)
+collections:
+- BioGAPs
 domain: medical & healthcare
 required_split:
 - Random (IID)
@@ -45,3 +47,5 @@ type_adapter_id: curation-record-v1
 - as published: patients, 2,139 rows x 23 features (+ID), randomized trial enrolled 1991-1992; target: cid: failure (CD4 drop >= 50%, AIDS-defining event or death) vs censored; access: open.
 - Why: Real randomized-trial data, open (UCI, CC BY 4.0), with documented provenance and mixed clinical, history and lab features. The AWARE paper uses a 50,000-row Kaggle enlargement of it, which is generated (SEL-16); this is the real original.
 - Adds: Not recorded. Caveats: time, cd420, cd820 and offtrt are measured after baseline and must be dropped (time leaks the target); the 1990s ZDV/ddI/ddC regimens are obsolete, so the data is dated and small.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_ACTG175_HIV_RCT` (2,139 x 28, CRAN `speff2trial` / UCI 890, primary fixed-horizon `event_2yr`: 1,939 observed [349 events = 18.00%], 200 early-censored `<NA>` = 9.35%). BioGAPs already stripped post-baseline `offtrt`, `cd420`, `cd820` (`target_cd4_change_20w`/`target_cd8_change_20w` isolated as secondary targets) and constructed the exact 2-year fixed-horizon binary target recommended in the upstream screening (`BIO-CENS`, <10% censoring). Verified wrinkles: (1) `zprior` is constant `1.0` (`CLEAN-5`, must drop); (2) redundant arm/stratum encodings (`trt`, `treatment_arm`, `treat`; `str2`, `strat`) — keep canonical decoded `treatment_arm` and `strat`; (3) strip `event_time`, `event_indicator`, `censoring_status_2yr`, `target_cd4_change_20w`, `target_cd8_change_20w`, `patient_id`, `cohort` (`LEAK-10`); (4) drop the 200 early-censored `<NA>` rows (`CLEAN-15`, `BIO-CENS`) with full survival/IPCW framing noted. Clean Stage 2 fixed-horizon projection (`Outdated` 1990s regimens retained).

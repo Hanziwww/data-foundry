@@ -13,6 +13,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Lost'
 - 'Entities: Recur'
+collections:
+- BioGAPs
 original_source: Other
 year: '2023'
 collection_period: Unknown
@@ -42,3 +44,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - MeDIP / cfChIP profiles (GSE243474): ME2 (and parked cfChIP task): cancer type from 301 MeDIP profiles (1,539 profiles in the series overall per the parked list); access: open (GEO); the paper's use: Proposal only, no experiments: candidate set for ME2 and the parked plasma histone task; remarks: Counts per region; check which sub-assays carry labels.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME2_GSE243474` (`301 x 30,970` pre-binned plasma MeDIP-seq profiles, float32, `0.061 GiB`, `0.00%` NaN, `1,133` zero-variance cols droppable under `CLEAN-5`, SHA-256 `c70e40f49cb6...`). Resolves upstream `Needs extensive data wrangling` barrier by shipping canonical binned genomic profiles from the 301 MeDIP BED files, while the 966 cfChIP-seq profiles from the same `GSE243474` super-series live in separate record `gse243474_plasma_cfchip_profiles` (`PARKED_CFCHIP_GSE243474`, distinct assay under `PROV-7`, with **`82` overlapping donor-roots** across the two assays such as `AMP11`, `BC287` — never mix across train/test!). **Wrinkles confirmed:** (1) **Repeat draws (`Entities: Recur`, `LEAK-17`, `SPLIT-24`)**: `301` rows span `281` unique donors (`248` cancer / `33` non-cancer, `15` repeat-draw donors) -> MUST group by `patient_id`. (2) **Severe `Selection Bias` (`BIO-CC`)**: `88.7%` cancer prevalence (`267` cancer across 15 types vs `34` healthy rows / `33` healthy donors, ~11 controls/fold in 3-fold CV; binary `cancer_status` is strongly preferred over 16-way `tissue_of_origin` due to `TP-5`/`TP-8` small cancer subtypes). (3) Custom BED binning provenance (`Needs extensive data wrangling`) and `BIO-WIDE` (`30,970` cols).

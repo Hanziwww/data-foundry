@@ -11,6 +11,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Lost'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2026'
 collection_period: Unknown
@@ -41,3 +43,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Antwerp FFPE CNS tumour methylation, EPIC v2 (GSE325845): ME1 external test: WHO diagnosis from EPIC v2; 205 FFPE samples; access: open (GEO); the paper's use: Proposal only, no experiments: external cross-platform test for ME1; remarks: Small; external validation set rather than a standalone task.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_GSE325845` (`205 x 918,565` full EPIC v2 beta probes, float32, `0.856 GiB`, `0.1385%` NaN, `0` all-NaN, `19` zero-variance columns to drop under `CLEAN-5`, beta in `[0.0, 1.0]`, SHA-256 `e04487e25017...`; 202 primary FFPE CNS tumours + 3 control tissues across 26 harmonized `who_entity` classes). **CRITICAL DUPLICATE CATCH (`PROV-4`/`PROV-6`):** BioGAPs also ships `ME1_EPIC_V2_FULL` (`cns_tumor_methylation_antwerp_epicv2_duplicate`), verified 100% identical to `ME1_GSE325845` across all 205 `sample_id`s in identical row order (`GSM9615439..`) and all `918,565` EPIC v2 probes (`set_diff = 0`, `max_abs_diff = 0.0`, identical `0.8559 GiB` size; only `dataset_id` and `cohort_split_role` differ). `ME1_EPIC_V2_FULL` is rejected as `No` (`Duplicate`). **Wrinkles confirmed:** extreme `TP-8`/`BIO-TP5` long-tail (min=1, median=2.0, max=74; `12` singletons, `18 < 3`, `20 < 5`, `23 < 10`; glioblastoma `74` + meningioma `65` = `67.8%` of cohort), WHO CNS5 integrated-diagnosis circularity (`USE-5`/`SEL-5`), 3 non-tumour controls (`USE-8`), and extreme width (`918,565` cols, `p/N = 4,481` -> `BIO-WIDE` float32 protocol strictly required).

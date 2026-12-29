@@ -14,6 +14,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Lost'
 - 'Entities: Recur'
+collections:
+- BioGAPs
 original_source: Other
 year: '2021'
 collection_period: Unknown
@@ -44,3 +46,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - COMBAT COVID-19 blood atlas (Zenodo 6120249): SC2: COVID severity from donor-level single-cell summaries; 124 donors; access: open (CC BY 4.0); the paper's use: Proposal only, no experiments: SC2 cohort; remarks: Derived donor table.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `SC2_COMBAT_COVID19` (`sc2_combat_donor_summary.parquet`, `124` unique baseline donors x `37,713` columns: `37,502` exact integer raw-UMI Ensembl pseudobulk genes `pb_ENSG*` [5,714 = 15.2% zero-variance], `192` linear-scale mean surface proteins `adt_*` [min 0.0, median 9.11, max 708.98, cleanly separated from RNA], and `8` `comp_*` cell-type proportions summing to 1.0). Disease mix: 79 COVID-19 (32 `COVID_SEV`, 17 `COVID_MILD`, 15 `COVID_CRIT`, 13 `COVID_HCW_MILD`, 2 `COVID_LDN`) vs 45 non-COVID (23 `Sepsis`, 12 `Flu`, 10 `HV`). Direct inspection confirms the upstream `SEL-7` critique and surfaces additional Stage 2 wrinkles: (1) `covid_severe_binary` (49 severe/critical vs 30 mild, n=79) is clinical severity *at blood sampling* used to select donors (`SEL-7` failure; BioGAPs's parquet does not ship `Death28` from `CBD-KEY-CLINVAR`); (2) BioGAPs primary target `disease_binary` (79 COVID vs 45 Sepsis/Flu/HV) suffers centre confounding (`shortcut_meta_centre`: `St_Georges` has 12 non-COVID vs 2 COVID; `Oxford` has 33 non-COVID vs 77 COVID; `Selection Bias`, `BIO-CC`) and cannot run naive 2-centre LOGO cleanly; (3) raw summed UMI counts have benign library-size correlation here (`libsize_auroc = 0.512`, `n_cells_donor` AUROC = 0.503), unlike other SC2 cohorts, though per-donor `log1p`-CPM normalization removes cell-count dependence; (4) `comp_*` proportions derive from cell-type annotations on the same scRNA/CITE profiles (`LEAK-27` note); `shortcut_meta_*`, `n_cells_donor`, and all secondary targets (`disease_status`, `disease_severity`, `covid_vs_healthy_binary`, `covid_severe_binary`) must be stripped (`LEAK-10`/`LEAK-33`).
