@@ -44,8 +44,9 @@ Every single row in `biogaps_master_registry.csv` (`168` modules) was determinis
   - Focused batch review pages: [Batch 1 Clinical](https://hanziwww.github.io/data-foundry/review/clinical.html) (24 modules, start here) · [Batch 2 Genomics & Chem](https://hanziwww.github.io/data-foundry/review/genomics_chem.html) (44) · [Batch 3 Single-Cell & Microbiome](https://hanziwww.github.io/data-foundry/review/sc_microbiome.html) (32) · [Batch 4 RNA & Proteomics](https://hanziwww.github.io/data-foundry/review/rna_proteomics.html) (38) · [Batch 5 Methylation & cfDNA](https://hanziwww.github.io/data-foundry/review/methyl_cfdna.html) (30) · [All 166 Reviewed Modules](https://hanziwww.github.io/data-foundry/review/all.html)
   - [Full Static Curation Dashboard (`2,850` records)](https://hanziwww.github.io/data-foundry/dashboard/index.html)
 - **Flat 168-Dataset Context Catalog**: [`BIOGAPS_CATALOG.csv`](BIOGAPS_CATALOG.csv) (every module's clinical/biological question, cleaned `N x p`, split regime, metric, open review issues, and links).
-- **Minimalist Reference Figures** (`_generate_figures.py`, 300 DPI `.png` + editable vector `.svg`, zero external dependencies):
-  - `N` vs `p` landscape across all `143` curated v2 datasets: [`fig1_n_vs_p_landscape.png`](figures/fig1_n_vs_p_landscape.png) / [`.svg`](figures/fig1_n_vs_p_landscape.svg)
+- **Minimalist Reference Figures** (zero external dependencies, 300–600 PPI `.png` + editable vector `.svg`):
+  - Editorial 5-family × 19-subfamily inclusion survey (`_generate_inclusion_survey.py`, live Europe PMC + curated `N`/`p`/split/review indicators): [`fig0_task_family_inclusion_survey.svg`](figures/fig0_task_family_inclusion_survey.svg) / [`.png`](figures/fig0_task_family_inclusion_survey.png)
+  - `N` vs `p` landscape across all `143` curated v2 datasets (`_generate_figures.py`): [`fig1_n_vs_p_landscape.png`](figures/fig1_n_vs_p_landscape.png) / [`.svg`](figures/fig1_n_vs_p_landscape.svg)
   - 22-track portfolio disposition, split regimes & problem types: [`fig2_portfolio_disposition.png`](figures/fig2_portfolio_disposition.png) / [`.svg`](figures/fig2_portfolio_disposition.svg)
   - Pre- vs post-cleaning sanitization deltas & open review items by batch: [`fig3_sanitization_deltas.png`](figures/fig3_sanitization_deltas.png) / [`.svg`](figures/fig3_sanitization_deltas.svg)
 
