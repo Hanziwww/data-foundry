@@ -49,6 +49,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) CONFIRMED BIOGAPS DUPLICATE-COLUMN BUG (`CLEAN-5`): `last_visit_time_lm == visit_span_lm` on 395/395 rows — drop `visit_span_lm` and log for BioGAPs back-port; (2) redundant `treat_prednisone` vs `treatment_arm`; constant `landmark_years=0.5`, `cohort`; (3) strip `os_time_from_lm`, `os_event`, `censoring_status_2yr_post_lm`, and all 5 future `target_pro_*_post_lm` targets (`LEAK-10`); (4) 45/395 (11.39%) early-censored `<NA>` rows dropped under `BIO-CENS` / `CLEAN-15` (full survival/IPCW framing noted); (5) `TP-4` triviality risk: all clinical features derive from ONE single lab (prothrombin) — test whether `pro_last_lm` alone matches ML models in Stage 2!
 - Priority: gap 0 (medical & healthcare and binary not thin), use case 0 (1960s trial, single biomarker), source + (Andersen et al. 1993 / CRAN `JM`), shape 0 (350 uncensored rows, 1 biomarker + treatment), risk - (`TP-4` single-biomarker triviality risk, `Outdated`, `Tiny Data`, 11.4% censoring, duplicate column).
 
+## Review
+
+**Outcome:** added. Copenhagen prednisone cirrhosis 0.5-year (6-month) landmark trial (`350` patients after dropping `45 / 395` = `11.4%` early censored, `102` deaths = `29.1%`, `13` prothrombin trajectory features, random forest ROC AUC `0.599`, zero probe flags); the AI recommends Tier 2.
+
+**Main points:** Weigh keeping this small, modest-signal 6-month landmark prothrombin cohort (`N = 350`, `11.4%` early censored dropped, ROC AUC `0.599`) in Tier 2.
+
+**Record judgment:** valid. Exact duplicate `visit_span_lm` (identical to `last_visit_time_lm` on all `395` rows), constant `landmark_years` (`0.5`), and all five future post-landmark prothrombin targets are stripped; random forest beats dummy on `97%` of splits, though signal over single prothrombin minimum (`0.582`) is modest.
+
+**Issues for the curator:**
+
+1. **Keep this modest-signal small landmark table (`N = 350`, `11.4%` censored dropped, ROC AUC `0.599`) in Tier 2?**
+
+   * **Problem:**
+     - Although zero task or leak probe flags fire and random forest beats the dummy baseline on `97%` of 30 splits (`+0.099` ROC AUC, SE `0.011`), overall discrimination is modest (`0.599` vs `0.582` for `pro_min_lm` alone)[^1].
+     - The cohort has only one repeatedly measured biomarker (prothrombin index) across `350` uncensored 0.5-year survivors (`102` deaths, `29.1%`), after dropping `45` of `395` early-censored rows (`11.4%`).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in Tier 2 (implemented) | retains clean 0.5-year landmark longitudinal cirrhosis RCT | zero probe flags; real RCT trajectory task | small N (350), 11.4% censoring dropped, and narrow margin over single-feature baseline |
+     | B | Drop as weak/small | removes from benchmark collection | keeps collection focused on higher-signal tasks | loses a clean longitudinal landmark RCT |
+
+   * **Recommendation:** A for Tier 2, or B if the curator wants a stricter signal-spread bar on small trials. **Decision:** A or B?
+
+   [^1]: **TP-2** (Should) and **TP-4** (Should): verify both statistically significant lift over dummy and meaningful separation above a single-feature baseline.
+
 ## Reference
 
 @book{andersen1993statistical,

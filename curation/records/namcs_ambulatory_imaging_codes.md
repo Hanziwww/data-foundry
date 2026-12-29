@@ -33,8 +33,8 @@ type_adapter_id: curation-record-v1
 
 **⚠️ AI-FILLED — UNVERIFIED. The suggestion, metadata, and notes below were drafted by an AI assistant from the source's pages, papers, and direct forensic inspection of the BioGAPs Tier-A parquet files, NOT from building a verified Data Foundry v2 dataset. A human must verify everything before relying on it.**
 
-**Screening (AI, 2026-12-29):** `TBD -> 2nd Tier`, priority 2: CDC/NCHS National Ambulatory Medical Care Survey (NAMCS) office-based physician visits (2016, 2018, 2019 — 2017 was never released publicly; 31,368 visits across 1,571 physicians) predicting `any_diagnostic_imaging` (13.48% pos = 4,228); rich national ambulatory RFV + continued-medication + vital dataset, but BioGAPs includes 386 end-of-visit `icd10_*` billing diagnoses (`LEAK-10`) that must be stripped, and the target predicts a clinician ordering decision rather than a clinical patient outcome (`USE-5`, approximate fit).
-- Source: CDC/NCHS National Ambulatory Medical Care Survey (NAMCS) Public-Use Office-Based Physician Visit Files for 2016 (`13,165` visits, 14.20% pos), 2018 (`9,953`, 12.64%), and 2019 (`8,250`, 13.36%) (US federal public domain with NCHS DUA statistical-use notice `NCHS_DUA_NOTICE.txt`, `EV-4`). As materialized in BioGAPs `EHR_CDC_NAMCS_AMB_CODES` (`31,368 x 832` parquet): 238 Reason-for-Visit (`rfv_*`) flags, 173 prior continued Multum Rx classes (`rx_cont_mcat_*`, new prescriptions already excluded by BioGAPs), 386 same-visit 3-char `icd10_*` diagnosis flags, vitals/BMI, demographics, specialty, payer, and physician/PSU identifiers; primary target `any_diagnostic_imaging` (4,228 pos = 13.48%).
+**Screening (AI, 2026-12-29):** `TBD -> 2nd Tier`, priority 2: CDC/NCHS National Ambulatory Medical Care Survey (NAMCS) office-based physician visits (2016, 2018, 2019 — 2017 was never released publicly; 31,368 visits across 1,571 physicians) predicting `any_diagnostic_imaging` (13.48% pos = 4,229); rich national ambulatory RFV + continued-medication + vital dataset, but BioGAPs includes 386 end-of-visit `icd10_*` billing diagnoses (`LEAK-10`) that must be stripped, and the target predicts a clinician ordering decision rather than a clinical patient outcome (`USE-5`, approximate fit).
+- Source: CDC/NCHS National Ambulatory Medical Care Survey (NAMCS) Public-Use Office-Based Physician Visit Files for 2016 (`13,165` visits, 14.20% pos), 2018 (`9,953`, 12.64%), and 2019 (`8,250`, 13.36%) (US federal public domain with NCHS DUA statistical-use notice `NCHS_DUA_NOTICE.txt`, `EV-4`). As materialized in BioGAPs `EHR_CDC_NAMCS_AMB_CODES` (`31,368 x 832` parquet): 238 Reason-for-Visit (`rfv_*`) flags, 173 prior continued Multum Rx classes (`rx_cont_mcat_*`, new prescriptions already excluded by BioGAPs), 386 same-visit 3-char `icd10_*` diagnosis flags, vitals/BMI, demographics, specialty, payer, and physician/PSU identifiers; primary target `any_diagnostic_imaging` (4,229 pos = 13.48%).
 - Use case: at outpatient clinic check-in (from chief complaints, continued medications, vitals, specialty, and visit reason), a clinic operations or imaging-resource scheduler estimates whether a visit will require diagnostic imaging (X-ray, CT, MRI, ultrasound) for pre-authorization or same-day slot allocation; fit approximate because the target is the physician's ordering behavior (which varies widely by clinician practice style) rather than an independent clinical outcome (`USE-5`, `USE-8`). Collection: `Samples: Over Time` across 3 non-contiguous survey years (2016, 2018, 2019; `Time: Dated`), visits clustered within 1,571 sampled physicians (`Entities: Recur`, `physician_id` == `psu_block` 1:1); type `Survey` (`SPLIT-34`).
 - Split: leaf `L-PLACE.groups` (Grouped · `UnseenGroup` on `physician_id`, 1,571 physicians) because 3 non-contiguous years (2016/2018/2019) cannot form 3 temporal test windows above the 50% training floor (`SPLIT-14`: 2019 trains on 73.7%, 2018 on 42.0%) AND clinician ordering habits cluster visits within physician (`SPLIT-29`).
 - Siblings and duplicates: `nhamcs_ed_hospitalization` and `nhamcs_ed_death_after_triage` are NCHS's separate Emergency Department survey (NHAMCS, distinct population & clinical setting); no existing NAMCS record in `curation/records/`. External collections: BioGAPs (`EHR_CDC_NAMCS_AMB_CODES`).
@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
   (3) strip redundant `speccat` (exact 1:1 map of `specialty_group`), `psu_block` (1:1 with `physician_id`), survey weights (`patwt`, `survey_weight_adjusted`, `cstratm`, `cpsum`), `encounter_id`, `era`;
   (4) verify `rfv_*` + `rx_cont_mcat_*` + vitals (~430 clean pre-order features) signal cleanly in Stage 2 probes.
 - Priority: gap 0 (medical & healthcare and binary not thin), use case 0 (predicting clinician imaging order rather than patient health outcome, `USE-5`), source + (CDC/NCHS NAMCS), shape + (31,368 visits, 1,571 physicians, ~430 clean pre-order RFV/continued-Rx/vital features), risk - (386 end-of-visit `icd10_*` diagnoses + `tot_chronic_conditions` must be stripped, 2017 missing, NCHS DUA note).
+
+## Review
+
+**Outcome:** added. CDC/NCHS NAMCS outpatient check-in diagnostic imaging benchmark (`31,368` visits across `1,571` physicians, `431` check-in features after stripping `386` end-of-visit ICD-10 diagnoses and concurrent orders, LightGBM ROC AUC `0.779` vs single feature `0.602`, zero probe flags); the AI recommends Tier 2.
+
+**Main points:** Confirm physician-grouped splits (`probe group` split gap `+0.022`) and Tier 2 placement given clinician-ordering target framing.
+
+**Record judgment:** valid. Stripping all end-of-visit `icd10_*` billing codes, `tot_chronic_conditions`, and concurrent lab/referral orders still yields strong multi-feature lift (`+0.177` ROC AUC over single feature), and the `+0.022` IID-vs-grouped gap proves physician grouping is essential.
+
+**Issues for the curator:**
+
+1. **Keep physician-grouped outpatient imaging order prediction in Tier 2?**
+
+   * **Problem:**
+     - The target (`any_diagnostic_imaging`, `13.5%` positive) is a clinician's ordering decision rather than an independent patient health outcome, motivating approximate fit and Tier 2 placement[^1].
+     - Holding `1,571` physicians out whole prevents `+0.022` ROC AUC inflation from memorizing physician practice styles (IID `0.804` vs grouped `0.782`), while LightGBM still achieves `0.779` against `0.602` for any single check-in feature.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in Tier 2 with physician grouping (implemented) | ships check-in RFV + continued-Rx + vitals radiology ordering benchmark | clean check-in boundary, proven `+0.022` group-leak prevention, strong `+0.177` lift | clinician ordering behavior rather than clinical endpoint; 2017 survey missing |
+     | B | Reject as clinician-behavior target | removes from benchmark collection | restricts medical tasks strictly to biological patient outcomes | loses national ambulatory clinic check-in resource-planning task |
+
+   * **Recommendation:** A, kept in Tier 2 with approximate fit documented transparently. **Decision:** A or B?
+
+   [^1]: **USE-5** (Should) and **SPLIT-29** (Must): clinician ordering targets carry approximate fit and require clinician-grouped evaluation across unseen practices.
 
 ## Reference
 

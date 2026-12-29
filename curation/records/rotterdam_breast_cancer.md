@@ -7,6 +7,10 @@ suggestion: TBD -> Yes
 priority: 2
 tags:
 - AI-Filled (Verify)
+- Dated Event Log
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Fixed Delay'
 collections:
 - BioGAPs
 original_source: Other
@@ -45,3 +49,45 @@ type_adapter_id: curation-record-v1
 - Adds: 2,982 patients against 306. A cohort operated decades after Haberman's 1958-1970 one, so less Outdated. Adds tumour size, grade, ER, PR, menopausal status and the treatments, which answers the Trivial and Not Representative markers (two features plus a year). Event times are given, so the 5-year label can be rebuilt ...
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_ROTTERDAM_BREAST_TRIAL` (2,982 x 20, CRAN `survival::rotterdam`, primary fixed-horizon `rfs_5yr`: 2,856 observed [1,275 events = 44.64%], 126 early-censored `<NA>` = 4.23%; secondary `os_5yr`: 2,837 observed [753 deaths = 26.54%], 145 `<NA>` = 4.86%). Very clean fixed-horizon projection (`BIO-CENS`, 4.23% censoring). Verified parquet wrinkles: (1) `surgery_year` spans 1978-1993 (16 years — enables temporal split check in Stage 2 under `SPLIT-10`/`SPLIT-14`); (2) `grade` takes only `{2, 3}`; (3) `hormon` and `chemo` are post-surgery adjuvant treatments (`USE-4`/`LEAK-10` framing choice: prognosis under assigned regimen vs pre-adjuvant risk — document in Stage 2 `## Review`); (4) strip `event_time`, `event_indicator`, `os_time`, `os_event`, `censoring_status_rfs_5yr`, `os_5yr`, `censoring_status_os_5yr`, `patient_id`, `cohort` (`LEAK-10`); (5) note the 43 deaths after relapse censoring (Royston & Altman 2013) and full survival/IPCW framing. Clean Stage 2 fixed-horizon build.
+
+## Review
+
+**Outcome:** added. Rotterdam Tumor Bank primary breast cancer cohort (`2,856` patients after dropping `4.23%` early censored, `10` features, five annual temporal windows `1989-1993`, linear ROC AUC `0.740` vs `nodes` `0.678`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Confirm retaining post-surgery adjuvant treatment flags (`hormon`, `chemo`) and five annual temporal windows without a 5-year delay gap.
+
+**Record judgment:** valid. Clean 5-year recurrence-free survival benchmark with low censoring (`4.23%`) and zero probe flags.
+
+**Issues for the curator:**
+
+1. **Retain adjuvant therapy indicators (`hormon`, `chemo`) under prognosis-under-regimen framing?**
+
+   * **Problem:**
+     - Adjuvant hormonal therapy and chemotherapy are assigned after primary surgery, and `hormon` usage shifts from `9.5%` in training to `27.6%` in the 1989-1993 test windows[^1].
+     - Linear models reach ROC AUC `0.740` (random forest `0.726`, `nodes` alone `0.678`) with zero leak flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `hormon` and `chemo` (implemented) | predicts 5-year RFS under assigned adjuvant regimen | matches clinical follow-up prognosis and tests real treatment-practice shift | not usable before deciding whether to give adjuvant therapy |
+     | B | Drop `hormon` and `chemo` | restricts to strictly surgical-pathology inputs | usable pre-adjuvant treatment decision | drops two major clinical prognostic modifiers |
+
+   * **Recommendation:** A, matching standard prognosis-under-regimen modeling on Rotterdam. **Decision:** A or B?
+
+   [^1]: **USE-4** (Must) and **LEAK-10** (Must): post-surgery treatment variables require either prognosis-under-regimen framing or exclusion for pre-treatment decision support.
+
+2. **Confirm five annual forward windows (`1989-1993`) without a 5-year outcome-delay gap?**
+
+   * **Problem:**
+     - Adding a 5-year outcome-delay gap pushes the 1989-1991 test windows below the `50%` training-size floor[^2].
+     - Probe 13 confirms no end-of-series censoring drop across `1978-1993` (`|z| < 3`).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Five annual windows, no gap (implemented) | tests 1989-1993 training on 55.9%-92.5% of rows | five clean forward windows above 50% train | omits 5-year maturation gap |
+     | B | Insert 5-year gap (2 windows only: 1992-1993) | enforces strict real-time label delay | strict real-time refit realism | reduces evaluation to only two test years |
+
+   * **Recommendation:** A, preserving five forward evaluation windows. **Decision:** A or B?
+
+   [^2]: **SPLIT-10** (Should) and **SPLIT-33** (Should): gap enforcement is weighed against maintaining sufficient temporal test windows above the 50% training floor.
