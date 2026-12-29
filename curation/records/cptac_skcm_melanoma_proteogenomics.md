@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Non-standard 100,581-target cross-modality task (`BIO-MULTI`)** -> full spec separately for Stage 2 plus optional clearly labeled single-target projection (e.g., `EGFR`/`MAPK1`/`VIM` TMT18 abundance from RNA+CNA, dropping the 1 `has_rna=False` patient -> n=162); (2) drop TMT plex/channel/aliquot IDs & `has_*`/`n_*` metadata flags from `X` (`LEAK-33`); (3) note mix of Primary (78) vs Metastasis (83) `tumor_site`; (4) `BIO-WIDE` memory protocol for 48,297 features. Open CC-BY-4.0 NCI PDC download.
 - Priority: gap 0, use case 0 (scientific discovery / cross-modality imputation), source + (*Cancer Discovery* + NCI PDC CC-BY-4.0), shape 0 (compact N=163, unique dual TMT18+DIA blocks), risk - (non-standard 100,581-target output and 47.4% phosphoproteome missingness).
 
+## Review
+
+**Outcome:** added. Clearly labeled single-target oncology biomarker projection (`EGFR` TMT18 protein abundance from RNA-seq, N=162 across 11 TMT18 plexes); full 100,581-target task documented separately.
+
+**Main points:** Confirm shipping the single-target `EGFR` melanoma projection grouped by 11 TMT18 plexes.
+
+**Record judgment:** valid single-target cross-modality projection. Stage-A scan confirmed zero z-scoring and verified cognate `rna_EGFR` biological correlation (r=0.899); Stage-B probes confirmed strong cross-plex signal (LightGBM RMSE 0.426 vs 0.746 shuffled; Linear 0.472 vs 0.773).
+
+**Issues for the curator:**
+
+1. **Ship the single-target `EGFR` cutaneous melanoma projection grouped by TMT18 plex?**
+
+   * **Problem:**
+     - Native CPTAC-4 SKCM predicts 13,275 TMT18 proteins, 11,347 DIA proteins, and 75,959 phosphosites from RNA + CNA across 162 melanomas, exceeding single-target v2 tables[^1].
+     - Projecting onto `EGFR` (0% missing) and holding out 11 complete TMT18 plexes yields a clean cross-plex regression benchmark with strong signal.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship `EGFR` TMT18-plex-grouped projection (implemented) | N=162 x 15,053 RNA features grouped by 11 TMT18 plexes | strong cross-plex signal (RMSE 0.426 vs 0.746 shuffled); zero leaks | single-target simplification of 100,581-target atlas |
+     | B | Park until multi-output support exists | keeps record without v2 folder | avoids single-target projection | excludes CPTAC-4 cutaneous melanoma proteogenomics |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **USE-5** (Should): single-target projection clearly marked as `fit="approximate"` while full multi-output benchmark is specified separately.
+
 ## Reference
 
 @article{gong2026cptacskcm,

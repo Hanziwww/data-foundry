@@ -49,6 +49,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **`BIO-TP5` Tier 2 (`N=32 < 40`, `N_min=12 < 15`, `Too Small`)**: only 4 positives/test fold -> defer standalone `dataset.py` and include inside pooled R1 LOCO; (2) MUST strip `recist_raw` (`LEAK-10`) and constant metadata/ID cols; (3) mild `LEAK-30` note: GEO matrix ships DESeq2 size-factor `normalized_counts` rather than raw integer counts (`frac_z_like=0.0`, median mean 401.1); (4) neoadjuvant chemoradiation+ICB pathologic-CR endpoint differs slightly from metastatic RECIST CR/PR (flag in pooled R1 LOCO `USE-5` note). Open public GEO download.
 - Priority: gap 0, use case 0 (neoadjuvant chemo-radiation + ICB combo), source + (*Clin Cancer Res* + GEO), shape - (Tier 2: N=32, 12 positives), risk - (underpowered standalone and DESeq2 pre-normalized counts `LEAK-30`).
 
+## Review
+
+**Outcome:** not added; below standalone sample and minority-class floor (Too Small standalone; reserved for pooled multi-cohort R1 LOCO). Esophageal adenocarcinoma cohort has N=32 (12 pathologic CRs) with DESeq2-normalized counts.
+
+**Main points:** Confirm reserving for pooled multi-cohort R1 LOCO (with pathologic-CR endpoint caveat)?
+
+**Record judgment:** Tier-2 small cohort (N=32, 12 pos / 20 neg) with mild upstream DESeq2 size-factor normalization and neoadjuvant chemoradiotherapy pathologic-CR endpoint.
+
+**Issues for the curator:**
+
+1. **Leave out as standalone and reserve for pooled R1 LOCO?**
+
+   * **Problem:**
+     - Sample size N=32 (12 pathologic CRs, 4 per test fold) falls below the standalone biomedical floor[^1].
+     - GEO ships DESeq2 size-factor normalized counts rather than raw counts, and the endpoint is neoadjuvant chemoradiation pathologic CR rather than metastatic RECIST response[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out standalone / reserve for pooled LOCO (implemented) | keeps record `TBD -> 2nd Tier` without standalone folder | avoids 4-positive fold instability and documents endpoint difference | not available standalone |
+     | B | Add standalone | builds 32-row standalone folder | includes esophageal adenocarcinoma standalone | violates N >= 40 and N_min >= 15 floor |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): biomedical Tier-1 standalone floor requires N >= 40 and N_min >= 15.
+   [^2]: **LEAK-30** and **USE-5** (Should): mild unsupervised normalization and non-RECIST endpoint difference.
+
 ## Reference
 
 @article{vandenende2021perfect,

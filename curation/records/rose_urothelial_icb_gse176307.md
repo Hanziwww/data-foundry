@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) MUST strip `recist_raw` (`LEAK-10`) and constant metadata/ID cols; (2) drop 11,358 (19.5%) zero-variance gene columns (`CLEAN-5`); (3) **Borderline minority count (`BIO-TP5` Tier 1)**: 16 positives -> ~5.3 positives/test fold in 3-fold CV (requires accepting `splits_test_minority_few` warning + multi-family signal verification `TP-2`); (4) zero global z-score leak verified (`frac_z_like=0.0`, median mean 3.98); `BIO-WIDE` protocol for 46,901 active genes. Open public GEO download.
 - Priority: gap 0, use case + (real-world BLCA oncology decision), source + (*Br J Cancer* + GEO), shape 0 (N=87, 16 positives -> 5.3/fold), risk - (larger BLCA cohort `imvigor210_checkpoint_response` exists; high variance at 5.3 positives/fold).
 
+## Review
+
+**Outcome:** added. Real-world metastatic urothelial carcinoma ICB cohort (N=87, 16 responders) with strong cross-validated signal; curator weighs small minority count per fold.
+
+**Main points:** Keep standalone Tier-1 cohort (5-6 responders/fold, strong Linear AUROC 0.707) or restrict to pooled R1 LOCO?
+
+**Record judgment:** valid small-N oncology cohort. Clears Tier-1 floor (N=87 >= 40, N_min=16 >= 15) with zero leaks and strong Stage-B signal (Linear AUROC 0.707 vs 0.471 shuffled).
+
+**Issues for the curator:**
+
+1. **Keep `rose_urothelial_icb_gse176307` standalone despite having 5-6 responders per test fold?**
+
+   * **Problem:**
+     - With 87 patients and 16 responders (18.4%), each 3-fold test split holds 5-6 responders, triggering the low-minority-count check[^1].
+     - Despite small N, Stage-B probes show strong reproducible signal (Linear AUROC 0.707 vs 0.471 shuffled; zero leaks).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep standalone (implemented) | ships N=87 real-world BLCA cohort with accepted minority warning | clears biomedical Tier-1 floor (`N_min >= 15`) with strong 0.707 signal | higher per-fold variance (5-6 positives/fold) |
+     | B | Restrict to pooled R1 LOCO only | parks standalone definition as `2nd Tier` | evaluates all 87 patients together as one external test fold | loses standalone real-world BLCA cohort |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): biomedical small-N policy accepts Tier-1 prospective cohorts with N >= 40 and N_min >= 15 (>= 5 minority/fold).
+
 ## Reference
 
 @article{rose2021urothelial,

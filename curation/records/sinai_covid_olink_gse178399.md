@@ -46,6 +46,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Confirmed upstream cohort-wide z-scoring (`LEAK-30`)**: across all 92 proteins, means IQR is `[-0.062, +0.067]` (median `-0.0077`) and stds IQR is `[0.925, 0.986]` (median `0.954`; `frac_z_like=12.0%`, `frac_zero_centered=33.7%`), reflecting z-scoring across the broader longitudinal GEO matrix before selecting baseline admission draws; un-scaled raw NPX is not released on GEO, so Stage 2 must declare `Potential leak, kept on purpose:` (weak scale-only transform without target leakage) and surface in `## Review` (`PROV-13`, `LEAK-30`); (2) drop ID/metadata cols (`sample_id`, `donor_id`, `gsm_accession`, `dataset_id`, `platform`, `specimen_type`, `batch_id`, `primary_target_*`). Open public GEO download.
 - Priority: gap 0, use case + (direct hospital admission mortality prognosis), source + (*Sci Transl Med* + NCBI GEO), shape + (288 patients, 48 deaths, compact 94-feature matrix, 0% NA), risk - (confirmed upstream cohort-wide z-scoring `LEAK-30`).
 
+## Review
+
+**Outcome:** added. Hospitalized COVID-19 plasma Olink Target 96 severity cohort with documented upstream cohort-wide z-scoring; curator decides whether to keep alongside un-scaled MGH sibling.
+
+**Main points:** Keep despite upstream cohort-wide z-scoring, or retire in favor of un-scaled `filbin_2021_mgh_covid_olink`?
+
+**Record judgment:** valid clinical endpoint with upstream preprocessing caveat. Official task probe beats dummy on 100% of splits (RF AUROC 0.811, LightGBM 0.800, Linear 0.798 vs 1-feature 0.622; `no_spread`), but GEO releases only cohort-wide z-scored values.
+
+**Issues for the curator:**
+
+1. **Keep the cohort-wide z-scored Sinai Olink table or retire it in favor of un-scaled MGH Olink?**
+
+   * **Problem:**
+     - All 92 Olink proteins in the public GEO release were z-scored across the full cohort before release (means IQR [-0.062, +0.067], stds IQR [0.925, 0.986]), and raw un-scaled NPX is not available[^1].
+     - Un-scaled sibling `filbin_2021_mgh_covid_olink` (N=383, 1,446 proteins) already covers COVID-19 Olink severity without upstream scaling.
+   * **Background:** Official leak probes detected zero shared-unit leaks across 60 splits, and unsupervised z-scoring does not leak target labels directly, but it introduces mild train-test distributional coupling.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep with documented scaling caveat (implemented) | ships N=288 with explicit `Potential leak, kept on purpose` note | adds an independent Mount Sinai hospital cohort with strong RF signal | retains mild unsupervised global z-scoring from GEO |
+     | B | Retire in favor of MGH sibling | sets record to `No` and relies on un-scaled `filbin_2021_mgh_covid_olink` | zero global-scaling compromise anywhere in PR1 | loses a second COVID-19 Olink clinical cohort |
+
+   * **Recommendation:** A if mild unsupervised upstream scaling is acceptable with disclosure, else B. **Decision:** A or B?
+
+   [^1]: **LEAK-30** (Must/Document): cohort-wide scaling computed before splitting must be fixed from raw files when available or explicitly disclosed for curator sign-off.
+
 ## Reference
 
 @article{chen2022macrophage,

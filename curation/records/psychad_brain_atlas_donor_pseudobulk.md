@@ -47,6 +47,43 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **pediatric age confounding in `HBCC`**: `HBCC` includes **51 pediatric donors (<18 yr, min age 0.0 yr!)**, driving mean age 38.5 yr in `HBCC` vs 78.8 in `MSSM` and 84.4 in `RADC` (`age_years` AUROC = 0.678 on `disease_binary`, 0.782 on `ad_binary`); filtering to adults `>=18` (or `>=65` for AD) should be audited in Stage 2; (2) **label discrepancy**: `target_control` disagrees with `disease_binary` on 69 rows (32 of 39 `Other_brain_disorder` rows have `target_control=1.0`, and 37 `normal` rows have `target_control=0.0`); (3) strip all 15 secondary target columns (`ad_binary`, `target_*`, `disease_status`, `disease_severity`, etc.), `n_cells_donor`, and all `shortcut_meta_*` (`LEAK-10`/`LEAK-33`); (4) per-donor `log1p`-CPM normalization + `comp_*` `LEAK-27` note + `BIO-WIDE` probe protocol.
 - Priority: gap 0, use case 0 (post-mortem neuropathology, `SEL-7` caveat), source + (Nature 2026 + CELLxGENE CC BY 4.0), shape + (n=1,494, 34,176 genes, 0 zero-var, 3 brain banks), risk - (post-mortem `SEL-7`, 51 pediatric `HBCC` controls, 3 brain banks with `MSSM`=70%, 69-row `target_control` mismatch).
 
+## Review
+
+**Outcome:** added. Adult prefrontal-cortex snRNA-seq pseudobulk disorder classification benchmark (`datasets/_dev/biogaps/psychad_brain_atlas_donor_pseudobulk/dataset.py`, 1,443 adult donors x 34,201 features, leave-one-brain-bank-out across 3 banks, 0 errors, 0 unaccepted warnings); recommended as `TBD -> 2nd Tier` given post-mortem tissue framing.
+
+**Main points:** Confirm filtering out 51 pediatric `<18` HBCC control donors (`n=1,494 -> 1,443`), weigh post-mortem neuropathology realism, and confirm keeping `disease_binary` (noting 69-row BioGAPs `target_control` mismatch).
+
+**Record judgment:** largest and technically cleanest SC2 disease atlas (uniform `10x 3' v3`, 0 zero-var genes, `Stage-A` 0 leaks across all 34,201 columns; `Stage-B` full-gene LGBM ROC AUC 0.665 / Linear 0.600 vs shuffled 0.525 / 0.517; `probe group` 2,000-gene random sample IID 0.685 vs LOGO 0.641, gap +0.044, across-bank Linear 0.623 / LGBM 0.607).
+
+**Issues for the curator:**
+
+1. **Keep the adult-only (`age_years >= 18`, `n=1,443`) filter and leave-one-brain-bank-out split despite post-mortem brain tissue realism limits?**
+
+   * **Problem:**
+     - Post-mortem DLPFC snRNA-seq cannot be sampled prospectively in living patients, making this a mechanistic neuropathology benchmark rather than a clinical diagnostic tool[^1].
+     - Raw `HBCC` includes 51 pediatric controls (`<18` yr down to age `0.0` yr) and zero Alzheimer's cases, while `MSSM` accounts for 72.2% of adult donors (`n=1,042`)[^2].
+     - BioGAPs's secondary column `target_control` disagrees with `disease_binary` on 69 rows (32 `Other_brain_disorder` rows have `target_control=1`, 37 `normal` rows have `target_control=0`), so `disease_binary` is retained cleanly.
+   * **Experiments:**
+
+     | Evaluation (3-bank LOGO, ROC AUC) | Linear | RandomForest | LightGBM | Shuffled / Dummy |
+     |---|---|---|---|---|
+     | Full-gene `BIO-WIDE` Stage-B (top-2k inside fold) | 0.600 | — | 0.665 | 0.517 / 0.525 |
+     | Official `probe task` (2,000 random genes, 3 banks) | 0.602 | 0.621 | 0.641 | 0.500 (dummy) |
+     | Official `probe group` (2,000 random genes, across banks) | 0.623 | 0.588 | 0.607 | 0.500 (baseline) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Adult `>=18` 3-bank LOGO (implemented) | Ships 1,443 adults across MSSM, HBCC, RADC with `log1p`-CPM | Removes 51 pediatric HBCC controls; uniform `10x 3' v3`; genuine cross-bank signal | Post-mortem tissue (`approximate` scientific benchmark); only 3 brain banks |
+     | B | Keep all 1,494 donors including `<18` pediatric controls | Retains raw BioGAPs donor count | Zero row filtering | Severe pediatric-control age shift in `HBCC` |
+     | C | Retire on post-mortem non-clinical framing | Excludes dataset from TabArena | Strictly restricts medical tasks to living-patient decisions | Loses the largest open human brain single-nucleus donor atlas (`n=1,443`) |
+
+   * **Recommendation:** A (parked in `2nd Tier` for human verdict between A and C). **Decision:** A, B, or C?
+
+   [^1]: **SEL-7** / **USE-1** (Must): post-mortem autopsy phenotyping has an approximate scientific-discovery use case rather than a prospective clinical decision.
+   [^2]: **USE-8** (Should): repository-specific recruitment (pediatric HBCC controls, 72% MSSM share) requires filtering and bank-grouped evaluation.
+
 ## Reference
 
 @article{lee2026psychad,

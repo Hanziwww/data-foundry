@@ -10,6 +10,7 @@ decision_markers:
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
+- Expanding Science Catalogue
 collections:
 - ChemPile
 - BioGAPs
@@ -54,3 +55,39 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: the same data, once as SMILES and once as a fingerprint build (`tdc_bbb_martins`; PROV-6). The curator keeps one, or both as distinct tasks.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_BBBP_CLINICAL` (Track `COMPOUND_DESCRIPTORS`, MoleculeNet `BBBP.csv`, `n=1,923` unique compounds × `1,092` precomputed features [`1,024` ECFP4 + `68` RDKit] alongside `canonical_smiles`, `inchikey`, `scaffold_id`; binary `p_np`: `1,471` pos [`76.50%`] / `452` neg, `0%` NaN, `0` salt dots, `0` exact SMILES or InChIKey-14 stereoisomer duplicates, `1,103` Murcko scaffolds with `95` acyclic compounds keyed individually as `ACYCLIC::<ik14>`, largest ring scaffold benzene `c1ccccc1` = `126` compounds [`6.55%`, below `10%`]). **Stage 2 curation plan (`CLEAN-24`/`SPLIT-31`/`BIO-MOL`):** Ship canonical `SMILES` via `special_features = (Smiles(column="SMILES"),)`, drop all `1,092` precomputed ECFP4/RDKit columns, group by Bemis-Murcko scaffolds (`scaffold_groups`), and use `roc_auc` (MoleculeNet/TDC criterion, `MET-4`/`MET-8`). Note `B3DB` remains the larger/newer sibling noted in upstream screening.
+
+## Review
+
+**Outcome:** added. Built at `datasets/_dev/biogaps/bbbp_martins/dataset.py` with RDKit canonical SMILES (omitting 1,092 precomputed BioGAPs descriptors) and Bemis-Murcko scaffold grouping; the AI recommends keeping it alongside or deferring to the larger B3DB sibling.
+
+**Main points:** Keep the classic Martins BBBP benchmark or consolidate into the larger B3DB blood-brain barrier compilation?
+
+**Issues for the curator:**
+
+1. **Keep Martins BBBP or defer to the larger B3DB compilation?**
+
+   * **Problem:**
+     - The BioGAPs build ships 1,923 deduplicated salt-free compounds (76.5% BBB-permeable) with strong scaffold-grouped signal and zero leak flags[^1].
+     - A newer open compilation (`b3db_blood_brain_barrier`, 7,807 compounds) covers the same blood-brain barrier permeability decision at four times the sample size[^2].
+   * **Experiments:**
+
+     | Model | Scaffold ROC-AUC |
+     |---|---|
+     | Dummy | 0.500 |
+     | Single feature (TPSA / NumHDonors) | 0.823 |
+     | Linear | 0.868 |
+     | LightGBM | 0.920 |
+     | Random Forest | 0.928 |
+
+     Group probe IID-vs-grouped gap is +0.013 (best across groups Random Forest 0.923); leak probe shows zero cross-fold copies.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep Martins BBBP (implemented) | Ships 1,923 canonical SMILES with scaffold splits and ROC-AUC | Standard MoleculeNet and TDC reference; clean 0-error build with strong multi-family spread | Smaller and older than B3DB; over-represents BBB-positive drugs (76.5%) |
+     | B | Defer to `b3db_blood_brain_barrier` | Parks this cut as 2nd Tier in favor of building B3DB | Larger and newer compilation with numeric logBB | Requires building a separate B3DB definition |
+
+   * **Recommendation:** A for BioGAPs parity, or B if only one BBB dataset enters TabArena. **Decision:** A or B?
+
+   [^1]: **CLEAN-24** and **SPLIT-31**: molecular structure tables ship canonical SMILES via `Smiles` special features (omitting precomputed fingerprints) and split by Bemis-Murcko scaffold.
+   [^2]: **PROV-6**: overlapping benchmark compilations of the same endpoint are weighed by curators so only the strongest cut enters when deduplicating.

@@ -43,3 +43,40 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-12-01):** a candidate from the screening of the curator's Zotero collection "Data Sources - Domain Benchmarks", not screened yet. Found as better data for `stephenson_covid_donor_level_scrna`: about 196 individuals (171 with COVID-19), 284 samples (counts from memory, not checked).
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `SC2_REN_2021_COVID_PBMC` (`sc2_ren_2021_covid_pbmc_donor_summary.parquet`, strictly unsorted fresh/frozen PBMC baseline donors with BALF/sputum removed: `151` unique donors [70 Severe/Critical, 61 Mild/Moderate, 20 Healthy] x `27,969` columns: `27,943` exact integer raw-UMI pseudobulk genes [`19,950` `pb_ENSG*` + `7,993` unmapped gene symbols; 1,421 = 5.1% zero-variance] + `10` `comp_*` proportions summing to 1.0; `libsize_auroc = 0.488`, `n_cells_donor` AUROC = 0.478). **Critical wrinkles audited:** (1) `sampling_phase` reveals **74 / 131 (56.5%) COVID-19 donors were sampled in `convalescence` (recovery)** vs 57 in `progression` (`SEL-7`: past infection/severity already known at blood draw); (2) `outcome_status` (10 `deceased` vs 121 `discharged` + 20 `control`) is a genuine prognostic endpoint in principle, but only 10 deaths across 11 cities/14 batches borders `BIO-TP5` Tier 2/3 and mixes convalescent survivors with progression patients; (3) severe assay & city confounding on `disease_binary` (`LEAK-14`/`LEAK-15`, `Class-dependent Recording`): `shortcut_meta_assay == "10X 3'"` is **22 COVID / 0 controls**, and 6 of 11 cities (`Harbin` 12, `Shenzhen` 13, `Zhuhai` 12, `Shandong` 5, `Hefei` 2, `Guangzhou` 1) hold **100% COVID / 0 controls**; (4) `sampling_phase`, `outcome_status`, all secondary targets, `n_cells_donor`, and all `shortcut_meta_*` (`age`, `sex`, `centre`, `pool`, `assay`, `sample_prep`) must be stripped in Stage 2 (`LEAK-10`/`LEAK-33`).
+
+## Review
+
+**Outcome:** added. Deconfounded `10X 5'` acute-progression COVID-19 PBMC donor pseudobulk definition (`datasets/_dev/biogaps/ren_covid_pbmc_atlas_gse158055/dataset.py`, 68 donors x 25,594 features after removing 22 `10X 3'` COVID-only rows and 61 convalescent donors, 0 errors, 0 unaccepted warnings); recommended as `TBD -> 2nd Tier`.
+
+**Main points:** Confirm restricting `n=151 -> 68` to remove `10X 3'` assay confounding and post-acute convalescent contamination, and weigh near-ceiling discrimination (0.997 AUC) and small control count (`n=20`).
+
+**Record judgment:** cleanly deconfounded `TBD -> 2nd Tier` definition (`Stage-A` 0 leaks across all 25,594 columns; `Stage-B` full-gene Linear ROC AUC 1.000 / LGBM 0.973 vs shuffled 0.566 / 0.601; `probe task` 2,000-gene sample LGBM 0.997, Linear 0.991, RF 0.979 vs single-feature 0.836; `probe leak` 0.0% exact copies; `probe hidden-groups` 0 hits).
+
+**Issues for the curator:**
+
+1. **Keep the deconfounded `10X 5'` acute-only cohort (`n=68`: 48 acute COVID / 20 healthy) as `2nd Tier`, or retire / pool into 4-cohort COVID-19 LOCO due to near-ceiling AUC (0.997) and small control size?**
+
+   * **Problem:**
+     - In the raw 151-donor BioGAPs table, `10X 3'` holds 22 COVID / 0 controls and 61 of 109 `10X 5'` COVID donors were sampled during post-acute convalescence, requiring filtering to `n=68` (48 acute progression / 20 healthy controls, 6-7 controls per test fold)[^1].
+     - Acute hospitalized COVID-19 vs healthy blood produces near-ceiling discrimination (LGBM 0.997, Linear 0.991-1.000), while multi-city hospital batches remain ungrouped because six cities hold exclusively COVID donors[^2].
+     - The alternative clinical mortality target `outcome_status` has only 10 deaths across all assays (too small for standalone 3-fold CV)[^3].
+   * **Experiments:**
+
+     | Evaluation (IID 3-fold CV, ROC AUC) | Linear | Selected Linear | RandomForest | LightGBM | Shuffled / Single feature |
+     |---|---|---|---|---|---|
+     | Full-gene `BIO-WIDE` Stage-B (top-2k inside fold) | 1.000 | — | — | 0.973 | 0.566 / 0.601 (shuf) |
+     | Official `probe task` (2,000 random genes, 3 splits) | 0.991 | 0.988 | 0.979 | 0.997 | 0.836 (single feature) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `10X 5'` acute-only (`n=68`) in `2nd Tier` (implemented) | Ships 48 acute COVID vs 20 healthy on uniform `10X 5'` with `log1p`-CPM | Eliminates `10X 3'` chemistry leak and convalescent mixing; clears `N_min>=15` floor | Near-ceiling separation (`0.997`); only 6-7 controls/fold; 7,993 unmapped gene symbols |
+     | B | Keep all `10X 5'` donors including 61 convalescents (`n=129`) | Retains recovered patients in positive class | Larger positive arm (`n=129`) | Mixes post-recovery convalescent donors into COVID diagnosis |
+     | C | Retire standalone / fold into pooled 4-cohort COVID-19 LOCO | Uses Ren strictly inside multi-cohort cross-country COVID LOCO | Removes near-ceiling single-cohort evaluation | Drops standalone Ren definition |
+
+   * **Recommendation:** A for BioGAPs parity (and C for core TabArena curation). **Decision:** A, B, or C?
+
+   [^1]: **LEAK-14** / **SEL-7** (Must): single-class `10X 3'` chemistry and post-recovery convalescent sampling must be excluded.
+   [^2]: **TP-3** / **LEAK-15** (Should/Must): near-ceiling discrimination (`0.997`) and ungrouped COVID-only recruitment cities limit standalone utility.
+   [^3]: **TP-5** (Must): 10 mortality events fall below the `N_min >= 15` standalone floor.

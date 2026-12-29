@@ -1,0 +1,467 @@
+---
+report_format: data-foundry-report-v2
+unique_name: encode_re2g_enhancer_gene_crispri
+container_format: 2
+checksum: v2:4a7f9e699eaba9e9d7941a893102c3897cac1734b1e26a41349e3c7fb418d86c
+build: null
+build_stale: false
+data:
+  n_rows: 10356
+  n_features: 40
+  dtypes:
+    category: 11
+    float32: 30
+    string: 1
+  n_test_dataset_rows: null
+task:
+  target: label
+  problem_type: binary_classification
+  metric: average_precision
+  metric_origin: source
+  scoring_columns: null
+  split_regime: grouped_non_iid
+  stratify_on: label
+  time_on: null
+  group_on: chrom
+  group_labels: per_sample
+  group_time_on: null
+  grouping:
+    prediction_unit: row
+    aggregation: null
+    context: none
+    n_groups: 23
+    test_groups_per_fold:
+      min: 5
+      max: 9
+splits:
+  n_repeats: 3
+  n_folds: 3
+  random_state: 4267
+  time_horizon: null
+  time_horizon_unit: null
+  time_gap: null
+  time_gap_unit: null
+  reason: 'Whole chromosomes (`chrom`, 23 groups, all with positives) are held out
+    so neither shared candidate
+
+    enhancers (3,941) nor shared target genes (2,113) cross train/test folds (leaf
+    `L-EXP.kind`, matching
+
+    ENCODE-rE2G''s chromosome-held-out evaluation protocol). `chr19` holds 2,260 rows
+    (21.82%), reflecting dense
+
+    K562 gene/screen coverage on chromosome 19.'
+  n_train:
+    min: 5432
+    max: 8482
+  n_test:
+    min: 1874
+    max: 4924
+bundle_checks:
+  ok: true
+  errors: []
+  warnings: []
+  infos: []
+  accepted:
+    dataset_pure_feature_value: Baseline chromatin annotation `element_chromatin_category
+      == 'No H3K27ac'` (984 rows, 99.8% No vs 95.5% overall) reflects genuine enhancer
+      biology (elements lacking active H3K27ac histone marks rarely regulate genes),
+      measured strictly before CRISPRi perturbation.
+    groups_test_groups_few: 23 human chromosomes yield 5-9 unseen chromosomes per
+      test fold; `probe group` confirms an IID-vs-grouped gap of +0.016 and strong
+      cross-chromosome signal across all model families (linear 0.950, LightGBM 0.943,
+      RF 0.940 ROC AUC; linear AUPRC 0.708 vs dummy 0.045 on 100% of splits).
+    groups_largest_share_high: '`chr19` holds 21.8% of rows (2,260/10,356) because
+      human chromosome 19 is highly gene-dense and heavily covered by K562 CRISPRi
+      screens; it is a real chromosome group, not a catch-all bucket.'
+decisions:
+- Dropped screen metadata, constants, and 6 duplicate feature columns
+- Grouped by chromosome across all 23 positive chromosomes
+---
+
+# encode_re2g_enhancer_gene_crispri
+
+> Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
+
+Binary classification of `label`, scored with `average_precision` on grouped splits by `chrom`. 10,356 rows and 40 features. Source: Other (2023).
+
+Not built yet. The current definition gives checksum `v2:4a7f9e699eaba9e9d7941a893102c3897cac1734b1e26a41349e3c7fb418d86c`.
+
+## In brief
+
+**Question.** Does a candidate non-coding enhancer element regulate a nearby target gene in K562 cells under CRISPRi perturbation?
+
+**Use case.** A functional-genomics team ranks candidate enhancer-gene pairs on unseen chromosomes using K562 chromatin, 3D-contact, and genomic-distance tracks to prioritize experimental CRISPRi validation and GWAS target-gene nomination.
+
+**One row.** One CRISPRi-tested enhancer-gene pair in K562 cells from the harmonized ENCODE-rE2G training compendium (10,356 pairs across 23 chromosomes, 2,113 genes, and 3,941 elements).
+
+**Predicted.** Whether CRISPRi perturbation of the enhancer significantly reduced expression of the paired target gene (`Yes`, 4.55%) versus no validated regulatory effect (`No`, 95.45%).
+
+**Known at prediction time.** 40 K562 baseline epigenomic, 3D-chromatin-contact, genomic-distance, promoter-activity, and unsupervised Activity-by-Contact features joined before perturbation; no CRISPRi screen readouts are included.
+
+**What the test data stands for.** Grouped by chromosome (`chrom`, 23 chromosomes across 3 repeats of 3 folds), holding out whole chromosomes so neither enhancer elements nor target genes straddle train and test.
+
+**Our changes to the source.** Dropped 12 identifier, coordinate, and screen-metadata columns, 2 constant-when-nonnull columns, and 6 exact duplicate feature columns; decoded binary `label` to `No`/`Yes` and kept natural unmapped-element missingness.
+
+> **Use case fit: approximate (a stand-in with a known gap).** All pairs come from K562 leukemia cells harmonized across three screens with varying detection power (Gasperini 2019, Nasser 2021, Schraivogel 2020), so cross-cell-type transfer and underpowered false negatives remain outside this single-cell-type benchmark.
+
+## Files in this folder
+
+| file | what it is |
+|---|---|
+| [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
+| [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
+
+- The curation record, with the triage decision, its sources and the review: [`curation/records/encode_re2g_enhancer_gene_crispri.md`](../../../../curation/records/encode_re2g_enhancer_gene_crispri.md)
+- The original source: <https://www.encodeproject.org/annotations/ENCSR998YDI/>
+- The collection this folder belongs to: [`biogaps/CHANGELOG.md`](../CHANGELOG.md)
+
+## Rebuild
+
+`dataset.py` reads its raw files from `local-data-warehouse/encode_re2g_enhancer_gene_crispri/`. To get them:
+
+```text
+Harmonized BioGAPs Tier-A Parquet (`ch1_encsr998ydi_enhancer_gene.parquet`, 1.36 MB, SHA-256
+`e650a19fbedc...`), integrating ENCODE annotation ENCSR998YDI (`ENCFF968BZL.tsv`) with K562 epigenomic,
+Hi-C, and ABC/rE2G tracks. Link zero-copy into `local-data-warehouse/encode_re2g_enhancer_gene_crispri/`
+via `_biogaps_utils.ensure_warehouse_link()`.
+```
+
+Then, from the repository root:
+
+```bash
+.venv/bin/python -m data_foundry.curation.cli dataset check datasets/_dev/biogaps/encode_re2g_enhancer_gene_crispri   # pipeline and checks, no UUID; rewrites this page
+.venv/bin/python -m data_foundry.curation.cli dataset build datasets/_dev/biogaps/encode_re2g_enhancer_gene_crispri   # also saves the container and records its UUID
+```
+
+Only curators run `build`, when the dataset ships.
+
+## Dataset and task
+
+| field | value |
+|---|---|
+| source | Other: https://www.encodeproject.org/annotations/ENCSR998YDI/ |
+| year | 2023 |
+| domain | biology & life sciences |
+| license | ENCODE Open Data (unrestricted public release) |
+| data_tags | Non-IID, Grouped, UnseenGroup |
+| reference | gschwind2023encode |
+| rows x columns | 10,356 x 42 |
+| task.target | label |
+| task.problem_type | binary_classification |
+| task.metric | average_precision |
+| task.split_regime | grouped_non_iid |
+| task.stratify_on | label |
+| task.group_on | chrom |
+| task.group_labels | per_sample |
+
+**Metric**
+
+| field | value |
+|---|---|
+| name | `average_precision` (standard; takes proba; higher is better) |
+| origin | source: the source's metric |
+| original | AUPRC (area under the precision-recall curve) |
+| reference | https://doi.org/10.1038/s41586-026-10781-4 |
+| definition | area under the precision-recall curve (step-wise) |
+
+<details>
+<summary>Feature types: 11 categorical, 0 string, 0 datetime</summary>
+
+- categorical (11): `element_chromatin_category`, `re2g_element_class`, `measured_gene_ubiquitous_expressed`, `h3k27ac_peak_overlap`, `ctcf_peak_overlap`, `h3k27me3_peak_overlap`, `h3k4me1_peak_overlap`, `promoter_p2_class`, `abc_element_overlap_flag`, `re2g_ubiquitous_expressed_gene`, `label`
+- string (0): none
+- datetime (0): none
+
+</details>
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{gschwind2023encode,
+  title={An encyclopedia of enhancer-gene regulatory interactions in the human genome},
+  author={Gschwind, Andreas R and Mualim, Kristy S and Karbalayghareh, Alireza and others},
+  journal={bioRxiv},
+  year={2023},
+  doi={10.1101/2023.11.09.563812}
+}
+```
+
+</details>
+
+## Sample rows
+
+The first 5 of 10,356 rows of the final frame (random rows: the frame is shuffled); 12 of 42 columns, the target first. Cells are cut at 40 characters.
+
+| label | chrom | tss_distance | log1p_tss_distance | element_length_bp | measured_gene_ubiquitous_expressed | element_chromatin_category | h3k27ac_peak_overlap | h3k27ac_rpm | h3k27ac_percentile | h3k27ac_rpm_expanded | h3k27ac_percentile_expanded |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| No | chr19 | 44965 | 10.7137 | 500 | No | H3K27ac | Yes | 1.11177 | 0.748188 | 1.94192 | 0.786819 |
+| No | chr19 | 186469 | 12.136 | 500 | No | High H3K27ac | Yes | 4.98384 | 0.927563 | 8.82479 | 0.943999 |
+| No | chr6 | 184776 | 12.1269 | 1237 | No | H3K27ac | No | 1.19363 | 0.761966 | 1.27353 | 0.714265 |
+| No | chr11 | 420176 | 12.9484 | 595 | No | H3K27ac | Yes | 2.02672 | 0.837762 | 2.46422 | 0.821506 |
+| No | chrX | 53086 | 10.8797 | 500 | No | High H3K27ac | Yes | 3.73383 | 0.903077 | 7.53777 | 0.933041 |
+
+## Curation notes
+
+We start from BioGAPs Tier-A `CH1_ENCSR998YDI` (10,356 K562 enhancer-gene pairs x 48 raw chromatin/ABC/rE2G
+features + 13 metadata columns + binary `label`, 471 positives = 4.55%, 23 chromosomes all containing
+positives).
+
+- Prediction point: baseline K562 epigenomic tracks (DNase/DHS, H3K27ac, H3K4me1, H3K27me3, CTCF, Hi-C
+  contact, TSS distance) are measured prior to CRISPRi perturbation; CRISPRi screen readouts (`EffectSize`,
+  `pValue`, `Significant`) are strictly absent (LEAK-10).
+- Target: `label` decoded from `{0, 1}` to `No` (9,885) and `Yes` (471; 4.55% positive).
+- Dropped metadata/IDs/coordinates: `pair_id`, `dataset_id`, `cell_type`, `screen_id` (3 constituent screens
+  with differing positive rates: Gasperini2019 6.79%, Nasser2021 2.35%, Schraivogel2020 1.76%), `reference`,
+  `chromStart`, `chromEnd`, `startTSS`, `endTSS`, `element_id`, `gene_id`, `gene_ensembl_id` (LEAK-33).
+- Dropped 2 constant-when-nonnull columns (`CLEAN-5`): `re2g_is_self_promoter` (always 0.0 when non-null,
+  752 NaNs) and `abc_target_gene_is_expressed` (always 1.0 when non-null, 752 NaNs), which otherwise act as
+  redundant missingness indicators for the unmapped rE2G/ABC block.
+- Dropped 6 exact duplicate feature columns (`CLEAN-5`): `promoter_is_ubiquitous_uniform` (identical to
+  `measured_gene_ubiquitous_expressed`), `re2g_element_overlap_flag` (`abc_element_overlap_flag`),
+  `re2g_normalized_dnase_prom` (`abc_normalized_dhs_prom`), `re2g_3d_contact`
+  (`abc_hic_contact_pl_scaled_adj`), `re2g_abc_score` (`abc_score`), and `abc_activity_base`
+  (`abc_normalized_dhs`), leaving 40 non-redundant features.
+- Missing values: 752 rows (7.26%) lack rE2G/ABC element overlap (`re2g_element_class == "no_overlap"`),
+  creating natural missingness across the rE2G/ABC feature block; kept un-imputed (`CLEAN-2`).
+- Note: the Gasperini2019 subset (5,299 rows) overlaps physical BED intervals with the larger standalone
+  `gasperini_2019_k562_crispri_e2g` at-scale screen (78,378 rows); documented for portfolio selection
+  (`PROV-6`).
+- Time basis: UnseenGroup: regulatory enhancer-gene linking is a fixed biological property of K562 chromatin state with no calendar time dimension; the use case prioritizes enhancers on unscreened chromosomes, so whole chromosomes are held out. Cross-cell-type transfer is untested here.
+
+## Splits
+
+Repeated 3-fold cross-validation keeping each group of `chrom` whole (shuffled group k-fold, a new draw per repeat), stratified on `label`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 10,356 rows (SPLIT-33).
+
+Whole chromosomes (`chrom`, 23 groups, all with positives) are held out so neither shared candidate
+enhancers (3,941) nor shared target genes (2,113) cross train/test folds (leaf `L-EXP.kind`, matching
+ENCODE-rE2G's chromosome-held-out evaluation protocol). `chr19` holds 2,260 rows (21.82%), reflecting dense
+K562 gene/screen coverage on chromosome 19.
+
+3 repeat(s) x 3 fold(s) with seed 4267; train 5,432 to 8,482 rows, test 1,874 to 4,924 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+| repeat | fold | n_train | n_test |
+|---|---|---|---|
+| 0 | 0 | 5836 | 4520 |
+| 0 | 1 | 8325 | 2031 |
+| 0 | 2 | 6551 | 3805 |
+| 1 | 0 | 5432 | 4924 |
+| 1 | 1 | 8482 | 1874 |
+| 1 | 2 | 6798 | 3558 |
+| 2 | 0 | 7082 | 3274 |
+| 2 | 1 | 7673 | 2683 |
+| 2 | 2 | 5957 | 4399 |
+
+## Group structure
+
+One group is one human chromosome (`chrom`, 23 chromosomes in K562). Holding out whole chromosomes prevents shared cis enhancers and target genes from leaking across folds and matches the ENCODE-rE2G benchmark's locus-disjoint evaluation of unseen genomic regions.
+
+| field | value |
+|---|---|
+| group column | `chrom` |
+| labels | per_sample |
+| order inside a group | none |
+| prediction unit | row |
+| known about a group when predicting | none |
+
+| statistic | value |
+|---|---|
+| groups | 23 |
+| rows per group (min / median / max) | 11 / 254.0 / 2,260 |
+| largest group | 21.8% of the rows |
+| test groups per fold | 5 to 9 |
+| groups of two or more rows with a single label | 0.0% |
+| nearest neighbour in the same group | 58.7% of the rows (chance: 10.3%) |
+| label variance explained by the group | 0.02 (shuffled groups: 0.00) |
+
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
+
+## Decisions
+
+### 1. Dropped screen metadata, constants, and 6 duplicate feature columns
+
+`screen_id` carries a 3.9x positive-rate shift across constituent K562 screens (LEAK-33), 2 columns are constant whenever non-null (CLEAN-5), and 6 rE2G/ABC pairs are exact copies (CLEAN-5).
+
+| screen_id | rows | positives | pos_rate |
+|---|---|---|---|
+| Gasperini2019 | 5299 | 360 | 0.0679373 |
+| Nasser2021 | 3751 | 88 | 0.0234604 |
+| Schraivogel2020 | 1306 | 23 | 0.017611 |
+
+### 2. Grouped by chromosome across all 23 positive chromosomes
+
+Holding out whole chromosomes prevents bipartite enhancer/gene overlap across folds; `chr19` holds 21.8% of rows due to dense K562 screen coverage.
+
+| chrom | rows | positives | pos_rate |
+|---|---|---|---|
+| chr19 | 2260 | 43 | 0.0190265 |
+| chr11 | 1401 | 66 | 0.0471092 |
+| chrX | 965 | 37 | 0.038342 |
+| chr1 | 826 | 41 | 0.0496368 |
+| chr3 | 802 | 20 | 0.0249377 |
+| chr8 | 793 | 30 | 0.037831 |
+| chr12 | 595 | 20 | 0.0336134 |
+| chr6 | 508 | 23 | 0.0452756 |
+| chr17 | 323 | 25 | 0.0773994 |
+| chr2 | 307 | 27 | 0.0879479 |
+
+## Bundle checks
+
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+
+
+Accepted on purpose:
+
+- `dataset_pure_feature_value`: Baseline chromatin annotation `element_chromatin_category == 'No H3K27ac'` (984 rows, 99.8% No vs 95.5% overall) reflects genuine enhancer biology (elements lacking active H3K27ac histone marks rarely regulate genes), measured strictly before CRISPRi perturbation.
+- `groups_test_groups_few`: 23 human chromosomes yield 5-9 unseen chromosomes per test fold; `probe group` confirms an IID-vs-grouped gap of +0.016 and strong cross-chromosome signal across all model families (linear 0.950, LightGBM 0.943, RF 0.940 ROC AUC; linear AUPRC 0.708 vs dummy 0.045 on 100% of splits).
+- `groups_largest_share_high`: `chr19` holds 21.8% of rows (2,260/10,356) because human chromosome 19 is highly gene-dense and heavily covered by K562 CRISPRi screens; it is a real chromosome group, not a catch-all bucket.
+
+## Data checks
+
+### Feature summary
+
+<details>
+<summary>Show the table (42 rows)</summary>
+
+| index | dtype | n_missing | pct_missing | n_unique | examples |
+|---|---|---|---|---|---|
+| re2g_ubiquitous_expressed_gene | category | 752 | 7.26 | 2 | No, Yes |
+| label | category | 0 | 0 | 2 | No, Yes |
+| measured_gene_ubiquitous_expressed | category | 0 | 0 | 2 | No, Yes |
+| element_chromatin_category | category | 0 | 0 | 5 | H3K27ac, High H3K27ac, No H3K27ac, CTCF element, H3K27me3 element |
+| h3k27ac_peak_overlap | category | 0 | 0 | 2 | Yes, No |
+| ctcf_peak_overlap | category | 0 | 0 | 2 | No, Yes |
+| h3k27me3_peak_overlap | category | 0 | 0 | 2 | No, Yes |
+| h3k4me1_peak_overlap | category | 0 | 0 | 2 | Yes, No |
+| promoter_p2_class | category | 0 | 0 | 2 | Yes, No |
+| abc_element_overlap_flag | category | 0 | 0 | 2 | Yes, No |
+| re2g_element_class | category | 0 | 0 | 4 | intergenic, genic, no_overlap, promoter |
+| re2g_num_candidate_enh_gene | float32 | 752 | 7.26 | 215 | 2.0, 8.0, 1.0, 13.0, 25.0, 15.0, 3.0, 19.0, 6.0, 5.0 |
+| re2g_num_tss_enh_gene | float32 | 752 | 7.26 | 67 | 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 9.0, 7.0, 8.0, 10.0 |
+| re2g_sum_nearby_enhancers | float32 | 752 | 7.26 | 2909 | 0.0, 8335.7422, 826.8395, 1219.9432, 2403.9177, 1885.4908, 9386.3242, 8839.2451… |
+| abc_normalized_dhs | float32 | 752 | 7.26 | 3418 | 12.7011, 11.4999, 25.8734, 22.6906, 20.8712, 4.8631, 40.8379, 2.3733, 2.0357, 8… |
+| abc_activity_base_squared | float32 | 752 | 7.26 | 3418 | 161.3178, 132.2479, 669.4327, 514.8615, 435.6086, 23.6499, 1667.7361, 5.6323, 4… |
+| abc_target_gene_promoter_activity_quantile | float32 | 752 | 7.26 | 2065 | 0.5237, 0.7339, 0.9874, 0.9996, 0.6031, 0.5739, 0.6987, 0.9353, 0.9702, 0.9061 |
+| abc_normalized_dhs_prom | float32 | 752 | 7.26 | 2065 | 0.5237, 0.7339, 0.9874, 0.9996, 0.6031, 0.5739, 0.6987, 0.9353, 0.9702, 0.9061 |
+| abc_powerlaw_contact | float32 | 752 | 7.26 | 3544 | 0.063, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003 |
+| abc_powerlaw_contact_reference | float32 | 752 | 7.26 | 5694 | 0.1234, 0.0013, 0.0013, 0.0012, 0.0016, 0.0014, 0.0013, 0.0013, 0.0016, 0.0013 |
+| abc_hic_contact | float32 | 752 | 7.26 | 3635 | 0.0003, 0.0004, 0.0003, 0.0003, 0.0005, 0.0005, 0.0002, 0.0003, 0.0004, 0.0004 |
+| abc_hic_contact_pl_scaled | float32 | 752 | 7.26 | 6311 | 0.0015, 0.0011, 0.0021, 0.0019, 0.0018, 0.0015, 0.0012, 0.0017, 0.0015, 0.0012 |
+| abc_hic_pseudocount | float32 | 752 | 7.26 | 3701 | 0.063, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003 |
+| abc_hic_contact_pl_scaled_adj | float32 | 752 | 7.26 | 6595 | 0.0014, 0.0016, 0.0023, 0.0023, 0.0023, 0.0036, 0.0034, 0.0019, 0.002, 0.0012 |
+| abc_hic_contact_squared | float32 | 752 | 7.26 | 449 | 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 |
+| abc_score_numerator | float32 | 752 | 7.26 | 8836 | 0.0041, 0.0134, 0.0053, 0.0026, 0.0022, 0.0092, 0.0063, 0.0053, 0.0026, 0.0013 |
+| abc_score | float32 | 752 | 7.26 | 4973 | 0.0004, 0.0002, 0.0001, 0.0003, 0.0001, 0.0001, 0.0002, 0.0001, 0.0003, 0.0001 |
+| abc_powerlaw_score_numerator | float32 | 752 | 7.26 | 7112 | 0.0014, 0.0025, 0.0011, 0.0005, 0.0008, 0.0007, 0.0011, 0.0004, 0.0009, 0.0018 |
+| abc_powerlaw_score | float32 | 752 | 7.26 | 4641 | 0.0003, 0.0001, 0.0001, 0.0001, 0.0001, 0.0003, 0.0004, 0.0003, 0.0, 0.0001 |
+| tss_distance | float32 | 0 | 0 | 10310 | 53086.0, 331262.0, 24715.0, 825541.0, 956964.0, 561189.0, 4190.0, 24078.0, 6979… |
+| log1p_tss_distance | float32 | 0 | 0 | 10310 | 10.8797, 12.7107, 10.1152, 13.6238, 13.7715, 13.2378, 8.3407, 10.0891, 13.4559,… |
+| element_length_bp | float32 | 0 | 0 | 1002 | 500.0, 520.0, 540.0, 560.0, 580.0, 600.0, 620.0, 2500.0, 900.0, 875.0 |
+| h3k27ac_rpm | float32 | 0 | 0 | 2149 | 0.0, 0.0799, 0.1598, 0.04, 0.1998, 0.1199, 0.3176, 0.1988, 0.3186, 0.4755 |
+| h3k27ac_percentile | float32 | 0 | 0 | 2047 | 0.0398, 0.1442, 0.2593, 0.0851, 0.3116, 0.1996, 0.4262, 0.2918, 0.4365, 0.5416 |
+| h3k27ac_rpm_expanded | float32 | 0 | 0 | 2468 | 0.0799, 0.1598, 0.3176, 0.0, 0.2387, 0.2777, 0.1199, 0.4375, 0.5164, 0.3196 |
+| h3k27ac_percentile_expanded | float32 | 0 | 0 | 2350 | 0.0773, 0.1606, 0.3081, 0.0177, 0.2318, 0.2635, 0.1153, 0.4182, 0.4695, 0.3279 |
+| dhs_rpm | float32 | 0 | 0 | 3843 | 11.4698, 24.8104, 21.5234, 19.5413, 4.0364, 4.3913, 35.2873, 4.3079, 1.635, 1.6… |
+| dhs_percentile | float32 | 0 | 0 | 3595 | 0.0, 0.9746, 0.9921, 0.9959, 0.9974, 0.9939, 0.8848, 0.8963, 0.9917, 0.9988 |
+| ctcf_rpm | float32 | 0 | 0 | 236 | 0.2166, 0.4333, 0.325, 0.1083, 0.0, 0.6499, 0.5416, 0.7582, 0.8666, 1.0832 |
+| h3k27me3_rpm | float32 | 0 | 0 | 1681 | 0.1096, 0.158, 0.0228, 0.0962, 0.0709, 0.0661, 0.0319, 0.1054, 0.0274, 0.0664 |
+| h3k4me1_rpm | float32 | 0 | 0 | 3737 | 2.6098, 1.2703, 0.268, 2.4778, 0.4338, 0.6205, 2.399, 0.2691, 3.3606, 1.7457 |
+| chrom | string | 0 | 0 | 23 | chr19, chr11, chrX, chr1, chr3, chr8, chr12, chr6, chr17, chr2 |
+
+</details>
+
+### Target distribution
+
+| label | count | pct |
+|---|---|---|
+| No | 9885 | 95.45 |
+| Yes | 471 | 4.55 |
+
+### Numeric features
+
+<details>
+<summary>Show the table (30 rows)</summary>
+
+| index | count | mean | std | min | max |
+|---|---|---|---|---|---|
+| tss_distance | 10356 | 451139 | 374101 | 1176 | 2.37508e+06 |
+| log1p_tss_distance | 10356 | 12.5294 | 1.21541 | 7.07072 | 14.6805 |
+| element_length_bp | 10356 | 649.517 | 338.655 | 18 | 4181 |
+| h3k27ac_rpm | 10356 | 5.51806 | 9.25445 | 0 | 110.365 |
+| h3k27ac_percentile | 10356 | 0.743409 | 0.254598 | 0.0397762 | 0.999977 |
+| h3k27ac_rpm_expanded | 10356 | 7.35937 | 11.5088 | 0 | 127.263 |
+| h3k27ac_percentile_expanded | 10356 | 0.748484 | 0.249216 | 0.0177138 | 0.999953 |
+| dhs_rpm | 10356 | 6.1359 | 7.23152 | 0 | 66.7473 |
+| dhs_percentile | 10356 | 0.780353 | 0.236265 | 0 | 0.999875 |
+| ctcf_rpm | 10356 | 3.00872 | 5.52047 | 0 | 66.0746 |
+| h3k27me3_rpm | 10356 | 0.273952 | 0.211281 | 0 | 1.96655 |
+| h3k4me1_rpm | 10356 | 2.31044 | 2.0281 | 0 | 24.165 |
+| re2g_num_candidate_enh_gene | 9604 | 54.2077 | 40.1702 | 0 | 220 |
+| re2g_num_tss_enh_gene | 9604 | 12.7305 | 11.1515 | 0 | 69 |
+| re2g_sum_nearby_enhancers | 9604 | 1704.71 | 3035.75 | 0 | 22631.4 |
+| abc_normalized_dhs | 9604 | 7.39999 | 7.87885 | 0.446594 | 92.7847 |
+| abc_activity_base_squared | 9604 | 116.83 | 344.732 | 0.199446 | 8608.99 |
+| abc_target_gene_promoter_activity_quantile | 9604 | 0.796724 | 0.149873 | 0.302042 | 0.999952 |
+| abc_normalized_dhs_prom | 9604 | 0.796543 | 0.149847 | 0.302042 | 0.999952 |
+| abc_powerlaw_contact | 9604 | 0.00304139 | 0.00819172 | 0.000114 | 0.063014 |
+| abc_powerlaw_contact_reference | 9604 | 0.00797477 | 0.0167114 | 0.000579 | 0.123436 |
+| abc_hic_contact | 9604 | 0.00317902 | 0.00894586 | 0 | 0.150159 |
+| abc_hic_contact_pl_scaled | 9604 | 0.00856277 | 0.0184767 | 0 | 0.29414 |
+| abc_hic_pseudocount | 9604 | 0.00303776 | 0.00817971 | 0.000114 | 0.063014 |
+| abc_hic_contact_pl_scaled_adj | 9604 | 0.0116017 | 0.0259923 | 0.000139 | 0.357155 |
+| abc_hic_contact_squared | 9604 | 9.00743e-05 | 0.000652633 | 0 | 0.022548 |
+| abc_score_numerator | 9604 | 0.104323 | 0.372045 | 0.000256 | 9.96518 |
+| abc_score | 9604 | 0.00627925 | 0.020447 | 1.1e-05 | 0.423227 |
+| abc_powerlaw_score_numerator | 9604 | 0.0270169 | 0.113946 | 7.8e-05 | 2.95342 |
+| abc_powerlaw_score | 9604 | 0.00676084 | 0.0247412 | 7e-06 | 0.489211 |
+
+</details>
+
+### Categorical features
+
+<details>
+<summary>Show the table (33 rows)</summary>
+
+| column | rank | value | count | pct |
+|---|---|---|---|---|
+| abc_element_overlap_flag | 1 | Yes | 9604 | 92.74 |
+| abc_element_overlap_flag | 2 | No | 752 | 7.26 |
+| chrom | 1 | chr19 | 2260 | 21.82 |
+| chrom | 2 | chr11 | 1401 | 13.53 |
+| chrom | 3 | chrX | 965 | 9.32 |
+| chrom | 4 | chr1 | 826 | 7.98 |
+| chrom | 5 | chr3 | 802 | 7.74 |
+| ctcf_peak_overlap | 1 | No | 7756 | 74.89 |
+| ctcf_peak_overlap | 2 | Yes | 2600 | 25.11 |
+| element_chromatin_category | 1 | H3K27ac | 4745 | 45.82 |
+| element_chromatin_category | 2 | High H3K27ac | 3834 | 37.02 |
+| element_chromatin_category | 3 | No H3K27ac | 984 | 9.5 |
+| element_chromatin_category | 4 | CTCF element | 753 | 7.27 |
+| element_chromatin_category | 5 | H3K27me3 element | 40 | 0.39 |
+| h3k27ac_peak_overlap | 1 | Yes | 6984 | 67.44 |
+| h3k27ac_peak_overlap | 2 | No | 3372 | 32.56 |
+| h3k27me3_peak_overlap | 1 | No | 10268 | 99.15 |
+| h3k27me3_peak_overlap | 2 | Yes | 88 | 0.85 |
+| h3k4me1_peak_overlap | 1 | Yes | 8097 | 78.19 |
+| h3k4me1_peak_overlap | 2 | No | 2259 | 21.81 |
+| label | 1 | No | 9885 | 95.45 |
+| label | 2 | Yes | 471 | 4.55 |
+| measured_gene_ubiquitous_expressed | 1 | No | 5552 | 53.61 |
+| measured_gene_ubiquitous_expressed | 2 | Yes | 4804 | 46.39 |
+| promoter_p2_class | 1 | Yes | 6810 | 65.76 |
+| promoter_p2_class | 2 | No | 3546 | 34.24 |
+| re2g_element_class | 1 | intergenic | 7306 | 70.55 |
+| re2g_element_class | 2 | genic | 2276 | 21.98 |
+| re2g_element_class | 3 | no_overlap | 752 | 7.26 |
+| re2g_element_class | 4 | promoter | 22 | 0.21 |
+| re2g_ubiquitous_expressed_gene | 1 | No | 5135 | 49.58 |
+| re2g_ubiquitous_expressed_gene | 2 | Yes | 4469 | 43.15 |
+| re2g_ubiquitous_expressed_gene | 3 | &lt;NA> | 752 | 7.26 |
+
+</details>
+
+## Build
+
+Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.

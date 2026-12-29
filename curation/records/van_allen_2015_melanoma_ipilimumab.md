@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Metric: paper evaluates response/benefit groups without a fixed probability threshold (MET-6), fallback `roc_auc` (MET-1, MET-8).
 - Risks documented: (1) fails `TP-5` Must / `BIO-TP5` Tier 3 standalone (`N_min=7 < 8`, 2.3 positives/fold); (2) strip `recist_raw` (`LEAK-10`) and 8,546 zero-var genes inside pooled R1 LOCO; (3) zero global z-score leak verified (`frac_z_like=0.0`, median mean 5.86). Excluded from standalone Stage 2 curation.
 
+## Review
+
+**Outcome:** not added; too small for standalone supervised splitting (Too Small). Pre-treatment melanoma anti-CTLA-4 cohort has only 7 responders across 41 patients.
+
+**Main points:** Confirm `No` standalone (held-out pooled R1 LOCO fold only)?
+
+**Record judgment:** rejected standalone (N=41, only 7 responders -> ~2.3 positives per 3-fold test split, below hard minority floor).
+
+**Issues for the curator:**
+
+1. **Confirm `No` standalone due to having only 7 minority-class responders?**
+
+   * **Problem:**
+     - Only 7 responders exist across 41 patients, putting the cohort below the hard minimum of 8 minority cases needed for standalone 3-fold cross-validation[^1].
+     - Retaining the cohort solely as a held-out external fold inside pooled R1 LOCO preserves scientific reuse without unstable 2-positive splits.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out as `No` standalone (implemented) | keeps record rejected (`Too Small`) for standalone benchmarking | enforces hard minority-class stability floor | not benchmarked standalone |
+     | B | Add standalone | builds 41-row folder with 2-3 positives/fold | none found | fails hard minority-count floor |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Must): standalone supervised tasks require at least 8 minority-class instances (Tier-3 floor).
+
 ## Reference
 
 @article{vanallen2015melanoma,

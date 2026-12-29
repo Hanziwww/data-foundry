@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Non-standard multi-thousand-target task (`BIO-MULTI`)**: 12,755 regression targets with 28.0% natural MS missingness -> document complete cross-modality specification separately for Stage 2 and optionally provide a clearly labeled representative single-target projection (e.g., `ERBB2` protein abundance from RNA+CNA, 100% observed, dropping 3 lines with `has_rna=False`); (2) **7 same-patient cell-line pairs** (`373` lines from `366` `patient_id`s -> MUST group on `patient_id` or `cohort`, `LEAK-17`); (3) **301 cell lines shared with ProCan-DepMapSanger** (`PROV-4`); (4) drop TMT plex/metadata flags (`has_rna`, `n_prot_non_null`, `tmt_plex_prot`) from `X`; `BIO-WIDE` protocol for 57,783 features. Open CC-BY-4.0 DepMap/Figshare.
 - Priority: gap 0, use case 0 (scientific discovery / cell-line imputation, `2nd Tier`), source + (*Cell* + DepMap CC-BY-4.0), shape 0 (373 cell lines, 12,755 targets), risk - (non-standard 12,755-target output, 301-line overlap with ProCan, 7 same-patient pairs).
 
+## Review
+
+**Outcome:** added. Clearly labeled single-target oncology biomarker projection (`ERBB2`/HER2 TMT10-MS3 protein abundance from DepMap RNA-seq, N=370 across 22 lineages); full 12,755-protein task documented separately.
+
+**Main points:** Confirm shipping the single-target `ERBB2` cell-line projection alongside ProCan DIA (301 shared cell lines).
+
+**Record judgment:** valid single-target cross-modality projection. Verified all 7 same-patient cell-line pairs stay inside the same `cohort` lineage; Stage-B probes confirmed strong cross-lineage signal (LightGBM RMSE 0.971 vs 1.304 shuffled; Linear 1.068 vs 1.472).
+
+**Issues for the curator:**
+
+1. **Ship the single-target `ERBB2` CCLE TMT projection alongside sibling `procan_depmapsanger_dia_proteogenomics`?**
+
+   * **Problem:**
+     - Native CCLE proteogenomics predicts 12,755 TMT10-MS3 proteins from RNA + CNA, and 301 of its 373 cell lines also appear in ProCan-DepMapSanger DIA[^1].
+     - Grouping on 22 cancer lineages keeps all 7 same-patient cell-line pairs together and yields clean cross-lineage `ERBB2` prediction.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship `ERBB2` CCLE TMT projection (implemented) | N=370 x 19,166 RNA features grouped by 22 lineages | strong cross-lineage signal (RMSE 0.971 vs 1.304 shuffled); zero same-patient leakage | shares 301 cell lines with ProCan DIA; single-target simplification |
+     | B | Park in favor of ProCan DIA or CPTAC tumors | sets record to `TBD -> 2nd Tier` without folder | avoids cell-line overlap | loses TMT10-MS3 cell-line benchmark |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **PROV-4** (Must) and **SPLIT-6** (Must): 301-line cross-dataset overlap documented and all 7 same-patient pairs verified within-group.
+
 ## Reference
 
 @article{nusinow2020quantitative,

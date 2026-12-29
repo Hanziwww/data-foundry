@@ -7,6 +7,9 @@ suggestion: TBD -> Yes
 priority: 2
 tags:
 - AI-Filled (Verify)
+- Clinical Study
+- 'Samples: Over Time'
+- 'Time: Lost'
 collections:
 - BioGAPs
 original_source: Other
@@ -43,3 +46,29 @@ type_adapter_id: curation-record-v1
 - Adds: 70 times the patients (6,388 vs 90), recent (2016-2017), a real hospital record instead of a hand-coded table of 8 discretised attributes, open access; INSPIRE (credentialed) scales the same task to about 130,000 operations with ICU admission within 24 hours recorded explicitly. Caveat for screening: some ICU stays ...
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL1_VITALDB_OPEN` (6,090 x 116, primary `icu_admission` 18.06% pos = 1,100; companion end-of-surgery AKI task `CL1_VITALDB_POSTOP_KDIGO_AKI` mapped to `vitaldb_postoperative_kdigo_aki`). Notable task refinement vs upstream screening: BioGAPs deduplicates VitalDB's 6,388 cases to 1 case per unique `subject_id` (6,090 unique patients) and restricts features strictly to pre-operative variables (`dt <= 0` pre-op labs, history, planned operation/anesthesia; all intra-operative fluid/drug/transfusion totals excluded), sharpening the pre-op ICU bed-allocation prediction point (`USE-3`). Verified wrinkles: (1) `icu_admission` strongly tracks planned `optype` (Major resection 50.5%, Transplantation 40.7%, Breast 0.23% — planned protocol ICU stays, `USE-8` approximate fit); (2) 5 rows have `asa == 6.0` (brain-dead organ donor status; 0 hospital deaths); (3) `case_id` has zero rank correlation with `icu_admission` (rho=0.001, p=0.93); (4) strip secondary targets `death_inhosp` (44 deaths), `postop_aki`, and IDs `case_id`, `subject_id`, `cohort`; (5) note CC BY-NC-SA 4.0 / PhysioNet CC BY 4.0 license (`EV-4`). Eligible for Stage 2 build.
+
+## Review
+
+**Outcome:** added. Strictly pre-operative VitalDB cohort (`6,090` unique patients, `109` pre-op features, LightGBM ROC AUC `0.888` vs single feature `0.769`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Confirm approximate fit given planned protocol ICU admissions by planned operation type (`optype`).
+
+**Record judgment:** valid. Clean deduplicated surgical cohort from PhysioNet VitalDB with strictly pre-operative features (`dt <= 0`) and strong multi-feature lift beyond `optype`.
+
+**Issues for the curator:**
+
+1. **Accept approximate fit despite strong planned-ICU signal in `optype`?**
+
+   * **Problem:**
+     - Postoperative ICU admission varies sharply across planned procedures (`50.5%` in major resections, `40.7%` in transplants, `0.2%` in breast surgery), triggering `dataset_pure_feature_value` for breast surgery[^1].
+     - Still, LightGBM achieves ROC AUC `0.888` against `0.769` for `optype` alone and `0.864` with `optype` removed, showing substantial patient-level signal beyond procedure protocol.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all surgical types with approximate fit (implemented) | predicts overall pre-op ICU bed need across non-cardiac surgeries | matches hospital-wide pre-op ICU bed allocation; strong lift over `optype` | pools planned protocol ICU stays with unplanned transfers |
+     | B | Drop routine-protocol `optype` groups | restricts cohort to intermediate-rate surgeries | isolates unplanned transfers | shrinks cohort and departs from full VitalDB cohort |
+
+   * **Recommendation:** A, because multi-feature gain over `optype` is `+0.119` ROC AUC and the protocol mix is disclosed transparently. **Decision:** A or B?
+
+   [^1]: **USE-8** (Should): rate approximate fit when protocolized decisions mix into the outcome; **TP-4** confirms the task is not dominated by one feature.

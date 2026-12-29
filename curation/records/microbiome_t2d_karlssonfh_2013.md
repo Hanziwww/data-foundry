@@ -48,6 +48,39 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: drop direct target copy `study_condition` (`LEAK-10`), constant `sex=female` (`CLEAN-5`), IDs, single-study constants, tiny sparse `country` levels (6 single-class/singleton countries), and 643 all-zero species (`CLEAN-5`); `bmi` shifts with T2D (AUROC = 0.664, mean 28.4 vs 25.8); unrecorded metformin treatment confounding (`SEL-7`); small n=96 (`BIO-TP5` Tier 1 eligible: 43 controls, ~14/fold).
 - Priority: gap 0, use case 0 (weak clinical fit + metformin confounding), source + (Nature 2013 + Bioconductor), shape - (n=96, 100% 70yo women), risk - (metformin confounding, `Not Representative`, larger sibling `microbiome_t2d_qinj_2012`).
 
+## Review
+
+**Outcome:** added. European postmenopausal women T2D stool metagenomics definition (`datasets/_dev/biogaps/microbiome_t2d_karlssonfh_2013/dataset.py`, 96 subjects x 440 features, 0 errors, 0 warnings); recommended to weigh `TBD -> 2nd Tier` vs `No` given metformin confounding and narrow 68-71-year-old women sampling.
+
+**Main points:** Weigh narrow demographic scope (100% 68-71-year-old European women), unrecorded metformin confounding, and HbA1c clinical availability.
+
+**Record judgment:** `TBD -> 2nd Tier` with strong epidemiological caveats (`probe task` RF ROC AUC 0.761, LightGBM 0.715, Linear 0.618 vs dummy 0.500; zero bundle warnings after dropping constant `sex` and sparse `country`).
+
+**Issues for the curator:**
+
+1. **Keep `microbiome_t2d_karlssonfh_2013` as `2nd Tier` or retire on metformin confounding and narrow population scope?**
+
+   * **Problem:**
+     - All 96 subjects are 68-71-year-old European women (constant `sex` dropped), limiting generalizability, while HbA1c/glucose diagnose T2D directly[^1].
+     - Forslund et al. 2015 (*Nature*) showed substantial unrecorded metformin medication confounding in this exact cohort alongside case-control BMI imbalance (`bmi` AUROC 0.674)[^2].
+   * **Experiments:**
+
+     | Probe | Dummy | Linear | RandomForest | LightGBM | Top single feature |
+     |---|---|---|---|---|---|
+     | `probe task` / `leak` (30 splits, ROC AUC) | 0.500 | 0.618 | 0.761 | 0.715 | `sp_Alistipes_shahii` (0.732) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as `2nd Tier` (implemented) | Ships 96 subjects (438 active species + `age_years`, `bmi`, 0 warnings) | Cleanly formatted paired T2D cohort for cross-study transfer with Qin 2012 | Narrow 68-71yo female sample; unrecorded metformin confounding |
+     | B | Retire as `No` | Excludes cohort | Avoids narrow population and treatment confounding | Loses European T2D transfer cohort |
+
+   * **Recommendation:** A (parked in `2nd Tier` for human verdict). **Decision:** A or B?
+
+   [^1]: **SEL-7** / **USE-8** (Must/Should): narrow demographic slice and routine clinical HbA1c availability reduce clinical deployment fit.
+   [^2]: **USE-8** (Should): unrecorded metformin therapy confounds microbial signatures in established T2D cohorts.
+
 ## Reference
 
 @article{karlsson2013gut,

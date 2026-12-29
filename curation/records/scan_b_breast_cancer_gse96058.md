@@ -45,6 +45,37 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_SCANB_BREAST_GSE96058` (N=3,273 unique Swedish breast cancer patients from `GSE96058` + `GSE202203` RFI extension; single block `mo1_scanb_breast.parquet` 3,273 × 30,896: 30,865 `log2(FPKM+0.1)` RNA-seq genes + clinical/pathology covariates; zero global z-score leak `frac_z_like=0.0`). BioGAPs primary task is fixed-horizon 36-month overall survival (`os_36m_event`: 184 deceased / 3,065 alive / 24 `<NA>` [0.73% early censored -> N=3,249 labeled, 5.66% pos], very clean under `BIO-CENS`). Measured wrinkles for Stage 2: (1) drop **2,261 (7.3%) zero-variance gene columns** in `_clean()` (`CLEAN-5`, leaving 28,604 genes); (2) `instrument_model` (`HiSeq 2000` 2,969 vs `NextSeq 500` 304) has identical mortality (`p=1.0`) with a minor censoring-NA shift (`0.6%` vs `2.3%`, `p=0.0026`; only 2 instruments -> `[L-PLACE.random]` with cross-sequencer sensitivity check); (3) strip all `OS/RFI/PFI` survival times, events, `censoring_status_*`, `type` (constant), IDs (`LEAK-10`, `LEAK-41`), and note `pam50_subtype` is RNA-derived; (4) `BIO-WIDE` memory protocol for 28,604 genes.
 
+## Review
+
+**Outcome:** added. Population-based Swedish SCAN-B breast cancer 36-month survival cohort (Clinical + 28,601 active RNA-seq genes, N=3,249, 0.73% censoring attrition) with strong verified signal; recommended to ship.
+
+**Main points:** Confirm IID split with `instrument_model` as provenance non-feature and dropping RNA-derived `pam50_subtype`.
+
+**Record fields that disagree with the definition:**
+
+- `year`: record `2017`, definition `2020`.
+
+**Record judgment:** valid population-based clinical cohort. Stage-A scan found zero leaks and zero global z-scoring; Stage-B probes confirmed strong signal (Linear AUROC 0.746 vs 0.504 shuffled; LightGBM 0.804 vs 0.523).
+
+**Issues for the curator:**
+
+1. **Keep `pam50_subtype` dropped and keep `instrument_model` strictly as a provenance non-feature?**
+
+   * **Problem:**
+     - `pam50_subtype` is an RNA-seq-derived molecular classifier computed from the same 28,601 active genes shipped as model inputs[^1].
+     - Only two Illumina sequencers (`HiSeq 2000` n=2,951 vs `NextSeq 500` n=298, identical 36-month mortality p=1.0) exist in the public release, too few for repeated grouped CV[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop `pam50_subtype`, IID with `instrument_model` non-feature (implemented) | N=3,249 across 28,601 active genes + 11 pathology covariates (28,612 features) | eliminates derived-subtype circularity and sequencer shortcut; LightGBM AUROC 0.804 | cross-sequencer transfer is audited rather than primary split |
+     | B | Retain `pam50_subtype` | adds PAM50 subtype label to clinical features | convenient summary for tree models | duplicates information computed directly from shipped RNA-seq |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **SEL-4** (Should): derived transcriptomic cluster labels are omitted when raw gene expression is shipped.
+   [^2]: **SPLIT-6** (Should): two groups fail the enough-groups threshold, falling back to IID with provenance non-feature.
+
 ## Reference
 
 @article{brueffer2020scanb,

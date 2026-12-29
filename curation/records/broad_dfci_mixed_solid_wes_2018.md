@@ -50,6 +50,45 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **`Too Small` (`TP-5`/`TP-8`/`BIO-TP5` Tier 2)**: `n=246` with `HeadAndNeck` only `12` patients (`4`/fold in 3-fold CV); (2) **Direct ID target leak**: `patient_id` & `sample_id` literally contain the cancer type prefix (e.g. `BLADDER-15330_CCPM_0700629`) -> MUST drop (`LEAK-10`); (3) **All `753` CNA cols are 100% NaN** + `57` zero-var cols -> drop (`CLEAN-5`); (4) `61.4%` Melanoma UV-signature (`dna_sbs6_C_T_frac`) dominance may make Skin vs rest easy.
 - Priority: gap + (`Multiclass Classification` thin), use case 0 (ICB trial cohort repurposed for 4-class typing), source + (Nat Genet 2018), shape 0 (`Tiny Data` n=246, min class 12), risk - (753 all-NaN cols, HeadAndNeck n=12, ICB selection bias) -> 2nd Tier priority 1.
 
+## Review
+
+**Outcome:** added. The Broad/DFCI microsatellite-stable solid-tumour WES cohort (`246` patients x `689` complete mutation-only features across `4` cancer families) is defined in `datasets/_dev/biogaps/broad_dfci_mixed_solid_wes_2018/dataset.py` with 0 bundle errors; the AI recommends keeping it in 2nd Tier (or retiring standalone) because it is tiny (`HeadAndNeck` n = 12), lacks CNA calls, and was originally accrued for immunotherapy response rather than CUP diagnosis.
+
+**Main points:** Decide whether to keep this tiny 4-class repurposed immunotherapy cohort in 2nd Tier or retire it from standalone cancer-type benchmarking (issue 1).
+
+**Record judgment:** valid 2nd-Tier external shift cohort (`0` patient overlap, `0%` NaN after stripping 753 missing CNA columns and cancer-prefixed IDs), severely constrained standalone by `n = 246`, `HeadAndNeck` n = 12, and 61.4% melanoma skew.
+
+**Issues for the curator:**
+
+1. **Keep Broad/DFCI in 2nd Tier or retire it as a standalone cancer-type task?**
+
+   * **Problem:**
+     - The cohort has only 246 patients across 4 families, with `HeadAndNeck` at 12 patients (4 per test fold, `few_minority`) and `Skin` melanoma dominating 61.4% of rows[^1].
+     - The original study accrued patients for immune checkpoint blockade response rather than tissue-of-origin diagnostics, and all 753 CNA columns are missing from the public release[^2].
+     - UV mutational-signature fractions (`dna_sbs6_C_G_frac` and `dna_sbs6_C_T_frac`) alone achieve 0.84–0.85 macro ROC-AUC separating melanoma from lung and urothelial tumours, though multi-gene models still improve log loss substantially over any single feature.
+   * **Experiments:**
+
+     | Probe / Model | Metric (`log_loss`, lower is better) | Macro ROC-AUC | Notes |
+     |---|---|---|---|
+     | Dummy baseline (30 splits) | 1.0264 | 0.500 | prior frequencies |
+     | Linear (L2, best untuned) | 0.5438 | 0.930 | beats dummy on 30/30 splits (skill +0.470) |
+     | Random Forest | 0.5851 | 0.934 | skill +0.430 |
+     | LightGBM (untuned) | 0.9437 | 0.918 | overconfident on small N; `probe leak` all-features 0.923, top single 0.852, missingness 0% |
+     | Single best feature | 0.8867 | 0.839 | `dna_sbs6_C_T_frac` (15x) or `dna_sbs6_C_G_frac` (12x) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in 2nd Tier (implemented) | retains all 246 patients intact in `datasets/_dev/biogaps/` as a 2nd-Tier shift cohort | preserves clean 0% NaN mutation-only cohort for cross-site shift evaluation | tiny N (`HeadAndNeck` 4/fold); repurposed ICB cohort |
+     | B | Retire standalone (`No`) | marks record `No` (`Too Small`) for standalone benchmarking | avoids noisy 4-class tiny-N benchmark | removes an independent Broad/DFCI WES shift cohort |
+     | C | Promote to main benchmark | ships standalone despite `few_minority` and ICB repurposing | strong signal (0.934 ROC-AUC) | dominated by 4-class UV-melanoma split and `HeadAndNeck` n = 12 |
+
+   * **Recommendation:** A (or B if standalone Tier-2 shift cohorts are excluded), keeping Broad/DFCI out of Tier-1 standalone benchmarks. **Decision:** A, B, or C?
+
+   [^1]: **TP-5** / **TP-8** (Must / Should) and **BIO-TP5**: standalone Tier-1 biomedical cohorts require at least 15 patients in the rarest class (>= 5 per test fold); `HeadAndNeck` (12) sits in Tier 2.
+   [^2]: **SEL-8** / **USE-1** and **CLEAN-5**: original study targeted ICB response; cancer-prefixed IDs (`BLADDER-*`, `BLCA-*`), all 753 all-missing CNA columns, 55 constants, and 16 duplicate rare-mutation columns were dropped.
+
 ## Reference
 
 @article{miao2018genomic,

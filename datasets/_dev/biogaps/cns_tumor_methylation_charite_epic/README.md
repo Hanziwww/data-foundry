@@ -1,0 +1,533 @@
+---
+report_format: data-foundry-report-v2
+unique_name: cns_tumor_methylation_charite_epic
+container_format: 2
+checksum: v2:73c06acb6e5513ce32bd52b250c7fa914d6233ff1a20c501900982611a9ea279
+build: null
+build_stale: false
+data:
+  n_rows: 660
+  n_features: 426301
+  dtypes:
+    category: 1
+    float32: 426301
+  n_test_dataset_rows: null
+task:
+  target: who_entity
+  problem_type: multiclass_classification
+  metric: log_loss
+  metric_origin: fallback
+  scoring_columns: null
+  split_regime: iid
+  stratify_on: who_entity
+  time_on: null
+  group_on: null
+  group_labels: null
+  group_time_on: null
+  grouping: null
+splits:
+  n_repeats: 20
+  n_folds: 3
+  random_state: 4267
+  time_horizon: null
+  time_horizon_unit: null
+  time_gap: null
+  time_gap_unit: null
+  reason: 'Stratified 3-fold cross-validation repeated 20 times over the 660 retained
+    Charite tumours (leaf
+
+    `L-PLACE.random`). Every retained WHO entity has at least 3 cases (1 per test
+    fold); only two array versions
+
+    exist (EPIC v1 and EPIC v2), too few for grouped CV (SPLIT-33), and inter-hospital
+    transfer stays untested.'
+  n_train:
+    min: 440
+    max: 440
+  n_test:
+    min: 220
+    max: 220
+bundle_checks:
+  ok: true
+  errors: []
+  warnings: []
+  infos: []
+  accepted:
+    dataset_duplicates_skipped: 281,359,320 cells exceed the 50,000,000-cell check
+      budget due to intersected EPIC v1/v2 array width (660 tumours x 426,301 CpG
+      probes, CLEAN-22). All 660 retained `sample_id` GEO accessions and all 426,301
+      probe IDs are unique; Stage-A full-column scanning verified zero all-NaN, zero
+      constant, and zero non-finite columns.
+    dataset_pure_feature_value_skipped: 281,359,320 cells exceed the 50,000,000-cell
+      check budget. Stage-A full-column zero-sampling scanning covered 100% of probes
+      for multiclass ANOVA eta^2, platform missingness gaps, and beta bounds.
+    splits_class_missing: Eleven retained rare CNS tumour WHO entities have 3 to 4
+      rows (`Chordoma`=4, `CIC-rearranged sarcoma`=4, `Embryonal tumor with multilayered
+      rosettes`=4, `Papillary tumor of the pineal region`=4, plus seven 3-sample entities),
+      strictly above the 3-row 3-fold stratification floor (0 classes missing from
+      any train or test fold). Under BIO-TP5/TP-8, 19 unsplitable entities (<3 cases,
+      27 rows) were dropped while preserving these 11 rare neuropathology entities;
+      two-family inside-fold top-500 Stage-B probes confirm strong signal (Linear
+      log_loss 0.4436 vs 3.3047 shuffled; LightGBM 0.8502 vs 2.8442 shuffled).
+decisions:
+- Drop 19 ultra-rare WHO entities (<3 cases) and all-NaN/constant EPIC probes
+---
+
+# cns_tumor_methylation_charite_epic
+
+> Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
+
+Multiclass classification of `who_entity`, scored with `log_loss` on IID splits. 660 rows and 426,301 features. Source: Other (2025).
+
+Not built yet. The current definition gives checksum `v2:73c06acb6e5513ce32bd52b250c7fa914d6233ff1a20c501900982611a9ea279`.
+
+## In brief
+
+**Question.** Which WHO CNS tumour entity matches a Charite FFPE specimen's EPIC v1/v2 DNA methylation profile?
+
+**Use case.** A neuropathologist classifies a resected FFPE brain tumour from its Illumina EPIC v1 or EPIC v2 DNA methylation profile during routine hospital diagnostics, primarily serving as a cross-platform external validation cohort for reference CNS classifiers.
+
+**One row.** One FFPE CNS tumour specimen from Charite Berlin profiled on Illumina EPIC v1 (533) or EPIC v2 (127) (660 tumours retained across 34 WHO entities after removing 19 ultra-rare classes with <3 cases).
+
+**Predicted.** The integrated WHO CNS diagnostic tumour entity across 34 retained CNS tumour classes.
+
+**Known at prediction time.** Intersected Illumina EPIC v1/v2 DNA methylation beta values (0 to 1) across 426,301 non-empty CpG probes with 3.26% natural partial missingness preserved.
+
+**What the test data stands for.** Stratified 3-fold cross-validation repeated 20 times over Charite tumours; inter-hospital transfer and chronological diagnostic arrival drift stay untested.
+
+**Our changes to the source.** Dropped 19 unsplitable WHO entities with fewer than 3 cases (27 rows), dropped all-NaN and zero-variance probes, and removed all array-version, mapping, and technical metadata columns.
+
+> **Use case fit: approximate (a stand-in with a known gap).** Single-centre retrospective EPIC v1/v2 cohort where 19 rare WHO entities (<3 cases) must be dropped for 3-fold CV and routine WHO 2021 integrated diagnoses can incorporate Heidelberg or crossNN methylation classifier calls for methylation-defined entities.
+
+## Files in this folder
+
+| file | what it is |
+|---|---|
+| [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
+| [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
+
+- The curation record, with the triage decision, its sources and the review: [`curation/records/cns_tumor_methylation_charite_epic.md`](../../../../curation/records/cns_tumor_methylation_charite_epic.md)
+- The original source: <https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE289137>
+- The collection this folder belongs to: [`biogaps/CHANGELOG.md`](../CHANGELOG.md)
+
+## Rebuild
+
+`dataset.py` reads its raw files from `local-data-warehouse/cns_tumor_methylation_charite_epic/`. To get them:
+
+```text
+Harmonized BioGAPs Tier-A Parquet (`me1_gse289137.parquet`, 1.138 GiB, SHA-256 `a3ad6564a986...`), assembled
+from NCBI GEO `GSE289137` (`GPL23976` EPIC v1 + `GPL33022` EPIC v2; Yuan, Euskirchen et al. 2025,
+*Nature Cancer*, `https://doi.org/10.1038/s43018-025-00976-5`). Link zero-copy into
+`local-data-warehouse/cns_tumor_methylation_charite_epic/` via `_biogaps_utils.ensure_warehouse_link()`.
+```
+
+Then, from the repository root:
+
+```bash
+.venv/bin/python -m data_foundry.curation.cli dataset check datasets/_dev/biogaps/cns_tumor_methylation_charite_epic   # pipeline and checks, no UUID; rewrites this page
+.venv/bin/python -m data_foundry.curation.cli dataset build datasets/_dev/biogaps/cns_tumor_methylation_charite_epic   # also saves the container and records its UUID
+```
+
+Only curators run `build`, when the dataset ships.
+
+## Dataset and task
+
+| field | value |
+|---|---|
+| source | Other: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE289137 |
+| year | 2025 |
+| domain | medical & healthcare |
+| license | None stated by the GEO series; NCBI GEO public data disclaimer governs access (https://www.ncbi.nlm.nih.gov/geo/info/disclaimer.html) |
+| data_tags | IID, ForcedIIDFromTemporal, ForcedIIDFromGrouped |
+| reference | yuan2025crossnn |
+| rows x columns | 660 x 426,302 |
+| task.target | who_entity |
+| task.problem_type | multiclass_classification |
+| task.metric | log_loss |
+| task.split_regime | iid |
+| task.stratify_on | who_entity |
+
+**Metric**
+
+| field | value |
+|---|---|
+| name | `log_loss` (standard; takes proba; lower is better) |
+| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
+| definition | mean of -log p(true class) |
+| reason | Yuan, Euskirchen et al. (2025) report accuracy, precision, sensitivity, and AUC side by side with a calibrated-score reject cutoff (MET-5, MET-7, MET-8, MET-11, BIO-MET); multiclass fallback `log_loss` evaluates calibrated class probabilities. |
+
+<details>
+<summary>Feature types: 1 categorical, 0 string, 0 datetime</summary>
+
+- categorical (1): `who_entity`
+- string (0): none
+- datetime (0): none
+
+</details>
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{yuan2025crossnn,
+  title={crossNN is an explainable framework for cross-platform DNA methylation-based classification of tumors},
+  author={Yuan, Dongsheng and Euskirchen, Philipp and others},
+  journal={Nature Cancer},
+  volume={6},
+  pages={1283--1294},
+  year={2025},
+  doi={10.1038/s43018-025-00976-5}
+}
+```
+
+</details>
+
+## Sample rows
+
+The first 5 of 660 rows of the final frame (random rows: the frame is shuffled); 12 of 426,302 columns, the target first. Cells are cut at 40 characters.
+
+| who_entity | cg00000957 | cg00001583 | cg00002028 | cg00002719 | cg00002837 | cg00003202 | cg00003287 | cg00004121 | cg00007036 | cg00007898 | cg00008004 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ganglioglioma | 0.915254 | 0.131443 | 0.0340101 | 0 | 0.686198 | 0.00397787 | 0.298149 | nan | nan | 0.0109997 | 0.0879243 |
+| Astrocytoma, IDH-mutant | 0.917396 | 0.0881256 | 0.0541492 | 0 | 0.857229 | 0.0164108 | 0.53951 | 0.51763 | 0 | 0.0295871 | 0.0122442 |
+| Central neurocytoma | 0.918522 | 0.0329832 | 0.0427071 | 0.00672403 | 0.553333 | 0 | 0.0751531 | nan | nan | 0.0142857 | 0.114052 |
+| Meningioma | 0.912442 | 0.0489006 | 0.129277 | 0.0139022 | 0.188381 | 0.01136 | 0.376483 | 0.636098 | 0 | 0.0154589 | 0.0177287 |
+| Pilocytic astrocytoma | 0.878909 | 0.0894573 | 0.120448 | 0.00390693 | 0.527385 | 0.0479211 | 0.228188 | 0.574272 | 0 | 0.0668915 | 0 |
+
+## Curation notes
+
+We start from BioGAPs Tier-A `ME1_GSE289137` (687 Charite Berlin FFPE CNS tumours x 426,357 intersected EPIC
+v1/v2 CpG probes plus 12 metadata columns; 555 EPIC v1 and 132 EPIC v2; 0 control tissues; 53 harmonized WHO
+entities).
+
+- Rare-class filtering (TP-8, BIO-TP5): 19 of 53 WHO entities have fewer than 3 samples (11 singletons and 8
+  pairs; 27 rows total) and cannot be stratified across 3-fold CV (`splits_class_missing`). Dropping classes
+  with `n < 3` retains 660 tumours (533 EPIC v1, 127 EPIC v2) across 34 WHO entities (counts 3 to 147; 21
+  classes have 3 to 9 samples).
+- Empty/constant probe cleanup (CLEAN-5): the raw Parquet contains 56 all-NaN probe columns (and any columns
+  becoming all-NaN or zero-variance after row filtering); these are dynamically dropped in `_clean()`, while
+  ~3.27% natural partial NaN across remaining EPIC v1/v2 probes is preserved un-imputed (CLEAN-2).
+- Dropped: all 11 non-feature metadata columns (`sample_id`, `dataset_id`, `who_entity_raw`, `capper_class`,
+  `capper_who_mapped_entity`, `mapping_status`, `is_ambiguous_mapping`, `is_control_tissue`, `array_version`,
+  `ffpe_status`, `cohort_split_role`). Note that `array_version` (EPIC v1 vs EPIC v2) is withheld from `X`
+  (`LEAK-33`) and audited for platform-by-class confounding.
+- Limitations: routine WHO 2021 integrated neuropathology diagnoses may partly incorporate DNA methylation
+  classifier outputs (`USE-5`, `SEL-5`); pooling EPIC v1 and EPIC v2 arrays introduces cross-platform missingness
+  patterns audited in Stage A (`BIO-CC`).
+- Time basis: ForcedIIDFromTemporal: diagnostic FFPE CNS tumours at Charite Berlin accrued over years, but GEO GSE289137 releases no per-sample resection or diagnosis date; temporal drift stays untested.
+- Group basis: ForcedIIDFromGrouped: all tumours originate from a single hospital (Charite Berlin) with no patient-recurrence key or assay-plate batch column in the harmonized Parquet, so inter-hospital transfer stays untested.
+
+## Splits
+
+Repeated 3-fold cross-validation over the rows, stratified on `who_entity`: 20 repeat(s) x 3 folds, 60 splits, the repeats set by the 660 rows (SPLIT-33).
+
+Stratified 3-fold cross-validation repeated 20 times over the 660 retained Charite tumours (leaf
+`L-PLACE.random`). Every retained WHO entity has at least 3 cases (1 per test fold); only two array versions
+exist (EPIC v1 and EPIC v2), too few for grouped CV (SPLIT-33), and inter-hospital transfer stays untested.
+
+20 repeat(s) x 3 fold(s) with seed 4267; train 440 rows, test 220 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+<details>
+<summary>Show all 60 splits</summary>
+
+| repeat | fold | n_train | n_test |
+|---|---|---|---|
+| 0 | 0 | 440 | 220 |
+| 0 | 1 | 440 | 220 |
+| 0 | 2 | 440 | 220 |
+| 1 | 0 | 440 | 220 |
+| 1 | 1 | 440 | 220 |
+| 1 | 2 | 440 | 220 |
+| 2 | 0 | 440 | 220 |
+| 2 | 1 | 440 | 220 |
+| 2 | 2 | 440 | 220 |
+| 3 | 0 | 440 | 220 |
+| 3 | 1 | 440 | 220 |
+| 3 | 2 | 440 | 220 |
+| 4 | 0 | 440 | 220 |
+| 4 | 1 | 440 | 220 |
+| 4 | 2 | 440 | 220 |
+| 5 | 0 | 440 | 220 |
+| 5 | 1 | 440 | 220 |
+| 5 | 2 | 440 | 220 |
+| 6 | 0 | 440 | 220 |
+| 6 | 1 | 440 | 220 |
+| 6 | 2 | 440 | 220 |
+| 7 | 0 | 440 | 220 |
+| 7 | 1 | 440 | 220 |
+| 7 | 2 | 440 | 220 |
+| 8 | 0 | 440 | 220 |
+| 8 | 1 | 440 | 220 |
+| 8 | 2 | 440 | 220 |
+| 9 | 0 | 440 | 220 |
+| 9 | 1 | 440 | 220 |
+| 9 | 2 | 440 | 220 |
+| 10 | 0 | 440 | 220 |
+| 10 | 1 | 440 | 220 |
+| 10 | 2 | 440 | 220 |
+| 11 | 0 | 440 | 220 |
+| 11 | 1 | 440 | 220 |
+| 11 | 2 | 440 | 220 |
+| 12 | 0 | 440 | 220 |
+| 12 | 1 | 440 | 220 |
+| 12 | 2 | 440 | 220 |
+| 13 | 0 | 440 | 220 |
+| 13 | 1 | 440 | 220 |
+| 13 | 2 | 440 | 220 |
+| 14 | 0 | 440 | 220 |
+| 14 | 1 | 440 | 220 |
+| 14 | 2 | 440 | 220 |
+| 15 | 0 | 440 | 220 |
+| 15 | 1 | 440 | 220 |
+| 15 | 2 | 440 | 220 |
+| 16 | 0 | 440 | 220 |
+| 16 | 1 | 440 | 220 |
+| 16 | 2 | 440 | 220 |
+| 17 | 0 | 440 | 220 |
+| 17 | 1 | 440 | 220 |
+| 17 | 2 | 440 | 220 |
+| 18 | 0 | 440 | 220 |
+| 18 | 1 | 440 | 220 |
+| 18 | 2 | 440 | 220 |
+| 19 | 0 | 440 | 220 |
+| 19 | 1 | 440 | 220 |
+| 19 | 2 | 440 | 220 |
+
+</details>
+
+## Decisions
+
+### 1. Drop 19 ultra-rare WHO entities (<3 cases) and all-NaN/constant EPIC probes
+
+19 WHO entities have 1 to 2 samples and cannot be stratified across 3-fold CV (TP-8, BIO-TP5), while all-NaN and zero-variance probes carry no signal (CLEAN-5). Natural ~3.27% partial NaN across remaining probes is preserved un-imputed (CLEAN-2).
+
+| metric | value |
+|---|---|
+| raw Charite FFPE tumours | 687 |
+| raw WHO entities | 53 |
+| dropped ultra-rare entities (<3 samples) | 19 |
+| dropped rows from ultra-rare entities | 27 |
+| final retained tumours | 660 |
+| final WHO entities | 34 |
+| smallest retained class count | 3 |
+| largest retained class count | 147 |
+| retained classes with <10 samples | 21 |
+| dropped all-NaN or zero-variance probes | 56 |
+| retained EPIC v1/v2 CpG probes | 426301 |
+
+## Bundle checks
+
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+
+
+Accepted on purpose:
+
+- `dataset_duplicates_skipped`: 281,359,320 cells exceed the 50,000,000-cell check budget due to intersected EPIC v1/v2 array width (660 tumours x 426,301 CpG probes, CLEAN-22). All 660 retained `sample_id` GEO accessions and all 426,301 probe IDs are unique; Stage-A full-column scanning verified zero all-NaN, zero constant, and zero non-finite columns.
+- `dataset_pure_feature_value_skipped`: 281,359,320 cells exceed the 50,000,000-cell check budget. Stage-A full-column zero-sampling scanning covered 100% of probes for multiclass ANOVA eta^2, platform missingness gaps, and beta bounds.
+- `splits_class_missing`: Eleven retained rare CNS tumour WHO entities have 3 to 4 rows (`Chordoma`=4, `CIC-rearranged sarcoma`=4, `Embryonal tumor with multilayered rosettes`=4, `Papillary tumor of the pineal region`=4, plus seven 3-sample entities), strictly above the 3-row 3-fold stratification floor (0 classes missing from any train or test fold). Under BIO-TP5/TP-8, 19 unsplitable entities (<3 cases, 27 rows) were dropped while preserving these 11 rare neuropathology entities; two-family inside-fold top-500 Stage-B probes confirm strong signal (Linear log_loss 0.4436 vs 3.3047 shuffled; LightGBM 0.8502 vs 2.8442 shuffled).
+
+## Data checks
+
+### Feature summary
+
+<details>
+<summary>Show the table (426,302 rows)</summary>
+
+| index | dtype | n_missing | pct_missing | n_unique | examples |
+|---|---|---|---|---|---|
+| who_entity | category | 0 | 0 | 34 | Astrocytoma, IDH-mutant, Oligodendroglioma, IDH-mutant and 1p/19q-codeleted, Me… |
+| cg24211476 | float32 | 535 | 81.06 | 95 | 1.0, 0.0, 0.3814, 0.9499, 0.5262, 0.3781, 0.6312, 0.4877, 0.4255, 0.7035 |
+| cg16366890 | float32 | 533 | 80.76 | 127 | 0.8285, 0.6685, 0.756, 0.743, 0.7749, 0.9654, 0.9895, 0.9042, 0.867, 0.9161 |
+| cg13552506 | float32 | 532 | 80.61 | 125 | 1.0, 0.9486, 0.9611, 0.9139, 0.8768, 0.854, 0.938, 0.8486, 0.9239, 0.97 |
+| cg17012160 | float32 | 532 | 80.61 | 128 | 0.0263, 0.027, 0.0389, 0.0426, 0.0536, 0.0423, 0.0366, 0.0362, 0.0713, 0.044 |
+| cg10935265 | float32 | 532 | 80.61 | 123 | 0.0, 0.0222, 0.0148, 0.0045, 0.0078, 0.0109, 0.0264, 0.0117, 0.0125, 0.1165 |
+| cg19153828 | float32 | 532 | 80.61 | 128 | 0.345, 0.1154, 0.1583, 0.8097, 0.2638, 0.4373, 0.5666, 0.4515, 0.4342, 0.4923 |
+| cg24506130 | float32 | 532 | 80.61 | 128 | 0.9205, 0.926, 0.6746, 0.8238, 0.5955, 0.9483, 0.9512, 0.9452, 0.8545, 0.9029 |
+| cg25007799 | float32 | 532 | 80.61 | 128 | 0.4036, 0.1859, 0.773, 0.0841, 0.4771, 0.9887, 0.8363, 0.8017, 0.8184, 0.261 |
+| cg26657539 | float32 | 532 | 80.61 | 103 | 1.0, 0.9273, 0.361, 0.909, 0.9932, 0.5387, 0.9333, 0.957, 0.9755, 0.9939 |
+| cg03606176 | float32 | 532 | 80.61 | 128 | 0.0195, 0.0323, 0.0313, 0.0569, 0.0933, 0.008, 0.0295, 0.0473, 0.0467, 0.0305 |
+| cg05840289 | float32 | 532 | 80.61 | 112 | 1.0, 0.9528, 0.7062, 0.958, 0.9657, 0.9656, 0.9701, 0.2115, 0.9858, 0.9737 |
+| cg24943459 | float32 | 532 | 80.61 | 127 | 1.0, 0.962, 0.958, 0.8271, 0.9187, 0.9397, 0.9918, 0.9785, 0.9651, 0.9779 |
+| cg00022997 | float32 | 532 | 80.61 | 128 | 0.7564, 0.2968, 0.851, 0.9496, 0.8476, 0.454, 0.9728, 0.8691, 0.7278, 0.7633 |
+| cg17198360 | float32 | 532 | 80.61 | 110 | 1.0, 0.9929, 0.9865, 0.948, 0.9677, 0.992, 0.9872, 0.9782, 0.9796, 0.9425 |
+| cg20887391 | float32 | 532 | 80.61 | 128 | 0.9224, 0.7872, 0.4766, 0.8168, 0.8587, 0.9901, 0.9355, 0.9721, 0.8151, 0.9326 |
+| cg21164975 | float32 | 532 | 80.61 | 128 | 0.4433, 0.5419, 0.3589, 0.1403, 0.3157, 0.8627, 0.835, 0.818, 0.4602, 0.4796 |
+| cg21649660 | float32 | 532 | 80.61 | 127 | 1.0, 0.9816, 0.9641, 0.8807, 0.9713, 0.9456, 0.9681, 0.9856, 0.9752, 0.9901 |
+| cg21691814 | float32 | 532 | 80.61 | 128 | 0.0356, 0.0381, 0.0603, 0.0927, 0.1308, 0.0012, 0.032, 0.1036, 0.0263, 0.0205 |
+| cg22291694 | float32 | 532 | 80.61 | 118 | 1.0, 0.8552, 0.9705, 0.9616, 0.9578, 0.945, 0.9805, 0.9776, 0.9667, 0.9875 |
+| cg02992544 | float32 | 532 | 80.61 | 116 | 0.0, 0.0453, 0.0243, 0.0188, 0.0497, 0.012, 0.0413, 0.0481, 0.0283, 0.0309 |
+| cg05577926 | float32 | 532 | 80.61 | 128 | 0.9193, 0.9375, 0.8997, 0.8857, 0.9055, 0.959, 0.9733, 0.9374, 0.9291, 0.9286 |
+| cg13081331 | float32 | 532 | 80.61 | 128 | 0.3111, 0.9268, 0.1385, 0.7438, 0.2228, 0.5187, 0.9449, 0.8744, 0.4976, 0.6702 |
+| cg17917325 | float32 | 532 | 80.61 | 128 | 0.0259, 0.0515, 0.171, 0.1473, 0.1995, 0.1038, 0.1407, 0.5327, 0.2784, 0.0523 |
+| cg25932869 | float32 | 532 | 80.61 | 128 | 0.7941, 0.93, 0.8747, 0.9038, 0.523, 0.8789, 0.9204, 0.8935, 0.9354, 0.9558 |
+| cg22291627 | float32 | 532 | 80.61 | 117 | 0.0, 0.0646, 0.0079, 0.011, 0.0154, 0.0138, 0.0021, 0.0109, 0.0033, 0.0037 |
+| cg23051578 | float32 | 532 | 80.61 | 128 | 0.0233, 0.0036, 0.0265, 0.0279, 0.0475, 0.0035, 0.0147, 0.0214, 0.0259, 0.0172 |
+| cg02635786 | float32 | 532 | 80.61 | 126 | 1.0, 0.4122, 0.8617, 0.8743, 0.8717, 0.7663, 0.9684, 0.9288, 0.5149, 0.9617 |
+| cg07577957 | float32 | 532 | 80.61 | 117 | 1.0, 0.9856, 0.9927, 0.9732, 0.9945, 0.9702, 0.9982, 0.9929, 0.9993, 0.9894 |
+| cg23348979 | float32 | 532 | 80.61 | 118 | 1.0, 0.7919, 0.9261, 0.7996, 0.9483, 0.5389, 0.931, 0.7912, 0.8716, 0.8912 |
+| cg02177951 | float32 | 532 | 80.61 | 126 | 0.0, 0.0583, 0.0898, 0.1853, 0.1715, 0.1276, 0.1673, 0.2421, 0.0087, 0.1521 |
+| cg10036727 | float32 | 532 | 80.61 | 128 | 0.0581, 0.0305, 0.0536, 0.1011, 0.0774, 0.0116, 0.0355, 0.0331, 0.027, 0.0291 |
+| cg11276420 | float32 | 532 | 80.61 | 128 | 0.9685, 0.9568, 0.9466, 0.8894, 0.6693, 0.978, 0.9444, 0.9266, 0.9714, 0.9588 |
+| cg13449967 | float32 | 532 | 80.61 | 128 | 0.0324, 0.0244, 0.0238, 0.0517, 0.0548, 0.0, 0.0608, 0.0361, 0.0372, 0.04 |
+| cg16081176 | float32 | 532 | 80.61 | 128 | 0.1717, 0.1201, 0.0808, 0.0984, 0.1608, 0.0933, 0.1081, 0.1087, 0.1274, 0.1838 |
+| cg23030069 | float32 | 532 | 80.61 | 128 | 0.1287, 0.0576, 0.4549, 0.2663, 0.0075, 0.7138, 0.5414, 0.0621, 0.5631, 0.0636 |
+| cg24037831 | float32 | 532 | 80.61 | 128 | 0.5281, 0.6444, 0.5564, 0.4748, 0.3682, 0.7468, 0.6815, 0.6136, 0.5895, 0.6887 |
+| cg26774803 | float32 | 532 | 80.61 | 125 | 1.0, 0.9805, 0.9898, 0.9475, 0.9788, 0.9448, 0.9847, 0.9881, 0.9845, 0.8633 |
+| cg04563419 | float32 | 532 | 80.61 | 111 | 0.0, 0.0995, 0.1109, 0.117, 0.0677, 0.0352, 0.4622, 0.2415, 0.0747, 0.0487 |
+| cg07141527 | float32 | 532 | 80.61 | 128 | 0.5564, 0.8163, 0.6564, 0.7445, 0.1912, 0.8601, 0.8454, 0.7251, 0.7493, 0.8729 |
+| cg13936208 | float32 | 532 | 80.61 | 128 | 0.8277, 0.8241, 0.8079, 0.7592, 0.7678, 0.938, 0.8841, 0.848, 0.8422, 0.8345 |
+| cg14847626 | float32 | 532 | 80.61 | 128 | 0.4792, 0.847, 0.6766, 0.4982, 0.5455, 0.4096, 0.8683, 0.7, 0.3338, 0.8638 |
+| cg19189012 | float32 | 532 | 80.61 | 123 | 0.0, 0.0027, 0.009, 0.0145, 0.0137, 0.0093, 0.0123, 0.0137, 0.0033, 0.0018 |
+| cg23322676 | float32 | 532 | 80.61 | 128 | 0.864, 0.7746, 0.8228, 0.6402, 0.5, 0.8633, 0.8104, 0.915, 0.9136, 0.8671 |
+| cg02158880 | float32 | 532 | 80.61 | 126 | 1.0, 0.1988, 0.5256, 0.5553, 0.1379, 0.2984, 0.9466, 0.5496, 0.8304, 0.3916 |
+| cg26341749 | float32 | 532 | 80.61 | 128 | 0.8591, 0.9774, 0.9459, 0.9031, 0.8207, 0.9636, 0.9637, 0.889, 0.9617, 0.9731 |
+| cg27097992 | float32 | 532 | 80.61 | 127 | 1.0, 0.7869, 0.9783, 0.9258, 0.8982, 0.7775, 0.3934, 0.9187, 0.9038, 0.477 |
+| cg20383508 | float32 | 532 | 80.61 | 128 | 0.7317, 0.8353, 0.7465, 0.7781, 0.7463, 0.8725, 0.8508, 0.8083, 0.826, 0.867 |
+| cg00706697 | float32 | 532 | 80.61 | 128 | 0.0615, 0.0224, 0.0827, 0.0604, 0.067, 0.0102, 0.0525, 0.2096, 0.0735, 0.061 |
+| cg01447350 | float32 | 532 | 80.61 | 128 | 0.8667, 0.8276, 0.8606, 0.7694, 0.7858, 0.952, 0.9355, 0.9069, 0.6409, 0.8844 |
+| cg06379478 | float32 | 532 | 80.61 | 117 | 1.0, 0.8789, 0.9851, 0.9524, 0.9114, 0.9522, 0.9839, 0.9497, 0.9329, 0.9979 |
+| cg02364970 | float32 | 532 | 80.61 | 127 | 1.0, 0.8886, 0.7675, 0.8061, 0.8418, 0.9417, 0.9982, 0.9788, 0.8688, 0.7285 |
+| cg03525424 | float32 | 532 | 80.61 | 115 | 0.0, 0.0074, 0.0101, 0.0213, 0.0388, 0.0143, 0.0127, 0.0085, 0.0181, 0.0503 |
+| cg09810870 | float32 | 532 | 80.61 | 121 | 1.0, 0.9312, 0.9755, 0.9365, 0.9451, 0.9559, 0.9697, 0.9703, 0.9866, 0.958 |
+| cg12229632 | float32 | 532 | 80.61 | 128 | 0.935, 0.6177, 0.9141, 0.9499, 0.9578, 0.993, 0.9844, 0.983, 0.9815, 0.978 |
+| cg12708852 | float32 | 532 | 80.61 | 128 | 0.0351, 0.0515, 0.0575, 0.0479, 0.0548, 0.0367, 0.0367, 0.0533, 0.0599, 0.038 |
+| cg19236708 | float32 | 532 | 80.61 | 128 | 0.0329, 0.0344, 0.0287, 0.0272, 0.0642, 0.0029, 0.0395, 0.0393, 0.0345, 0.0445 |
+| cg02397525 | float32 | 532 | 80.61 | 128 | 0.9747, 0.9516, 0.9361, 0.9331, 0.885, 0.9886, 0.9643, 0.9615, 0.9681, 0.9652 |
+| cg14798919 | float32 | 532 | 80.61 | 102 | 0.0, 0.0144, 0.0281, 0.0141, 0.0523, 0.0202, 0.0138, 0.1026, 0.045, 0.057 |
+| cg21485898 | float32 | 532 | 80.61 | 115 | 0.0, 0.2528, 0.1491, 0.3467, 0.1378, 0.2562, 0.1912, 0.277, 0.1067, 0.1762 |
+
+(426,242 more rows not shown)
+
+</details>
+
+### Target distribution
+
+<details>
+<summary>Show the table (34 rows)</summary>
+
+| who_entity | count | pct |
+|---|---|---|
+| Astrocytoma, IDH-mutant | 147 | 22.27 |
+| Oligodendroglioma, IDH-mutant and 1p/19q-codeleted | 99 | 15 |
+| Meningioma | 83 | 12.58 |
+| Glioblastoma, IDH-wildtype | 70 | 10.61 |
+| Myxopapillary ependymoma | 26 | 3.94 |
+| Spinal ependymoma | 26 | 3.94 |
+| Subependymoma | 24 | 3.64 |
+| Pilocytic astrocytoma | 23 | 3.48 |
+| Diffuse midline glioma, H3 K27-altered | 18 | 2.73 |
+| Medulloblastoma, non-WNT/non-SHH | 13 | 1.97 |
+| Medulloblastoma, SHH-activated | 10 | 1.52 |
+| Pleomorphic xanthoastrocytoma | 10 | 1.52 |
+| Schwannoma | 10 | 1.52 |
+| Diffuse pediatric-type high-grade glioma, H3-wildtype and IDH-wildtype | 8 | 1.21 |
+| Ganglioglioma | 8 | 1.21 |
+| Diffuse hemispheric glioma, H3 G34-mutant | 7 | 1.06 |
+| Posterior fossa group A (PFA) ependymoma | 7 | 1.06 |
+| Posterior fossa group B (PFB) ependymoma | 7 | 1.06 |
+| Central neurocytoma | 6 | 0.91 |
+| Rosette-forming glioneuronal tumor | 6 | 0.91 |
+| Dysembryoplastic neuroepithelial tumor | 5 | 0.76 |
+| Melanoma | 5 | 0.76 |
+| Paraganglioma | 5 | 0.76 |
+| CIC-rearranged sarcoma | 4 | 0.61 |
+| Chordoma | 4 | 0.61 |
+| Embryonal tumor with multilayered rosettes | 4 | 0.61 |
+| Papillary tumor of the pineal region | 4 | 0.61 |
+| CNS neuroblastoma, FOXR2-activated | 3 | 0.45 |
+| Diffuse leptomeningeal glioneuronal tumor | 3 | 0.45 |
+| Hemangioblastoma | 3 | 0.45 |
+| High-grade astrocytoma with piloid features | 3 | 0.45 |
+| Medulloblastoma, WNT-activated | 3 | 0.45 |
+| Pineal parenchymal tumor of intermediate differentiation | 3 | 0.45 |
+| Pituitary adenoma, densely granulated somatotroph | 3 | 0.45 |
+
+</details>
+
+### Numeric features
+
+<details>
+<summary>Show the table (426,301 rows)</summary>
+
+| index | count | mean | std | min | max |
+|---|---|---|---|---|---|
+| cg00000957 | 660 | 0.88112 | 0.0690843 | 0.505251 | 0.978411 |
+| cg00001583 | 660 | 0.292309 | 0.249949 | 0.00649964 | 0.935296 |
+| cg00002028 | 660 | 0.0736123 | 0.0385825 | 0 | 0.357044 |
+| cg00002719 | 660 | 0.0125668 | 0.0344038 | 0 | 0.582352 |
+| cg00002837 | 660 | 0.656467 | 0.194922 | 0.149516 | 0.972871 |
+| cg00003202 | 660 | 0.0211797 | 0.0189246 | 0 | 0.311222 |
+| cg00003287 | 660 | 0.378648 | 0.257156 | 0.0124877 | 0.929805 |
+| cg00004121 | 532 | 0.594178 | 0.0566809 | 0.280963 | 0.777796 |
+| cg00007036 | 532 | 0.278401 | 0.438675 | 0 | 0.99907 |
+| cg00007898 | 660 | 0.0271518 | 0.017009 | 0 | 0.180391 |
+| cg00008004 | 660 | 0.0502236 | 0.0536309 | 0 | 0.519622 |
+| cg00008647 | 660 | 0.0477145 | 0.0705686 | 0 | 0.689073 |
+| cg00009292 | 532 | 0.27291 | 0.244184 | 0.0208648 | 0.982024 |
+| cg00009916 | 532 | 0.00675742 | 0.00705205 | 0 | 0.0598102 |
+| cg00011717 | 660 | 0.849418 | 0.0834527 | 0.391199 | 0.987644 |
+| cg00014168 | 660 | 0.722546 | 0.16164 | 0.103981 | 0.979143 |
+| cg00015930 | 660 | 0.948174 | 0.116242 | 0.104934 | 1 |
+| cg00016238 | 532 | 0.970007 | 0.0834131 | 0.0348057 | 1 |
+| cg00017221 | 532 | 0.307047 | 0.22841 | 0.00416837 | 0.979613 |
+| cg00017437 | 532 | 0.202185 | 0.238748 | 0 | 0.978309 |
+| cg00021123 | 532 | 0.75143 | 0.151046 | 0.259485 | 0.991766 |
+| cg00021576 | 660 | 0.05908 | 0.0279328 | 0 | 0.329188 |
+| cg00021933 | 660 | 0.940761 | 0.0496435 | 0.497494 | 1 |
+| cg00026222 | 660 | 0.247916 | 0.249665 | 0 | 0.878657 |
+| cg00027570 | 660 | 0.75642 | 0.11845 | 0.202104 | 0.967664 |
+| cg00030466 | 660 | 0.957083 | 0.109721 | 0.203293 | 1 |
+| cg00031063 | 660 | 0.866107 | 0.0944621 | 0.268993 | 0.988279 |
+| cg00031456 | 660 | 0.014119 | 0.0114824 | 0 | 0.141478 |
+| cg00033127 | 660 | 0.0767055 | 0.0474596 | 0 | 0.5649 |
+| cg00034101 | 660 | 0.560316 | 0.223052 | 0.0263264 | 0.96307 |
+| cg00034416 | 660 | 0.0224464 | 0.0169802 | 0 | 0.255617 |
+| cg00035237 | 660 | 0.0569881 | 0.0934324 | 0 | 0.945282 |
+| cg00035249 | 660 | 0.0173499 | 0.0097227 | 0 | 0.101022 |
+| cg00036263 | 660 | 0.936096 | 0.0397779 | 0.417676 | 0.993619 |
+| cg00038675 | 660 | 0.630557 | 0.19086 | 0.0606235 | 0.970492 |
+| cg00040367 | 660 | 0.032816 | 0.0131917 | 0 | 0.131955 |
+| cg00040446 | 532 | 0.14801 | 0.0428403 | 0.0399449 | 0.320565 |
+| cg00042144 | 660 | 0.0310932 | 0.0427397 | 0 | 0.514204 |
+| cg00042254 | 532 | 0.784436 | 0.0735803 | 0.509648 | 0.941907 |
+| cg00042356 | 660 | 0.00812634 | 0.00575932 | 0 | 0.039169 |
+| cg00043324 | 660 | 0.936431 | 0.0402251 | 0.662084 | 1 |
+| cg00044463 | 660 | 0.0737953 | 0.0959078 | 0 | 0.871178 |
+| cg00044796 | 532 | 0.344372 | 0.276964 | 0.014288 | 0.976999 |
+| cg00046018 | 660 | 0.0421674 | 0.018397 | 0 | 0.190883 |
+| cg00046625 | 532 | 0.0182066 | 0.0251478 | 0 | 0.347978 |
+| cg00049400 | 660 | 0.976717 | 0.0846855 | 0.0963154 | 1 |
+| cg00049718 | 532 | 0.0235468 | 0.0162481 | 0 | 0.20815 |
+| cg00052482 | 660 | 0.88248 | 0.166719 | 0 | 1 |
+| cg00052626 | 532 | 0.0258776 | 0.0213674 | 0 | 0.231074 |
+| cg00055434 | 532 | 0.912646 | 0.122376 | 0.118425 | 1 |
+| cg00058299 | 532 | 0.0180264 | 0.0385326 | 0 | 0.589758 |
+| cg00060374 | 660 | 0.642375 | 0.223115 | 0.035417 | 0.98321 |
+| cg00061769 | 660 | 0.0280804 | 0.0265353 | 0 | 0.25939 |
+| cg00062020 | 660 | 0.853837 | 0.149355 | 0 | 1 |
+| cg00063077 | 660 | 0.0193195 | 0.0239654 | 0 | 0.297842 |
+| cg00064255 | 660 | 0.457687 | 0.365788 | 0 | 1 |
+| cg00065215 | 532 | 0.0991386 | 0.13603 | 0 | 0.816373 |
+| cg00066499 | 660 | 0.0199798 | 0.0527381 | 0 | 0.632248 |
+| cg00066671 | 660 | 0.0842135 | 0.0346636 | 0.0166077 | 0.447026 |
+| cg00068377 | 660 | 0.979866 | 0.0455061 | 0.515288 | 1 |
+
+(426,241 more rows not shown)
+
+</details>
+
+### Categorical features
+
+| column | rank | value | count | pct |
+|---|---|---|---|---|
+| who_entity | 1 | Astrocytoma, IDH-mutant | 147 | 22.27 |
+| who_entity | 2 | Oligodendroglioma, IDH-mutant and 1p/19q-codeleted | 99 | 15 |
+| who_entity | 3 | Meningioma | 83 | 12.58 |
+| who_entity | 4 | Glioblastoma, IDH-wildtype | 70 | 10.61 |
+| who_entity | 5 | Myxopapillary ependymoma | 26 | 3.94 |
+
+## Build
+
+Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.

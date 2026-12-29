@@ -45,6 +45,68 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **BioGAPs registry task-type bug**: `biogaps_master_registry.csv` labels `continuous_regression` for binary `dms_score_bin` -> ship `dms_score_bin` as **`Binary Classification`** and drop `dms_score` (`LEAK-10`); (2) **Group by `uniprot_id` (64 proteins)**, NOT `dms_id` (66 assays, `LEAK-17`); drop `variant_id`, `dms_id`, `gene_symbol`, `gene_pos_key`, `selection_type` (assay metadata), and evaluate whether `taxon` is legitimate or proxy; (3) **Open `SEL-12` sequence-model check** against zero-shot pLMs (Tranception, PoET, ESM) on ProteinGym Indels; CC BY 4.0.
 - Priority: gap 0, use case + (protein indel fitness classification), source + (NeurIPS 2023 ProteinGym CC BY 4.0), shape + (32,447 indels, 64 protein groups, 75 features), risk - (open SEL-12 pLM check, registry task-type bug, mixed taxa/assay types) -> 2nd Tier priority 2.
 
+## Review
+
+**Outcome:** added. Built a 32,447-variant, 75-feature binary indel DMS definition (`dms_score_bin`) grouped on 64 unique proteins (`uniprot_id`, 0 check errors, 0 unaccepted warnings, 0.0% cross-fold copies), but cross-protein positive-rate shifts compress pooled binary ROC AUC to 0.576 whereas within-protein AUROC is 0.711 and continuous `mean_group_pearsonr` reaches +0.429; the AI recommends considering a switch to continuous `dms_score` (`mean_group_pearsonr`) or keeping in `2nd Tier`.
+
+**Main points:** Switch from pooled binary `dms_score_bin` (0.576 pooled ROC AUC) to continuous `dms_score` regression under `mean_group_pearsonr` (+0.429 correlation) (issue 1), and confirm dropping `taxon` plus sequence-modality status (issue 2)?
+
+**Record judgment:** valid `TBD -> 2nd Tier`.
+
+**Issues for the curator:**
+
+1. **Keep binary `dms_score_bin` (`roc_auc`, 0.576 pooled) or switch to continuous `dms_score` (`mean_group_pearsonr`, +0.429)?**
+
+   * **Problem:**
+     - Per-assay binary positive rates vary widely across the 64 proteins (6.6% to 80.2%), and 21 protein-constant wild-type composition features shift predicted base rates across unseen proteins.
+     - Pooling binary predictions across unseen test proteins compresses ROC AUC down to 0.576 (LightGBM, `no_spread` flag), even though the same model achieves 0.711 mean per-protein AUROC (0.721 without protein constants) and +0.429 `mean_group_pearsonr` on continuous `dms_score`[^1][^2].
+     - Random IID splits inflate binary ROC AUC by +0.358 (0.930 IID vs 0.572 grouped), proving strict `uniprot_id` protein blocking is non-negotiable[^3].
+   * **Experiments:** Official protein-grouped probes (`uniprot_id`, 64 proteins across 66 assays, 0.0% cross-fold exact copies) and companion within-protein measurements show the sharp contrast between pooled binary AUROC and within-protein ranking:
+
+     | Framing / Family | Metric | Score | IID vs grouped gap | Notes |
+     |---|---|---|---|---|
+     | Binary `dms_score_bin`: Dummy | `roc_auc` | 0.500 | -- | 38.29% positive |
+     | Binary `dms_score_bin`: Single feature | `roc_auc` | 0.479 | -- | Worse than chance pooled across proteins |
+     | Binary `dms_score_bin`: Linear | `roc_auc` | 0.510 | -- | High cross-protein variance (SD 0.074) |
+     | Binary `dms_score_bin`: Random forest | `roc_auc` | 0.564 | -- | Beats dummy |
+     | Binary `dms_score_bin`: LightGBM | `roc_auc` | 0.576 | +0.358 | Beats dummy on 100% of splits (`no_spread`) |
+     | Binary `dms_score_bin`: LightGBM (within-protein) | mean per-protein AUROC | 0.711 | -- | Jumps to 0.721 when `wt_aa_frac_*`/`wt_seq_len` dropped |
+     | Continuous `dms_score`: LightGBM | `mean_group_pearsonr` | +0.429 | -- | Strong cross-protein indel ranking signal |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Binary `dms_score_bin` + `roc_auc` (implemented) | Ships binary classification (`No`/`Yes`) and drops `dms_score` | Matches the BioGAPs primary target name and fixes the registry task-type bug; 100% win rate over dummy | Cross-protein base-rate shifts collapse pooled ROC AUC from 0.711 within-protein to 0.576 pooled (`no_spread`) |
+     | B | Continuous `dms_score` + `mean_group_pearsonr` | Ships regression on continuous `dms_score` scored by mean within-protein Pearson correlation | Cancels cross-protein base-rate and scale shifts, recovering strong +0.429 cross-protein signal | Changes `problem_type` to regression; requires `context="all_rows"` and `groups_test_groups_few` acceptance |
+
+   * **Recommendation:** B (switching to continuous `dms_score` with `mean_group_pearsonr`) for much stronger within-protein signal (+0.429 vs 0.576 pooled binary AUROC), or A if strict parity with `proteingym_v13_clinical_substitutions_dms` binary framing is preferred. **Decision:** A or B?
+
+   **Notes for the AI:** on B, set `target = "dms_score"`, `problem_type = "regression"`, drop `dms_score_bin`, declare `Metric.from_context("mean_group_pearsonr", inputs={"group": "uniprot_id"}, ...)` with `grouping.context = "all_rows"`, update the curation record `problem_type` to `Regression`, and re-run `dataset check` and probes.
+
+   [^1]: **MET-18** and **BIO-MET** (Should): use within-group ranking (`mean_group_pearsonr`) when cross-protein assay scales and cutoffs confound pooled cross-protein comparisons.
+   [^2]: **TP-3** (Should): untuned `no_spread` on pooled binary ROC AUC reflects cross-protein threshold noise rather than absence of biological signal (0.711 within-protein AUROC).
+   [^3]: **LEAK-17** (Must): grouping on `uniprot_id` (64 proteins) rather than `dms_id` (66 assays) blocks both dual-assay proteins (`CAPSD_AAV2S`, `S22A1_HUMAN`) and eliminates +0.358 IID leakage.
+
+2. **Keep `taxon` dropped and accept tabular indel descriptors alongside zero-shot protein language models?**
+
+   * **Problem:**
+     - `taxon` (4 broad domains: Eukaryote 47.2%, Prokaryote 37.4%, Human 34.7%, Virus 31.6% positive) is dropped so models rely purely on sequence/biophysical indel features rather than domain-level assay composition.
+     - Zero-shot sequence/MSA protein language models (Tranception, PoET, ESM) remain an open modality benchmark comparison on ProteinGym Indels[^1].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in `2nd Tier` without `taxon` (implemented) | Ships 75 pure indel sequence/flank/composition features across 64 proteins | Pure biophysical indel predictors without broad taxonomic assay-rate shortcuts | Tabular descriptors omit 3D structure and MSA features; drops known organism domain |
+     | B | Add `taxon` as a categorical feature | Retains the 4-level `taxon` column | Available at prediction time for any known protein | Can shift pooled binary base rates by assay domain mix |
+     | C | Retire for source modality | Moves record to `No` (`Wrong Domain / Source Modality`) | Strictly separates sequence-native DMS tasks from tabular benchmarks | Removes the only multi-taxon indel DMS dataset from BioGAPs |
+
+   * **Recommendation:** A (keep in `2nd Tier`, especially if combined with continuous `mean_group_pearsonr` under issue 1). **Decision:** A, B, or C?
+
+   **Notes for the AI:** on B, remove `"taxon"` from `LEAK_AND_METADATA_DROP`, add `categorical=["taxon"]` in `_feature_types`, and re-run checks/probes.
+
+   [^1]: **SEL-12** (Must): document sequence-native model alternatives on ProteinGym DMS benchmarks (`brca1_variant_effect_evo2` precedent).
+
 ## Reference
 
 @inproceedings{notin2023proteingym,

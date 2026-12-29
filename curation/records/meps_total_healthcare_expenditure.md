@@ -67,6 +67,48 @@ CC (2026-11-27, Andrej): `TBD -> 2nd Tier`, in chat: "Put both to 2nd Tier" (thi
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL3_MEPS_LONGITUDINAL` (23,330 x 63, AHRQ MEPS Panels 23, 24, 26 [baseline years 2018, 2019, 2021], primary binary `target_high_utilizer_y2` 33.98% pos using fixed clinical threshold `visits >= 10 OR totexp >= $10,000` [zero quantile leak]; secondary `target_totexp_y2`, `target_log1p_totexp_y2`). CRITICAL BIOGAPS WRINKLES DISCOVERED (`LEAK-10`, `SPLIT-24`, `MET-16`, `PROV-4`): (1) Round-3 (`*53_y1`) timing leak: BioGAPs includes `empst53_y1`, `rthlth53_y1`, `mnhlth53_y1`, `phyexe53_y1`, which come from Round 3 of the Year-1 panel interviewed in early Year 2 (HC-252 Sec. C 2.1.1 note 2, matching Andrej's rule above to drop Round 3; indeed `rthlth53_y1` correlates stronger with Y2 utilization `r=0.2464` than `rthlth31_y1` `0.2085` and `rthlth42_y1` `0.2229`) — MUST strip all four `*53_y1` columns in Stage 2 `_clean`; (2) post-outcome Year-2 weight `perwt_y2` plus `perwt_y1`, `survey_weight_adjusted`, `varstr`, `varpsu` MUST be excluded (`MET-16`, `LEAK-41`); (3) household grouping (`DUID`) is recoverable via `subject_id[:-3]` (13,653 households across 23,330 persons; 82.9% of multi-person households share identical `faminc_y1`), matching Andrej's household-grouped split; (4) 100% subject overlap (23,330/23,330) with BioGAPs' richer 5-panel EHR timeline module `EHR_MEPS_ICD10_RX_TIMELINES` (`meps_icd10_rx_timelines_utilization`, Panels 23-27, 34,573 persons); (5) 13-16 negative values in `faminc_y1`/`ttlp_y1`/`povlev_y1` reflect valid business loss.
 
+## Review
+
+**Outcome:** added. Prospective AHRQ MEPS Panels 23, 24, and 26 spending regression (`23,330` adults across `13,653` households, `41` features after stripping four Round-3 Year-2 timing leaks, random forest RMSLE `2.285` / `R^2 0.496` vs single feature `2.478` / `0.408`, zero probe flags); the AI recommends Tier 2 alignment with the existing record.
+
+**Main points:** Confirm continuous `log1p` spending regression (`RMSLE`) over the harmonized binary high-utilizer target, and confirm coexistence with the richer 5-panel `meps_icd10_rx_timelines_utilization` sibling.
+
+**Record judgment:** valid. Stripping the four MEPS Round-3 (`*53_y1`) items interviewed in early Year 2 and recovering `household_id` (`13,653` dwelling units) aligns cleanly with the human-reviewed prospective MEPS design (`probe group` split gap `+0.003`).
+
+**Issues for the curator:**
+
+1. **Keep continuous expenditure regression (`target_log1p_totexp_y2`, RMSLE) rather than binary high-utilizer classification?**
+
+   * **Problem:**
+     - The harmonized parquet names binary `target_high_utilizer_y2` (`34.0%` positive) as its primary target, whereas this existing record specifies continuous Year-2 total expenditure regression with two-regime zeros (`14.6%` exact zeros)[^1].
+     - Random forest and LightGBM score RMSLE `2.285` (`R^2 0.496`) against `2.478` (`0.408`) for prior-year spending alone and `3.220` for dummy, with zero probe flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Continuous `log1p` spending regression with RMSLE (implemented) | aligns with existing record's prospective spending regression design | preserves exact zero mass and six-decade dollar scale; strong multi-feature lift | differs from harmonized binary target column |
+     | B | Binary `target_high_utilizer_y2` | predicts `visits >= 10 OR totexp >= $10,000` | matches harmonized binary endpoint | contradicts existing record's `Regression` / `Two-Regime Zeros` specification |
+
+   * **Recommendation:** A, preserving the existing human-curated regression design. **Decision:** A or B?
+
+   [^1]: **MET-3** (Must): score relative expenditure error on the original dollar scale via `target_transform="log1p"` (`RMSLE`).
+
+2. **Ship both `meps_total_healthcare_expenditure` and `meps_icd10_rx_timelines_utilization` despite overlapping MEPS panels?**
+
+   * **Problem:**
+     - All `23,330` persons in Panels 23, 24, and 26 are a strict subset of the `34,573` persons in Panels 23-27 of `meps_icd10_rx_timelines_utilization`[^2].
+     - The two definitions test distinct targets, modalities, and split regimes (household-grouped continuous expenditure regression from survey demographics/spending vs temporal binary acute ER/inpatient utilization from 328 ICD-10 codes, 90 Multum Rx classes, and encounter timelines).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep both MEPS tasks (implemented) | ships expenditure regression and ICD-10/Rx timeline acute-care classification | distinct problem types, targets, feature modalities, and split regimes | Panels 23, 24, and 26 subjects overlap |
+     | B | Keep only `meps_icd10_rx_timelines_utilization` | retires this 3-panel survey table | eliminates cross-dataset subject overlap | loses the zero-inflated healthcare expenditure regression task |
+
+   * **Recommendation:** A, retaining both as complementary tasks (Tier 2 here alongside the richer 5-panel EHR timeline task). **Decision:** A or B?
+
+   [^2]: **PROV-4** (Must) and **PROV-7** (Should): cross-dataset subject overlap must be documented so curators can weigh keeping distinct tasks vs deduplicating.
+
 ## Reference
 
 Agency for Healthcare Research and Quality (2025). MEPS HC-252: Panel 27 Longitudinal Data File, 2022-2023. Medical

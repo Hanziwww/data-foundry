@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) raw Edinburgh DataShare download requires accepting DUA v2.1 (`IST3_DUA_NOTICE.txt` — flag reproducibility/fetch step, `EV-4`); (2) strip secondary/survival cols (`death_7d`, `ohs_alive_independent_6m`, `dead_or_dependent_6m`, `time_to_death`, `event`), redundant `allocated_rtpa`/`treatment_arm`, `country_region` vs `country_code`, and `patient_id`, `cohort` (`LEAK-10`); (3) decide whether `allocated_rtpa` stays as a known randomization input (as `trial_aspirin`/`trial_heparin` stay in `international_stroke_trial_outcome`); (4) drop 11 `<NA>` rows on `death_6m` (0.36%, `CLEAN-15`, `BIO-CENS`); (5) check `gcs_score_rand` and `deficit_count` derived sums (`CLEAN-22`).
 - Priority: gap 0 (medical & healthcare and binary not thin), use case + (modern thrombolysis-era stroke prognosis with NIHSS and baseline CT imaging), source + (Lancet 2012 + Trials 2016 data paper + Edinburgh DataShare DOI), shape + (3,024 patients, 50+ rich clinical & imaging features, 156 hospitals, dated 2000-2011), risk - (DUA-gated raw download and trial treatment arm `allocated_rtpa`).
 
+## Review
+
+**Outcome:** added. International IST-3 acute stroke trial (`3,024` patients across `156` hospitals, `815` 6-month deaths = `27.0%`, `54` baseline features, random forest ROC AUC `0.790` vs `nihss` `0.746`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Confirm retaining randomized thrombolysis allocation (`treatment_arm`) as a baseline input.
+
+**Record judgment:** valid. High-quality multicenter stroke RCT with hospital-grouped splits (`probe group` split gap `+0.003`) complementing `international_stroke_trial_outcome`.
+
+**Issues for the curator:**
+
+1. **Keep randomized thrombolysis allocation (`treatment_arm`) as a feature?**
+
+   * **Problem:**
+     - Patients in IST-3 were randomized `1:1` to intravenous alteplase or open control, so retaining `treatment_arm` frames 6-month mortality prognosis under an assigned treatment plan[^1].
+     - Across `156` held-out hospitals, random forest scores ROC AUC `0.790` (linear `0.789`, `nihss` alone `0.746`) with near-zero group split gap (`+0.003`).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `treatment_arm` (implemented) | predicts 6-month mortality under assigned thrombolysis decision | matches clinical bedside treatment prognosis and retains all 3,024 patients | includes a randomized intervention indicator |
+     | B | Drop `treatment_arm` | predicts marginal risk across pooled arms | avoids treatment indicator | discards a known acute intervention |
+
+   * **Recommendation:** A, matching prognosis-under-treatment clinical framing used on `international_stroke_trial_outcome`. **Decision:** A or B?
+
+   [^1]: **USE-3** (Must): randomized treatment assignment is known at the acute stroke bedside decision point.
+
 ## Reference
 
 @article{ist32012benefits,

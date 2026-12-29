@@ -49,6 +49,47 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **`Too Small` locus diversity (`4` chroms, `7` genes, `39` positives)** under `TP-5`/`SPLIT-33`/`BIO-TP5` Tier 2; (2) **6 exact duplicate feature pairs** + **4 constant-when-nonnull columns** (`promoter_is_ubiquitous_uniform`, `re2g_is_self_promoter`, `re2g_ubiquitous_expressed_gene`, `abc_target_gene_is_expressed`); (3) `42.7%` overall NaN (`72.6%` on raw ChIP signals, `58.4%` on rE2G block, mild `r=+0.054` NaN-label correlation); (4) zero CRISPR readout leakage verified; open MIT license.
 - Priority: gap + (Github source thin, though biology/binary not), use case 0 (7 selected loci), source + (Nature 2021), shape 0 (`Tiny Data`, 4 chroms / 7 genes), risk - (only 4 chroms, 42.7% NaN, 4 constant & 6 duplicate cols) -> clamped to 1 for 2nd Tier.
 
+## Review
+
+**Outcome:** not added; too few independent genomic loci for valid grouped cross-validation. The 409-row immune stimulation CRISPRi screen concentrates 96.1% of pairs on `chr10` (89.2% on one gene, `PPIF`) and fails chromosome-blocked 3-fold splits with 14 single-class folds.
+
+**Main points:** Leave out as unsplittable under locus-blocked cross-validation (keep for external cross-cell-state transfer only)?
+
+**Record judgment:** valid `TBD -> 2nd Tier` (`Too Small`, `Selection Bias`). No standalone `dataset.py` was built because neither chromosome-blocked nor gene-blocked splits meet minimum minority-per-fold validity.
+
+**Issues for the curator:**
+
+1. **Leave out as a standalone benchmark due to unsplittable locus concentration?**
+
+   * **Problem:**
+     - Chromosome-blocked 3-fold splits (20 repeats x 3 folds) fail with 14 single-class test folds because `chr1` has only 2 rows (both positive) while `chr10` holds 393 of 409 rows (96.1%).
+     - Gene-blocked splits across the 7 genes leave 365 of 409 rows (89.2%) in `PPIF` and produce test folds with as few as 1 positive and 1 negative row (training on only 44 rows when `PPIF` is held out)[^1][^2].
+     - Grouping by the 5 immune cell states would place the same `PPIF` locus on both sides of every fold[^3].
+   * **Background:** Measured locus breakdown of the 409 pairs (39 positives, 9.54%) across chromosomes and genes:
+
+     | Grouping candidate | Groups | Largest group | Positives per group range | 20x3 split outcome |
+     |---|---|---|---|---|
+     | `chrom` | 4 | `chr10` (393 / 96.1%) | 2 to 29 (`chr1`: 2/2 pos) | 14/60 single-class test folds (error) |
+     | `gene_id` | 7 | `PPIF` (365 / 89.2%) | 0 to 28 (`IL2RA`: 0/26, `IL10`: 2/2) | 0 single-class; min 1 pos / 1 neg per test fold |
+     | `cell_type` | 5 | `Jurkat_anti-CD3_PMA_4hr` (98) | 5 to 10 | Leaks `PPIF` (68-78 rows/state) across all folds |
+
+     In addition, 295 of 409 pairs overlap physical BED intervals with `encode_re2g_enhancer_gene_crispri`, and the companion `gschwind_2026_heldout_crispri_e2g` benchmark covers 4,378 pairs across 22 chromosomes and 5 cell types[^4].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out (implemented) | No standalone definition; track for external transfer only | Avoids broken single-class folds and 1-positive test splits; covered at 10x scale by `gschwind_2026_heldout_crispri_e2g` | Loses stimulated immune cell-state perturbation as a standalone table |
+     | B | Add grouped by `gene_id` | Builds a 7-gene grouped definition | Retains immune-stimulation pairs in the collection | 89.2% of rows in one gene (`PPIF`); test folds drop to 1 positive and 44 training rows |
+
+   * **Recommendation:** A, leave out as a standalone benchmark and retain only as an external cross-study transfer evaluation set. **Decision:** A or B?
+
+   **Notes for the AI:** on B, build `datasets/_dev/biogaps/nasser_2021_immune_crispri_e2g/dataset.py` grouped on `gene_id`, dropping `promoter_is_ubiquitous_uniform`, `re2g_is_self_promoter`, `re2g_ubiquitous_expressed_gene`, `abc_target_gene_is_expressed` (`CLEAN-5`) plus 6 duplicate feature columns, and accept `groups_test_groups_few`, `groups_largest_share_high`, and `splits_test_minority_few`.
+
+   [^1]: **TP-5** (Must): every test fold must hold enough minority units for a stable score; single-positive folds fall below the minimum floor.
+   [^2]: **SPLIT-33** and **BIO-TP5** (Must): chromosome-grouped splits trigger unacceptable `splits_test_single_class` errors (14/60 folds), and gene-grouped splits drop to 1 minority row/test fold (below the Tier-1 floor of 5 minority units/fold).
+   [^3]: **LEAK-17** (Must): recurring genomic loci cannot straddle train and test splits when the use case generalizes to unseen regulatory loci.
+   [^4]: **PROV-6** (Should): substantial physical locus overlap with `encode_re2g_enhancer_gene_crispri`, while `gschwind_2026_heldout_crispri_e2g` spans 22 chromosomes.
+
 ## Reference
 
 @article{nasser2021genome,

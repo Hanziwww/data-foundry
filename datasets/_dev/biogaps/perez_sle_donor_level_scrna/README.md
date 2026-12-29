@@ -1,0 +1,456 @@
+---
+report_format: data-foundry-report-v2
+unique_name: perez_sle_donor_level_scrna
+container_format: 2
+checksum: v2:0ac83c465844645e441bec85c9e677d623542bc72a1a47bd9e34de8e66d06f6a
+build: null
+build_stale: false
+data:
+  n_rows: 223
+  n_features: 25508
+  dtypes:
+    category: 2
+    float32: 25497
+    float64: 11
+  n_test_dataset_rows: null
+task:
+  target: disease_binary
+  problem_type: binary_classification
+  metric: roc_auc
+  metric_origin: fallback
+  scoring_columns: null
+  split_regime: grouped_non_iid
+  stratify_on: disease_binary
+  time_on: null
+  group_on: pool
+  group_labels: per_sample
+  group_time_on: null
+  grouping:
+    prediction_unit: row
+    aggregation: null
+    context: none
+    n_groups: 3
+    test_groups_per_fold:
+      min: 1
+      max: 1
+splits:
+  n_repeats: 1
+  n_folds: 3
+  random_state: 4267
+  time_horizon: null
+  time_horizon_unit: null
+  time_gap: null
+  time_gap_unit: null
+  reason: 'Leave-one-pool-out grouped CV across the 3 mixed-class processing pools
+    (`n=223`: 162 SLE / 61 controls),
+
+    leaf `L-PLACE.groups`. Dropping 100%-control `Pool 1.0` (38/0) removes single-class
+    pool confounding and
+
+    guarantees valid ROC AUC in every held-out pool fold (min 7 controls in `Pool
+    3.0`).'
+  n_train:
+    min: 103
+    max: 197
+  n_test:
+    min: 26
+    max: 120
+bundle_checks:
+  ok: true
+  errors: []
+  warnings: []
+  infos: []
+  accepted:
+    dataset_duplicate_columns: 1,152 rare singleton/doubleton Ensembl gene pairs share
+      identical minimal UMI detection in the same 1-2 of 223 donors; all are distinct
+      Ensembl genes retained under CLEAN-22.
+    groups_test_groups_few: 3 mixed-class multiplexing pools (`Pool 2`, `Pool 3`,
+      `Pool 4`) are every non-degenerate processing pool in Perez et al. 2022 after
+      dropping 100%-control `Pool 1` (38/0); `probe group` (2,000-gene sample) confirms
+      real cross-pool transfer (across-pool LightGBM ROC AUC 0.923, Linear 0.752,
+      RF 0.712; IID vs grouped LGBM gap +0.023; full-gene Stage-B LGBM 0.939 / Linear
+      0.931 vs shuffled 0.468 / 0.465).
+    groups_largest_share_high: '`Pool 2` (n=120/223 = 53.8%, 108 SLE / 12 controls)
+      is a real clinical processing cohort from the original Science study, not a
+      catch-all bucket.'
+    splits_test_minority_few: Under 3-pool LOGO, `Pool 3` holds 7 healthy controls
+      (19 SLE / 7 ctrl), clearing the BioGAPs >=5 minority/fold floor (overall N_min=61
+      controls); models beat dummy on 100% of splits.
+decisions:
+- Dropped 100%-control `Pool 1.0` (38/0) and applied 3-pool leave-one-pool-out CV
+  (`n=223`)
+---
+
+# perez_sle_donor_level_scrna
+
+> Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
+
+Binary classification of `disease_binary`, scored with `roc_auc` on grouped splits by `pool`. 223 rows and 25,508 features. Source: Other (2022).
+
+Not built yet. The current definition gives checksum `v2:0ac83c465844645e441bec85c9e677d623542bc72a1a47bd9e34de8e66d06f6a`.
+
+## In brief
+
+**Question.** Does a blood donor have systemic lupus erythematosus (SLE) based on multiplexed PBMC scRNA-seq pseudobulk?
+
+**Use case.** An autoimmune rheumatology research team evaluates blood single-cell transcriptomic SLE signatures separating SLE patients from healthy controls across unseen multiplexed processing pools.
+
+**One row.** One unique donor's PBMC scRNA-seq pseudobulk profile from the 3 mixed-class multiplexing pools of Perez et al. 2022 (`Pools 2-4`, n=223: 162 SLE / 61 healthy controls after dropping 100%-control `Pool 1.0`).
+
+**Predicted.** Whether the donor has clinically diagnosed systemic lupus erythematosus ("Yes") vs healthy control ("No").
+
+**Known at prediction time.** Per-donor log1p-CPM normalized pseudobulk expression across active Ensembl genes (`pb_ENSG*`) and 11 PBMC cell-type proportions (`comp_*`).
+
+**What the test data stands for.** Leave-one-pool-out grouped CV across the 3 mixed-class multiplexing pools (`Pool 2.0`, `Pool 3.0`, `Pool 4.0`), holding out each processing pool to prevent pool-batch leakage.
+
+**Our changes to the source.** We drop 100%-control `Pool 1.0` (38 controls / 0 SLE) to eliminate single-class pool confounding (`n=223`), group splits by `pool` (3-pool LOGO), normalize raw UMI via per-donor log1p(CPM), drop zero-variance genes, secondary targets, and `shortcut_meta_*`, and decode `disease_binary` to No/Yes.
+
+> **Use case fit: approximate (a stand-in with a known gap).** Established SLE patients vs healthy controls (treatment/immunosuppression and case-control recruitment bias) with residual prevalence shift across the 3 remaining pools (`Pool 2.0` 108/12, `Pool 3.0` 19/7, `Pool 4.0` 35/42).
+
+## Files in this folder
+
+| file | what it is |
+|---|---|
+| [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
+| [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
+
+- The curation record, with the triage decision, its sources and the review: [`curation/records/perez_sle_donor_level_scrna.md`](../../../../curation/records/perez_sle_donor_level_scrna.md)
+- The original source: <https://doi.org/10.1126/science.abf1970>
+- A copy (CZ CELLxGENE Discover Perez 2022 SLE Atlas (via BioGAPs SC2_PEREZ_2022_SLE)): <https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174188>
+- The collection this folder belongs to: [`biogaps/CHANGELOG.md`](../CHANGELOG.md)
+
+## Rebuild
+
+`dataset.py` reads its raw files from `local-data-warehouse/perez_sle_donor_level_scrna/`. To get them:
+
+```text
+Perez et al. 2022 SLE PBMC donor-level pseudobulk curated as BioGAPs `SC2_PEREZ_2022_SLE`.
+Link locally via `_biogaps_utils.ensure_warehouse_link("perez_sle_donor_level_scrna", "SC2_PEREZ_2022_SLE")`.
+```
+
+Then, from the repository root:
+
+```bash
+.venv/bin/python -m data_foundry.curation.cli dataset check datasets/_dev/biogaps/perez_sle_donor_level_scrna   # pipeline and checks, no UUID; rewrites this page
+.venv/bin/python -m data_foundry.curation.cli dataset build datasets/_dev/biogaps/perez_sle_donor_level_scrna   # also saves the container and records its UUID
+```
+
+Only curators run `build`, when the dataset ships.
+
+## Dataset and task
+
+| field | value |
+|---|---|
+| source | Other: https://doi.org/10.1126/science.abf1970 |
+| year | 2022 |
+| domain | medical & healthcare |
+| license | CC BY 4.0 (CZ CELLxGENE Discover / GEO GSE174188) |
+| data_tags | Non-IID, Grouped, UnseenGroup |
+| reference | perez2022single |
+| copy: CZ CELLxGENE Discover Perez 2022 SLE Atlas (via BioGAPs SC2_PEREZ_2022_SLE) | Other (2022): https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174188; license: CC BY 4.0 |
+| rows x columns | 223 x 25,510 |
+| task.target | disease_binary |
+| task.problem_type | binary_classification |
+| task.metric | roc_auc |
+| task.split_regime | grouped_non_iid |
+| task.stratify_on | disease_binary |
+| task.group_on | pool |
+| task.group_labels | per_sample |
+
+**Metric**
+
+| field | value |
+|---|---|
+| name | `roc_auc` (standard; takes proba; higher is better) |
+| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
+| definition | area under the ROC curve |
+| reason | Perez et al. 2022 (Science) focuses on cell-type-specific eQTLs and SLE signatures without fixing a single supervised benchmark criterion; ROC AUC is the binary fallback. |
+
+<details>
+<summary>Feature types: 2 categorical, 0 string, 0 datetime</summary>
+
+- categorical (2): `pool`, `disease_binary`
+- string (0): none
+- datetime (0): none
+
+</details>
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{perez2022single,
+  title={Single-cell RNA-seq reveals cell type-specific molecular and genetic associations to lupus},
+  author={Perez, Richard K and Gordon, M Grace and Subramaniam, Meena and Kim, Min Cheol and Hartoularos, George C and Targ, Sasha and Sun, Yang and Ogorodnikov, Anton and Bueno, Raymund and Lu, Andrew and others},
+  journal={Science},
+  volume={376},
+  number={6589},
+  pages={eabf1970},
+  year={2022},
+  doi={10.1126/science.abf1970}
+}
+```
+
+</details>
+
+## Sample rows
+
+The first 5 of 223 rows of the final frame (random rows: the frame is shuffled); 12 of 25,510 columns, the target first. Cells are cut at 40 characters.
+
+| disease_binary | comp_B_cell | comp_CD4_positive_alpha_beta_T_cell | comp_CD8_positive_alpha_beta_T_cell | comp_classical_monocyte | comp_conventional_dendritic_cell | comp_lymphocyte | comp_natural_killer_cell | comp_non_classical_monocyte | comp_plasmablast | comp_plasmacytoid_dendritic_cell | comp_progenitor_cell |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Yes | 0.124736 | 0.283902 | 0.289339 | 0.267593 | 0.00634249 | 0.00634249 | 0.00755059 | 0.0102688 | 0.00211416 | 0.00181214 | 0 |
+| Yes | 0.00941205 | 0.447378 | 0.211832 | 0.226745 | 0.0136903 | 0.00513385 | 0.0440044 | 0.0387483 | 0.000244469 | 0.00207799 | 0.000733407 |
+| Yes | 0.129603 | 0.48595 | 0.19719 | 0.127422 | 0.0121124 | 0.00242248 | 0.0210756 | 0.0205911 | 0.000968992 | 0.00242248 | 0.000242248 |
+| Yes | 0.128364 | 0.254141 | 0.160455 | 0.255176 | 0.0113872 | 0.00646998 | 0.100155 | 0.0786749 | 0.00207039 | 0.00232919 | 0.000776398 |
+| Yes | 0.264417 | 0.120124 | 0.2905 | 0.202441 | 0.00670017 | 0.0421153 | 0.024647 | 0.041876 | 0.00335008 | 0.00335008 | 0.000478583 |
+
+## Curation notes
+
+We start from BioGAPs Tier-A `SC2_PEREZ_2022_SLE` (`261` unique donors x `30,194` columns).
+
+- Multiplexing pool confounding fix (`LEAK-15`): `shortcut_meta_pool` is severely class-imbalanced in the raw
+  cohort (`Pool 1.0`: 38 ctrl / 0 SLE [100% control]; `Pool 2.0`: 108 SLE / 12 ctrl; `Pool 3.0`: 19 SLE / 7
+  ctrl; `Pool 4.0`: 35 SLE / 42 ctrl). We drop 100%-control `Pool 1.0` (38 rows) and hold out whole
+  processing pools via leave-one-pool-out grouped CV across the 3 mixed-class pools (`n=223`: 162 SLE / 61
+  controls, min 7 controls in `Pool 3.0` >= 5 Tier-1 floor), eliminating pool-batch leakage.
+- Features: active `pb_ENSG*` transformed via strictly per-donor row-wise `log1p(CPM)` + `11` `comp_*`
+  proportions (`LEAK-27` note). Dropped: `disease_status`, `disease_severity`, `n_cells_donor`, all
+  `shortcut_meta_*` columns (retaining `pool` solely as group key), IDs, and zero-variance genes.
+- Time basis: UnseenGroup: a blood SLE classifier must generalize across unseen multiplexed scRNA-seq processing pools rather than relying on pool-level batch shortcuts; per-sample draw dates are not released.
+
+## Splits
+
+Leave one group out: one repeat of 3 folds, fold i testing the i-th group of `pool` (pool_2, pool_3, pool_4) and training on all the others.
+
+Leave-one-pool-out grouped CV across the 3 mixed-class processing pools (`n=223`: 162 SLE / 61 controls),
+leaf `L-PLACE.groups`. Dropping 100%-control `Pool 1.0` (38/0) removes single-class pool confounding and
+guarantees valid ROC AUC in every held-out pool fold (min 7 controls in `Pool 3.0`).
+
+1 repeat(s) x 3 fold(s) with seed 4267; train 103 to 197 rows, test 26 to 120 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+| repeat | fold | n_train | n_test |
+|---|---|---|---|
+| 0 | 0 | 103 | 120 |
+| 0 | 1 | 197 | 26 |
+| 0 | 2 | 146 | 77 |
+
+## Group structure
+
+One group is a multiplexed scRNA-seq processing pool (`shortcut_meta_pool`: `pool_2`, `pool_3`, `pool_4`;
+26 to 120 donors per pool, each containing both SLE cases and healthy controls after dropping
+100%-control `Pool 1.0`). Whole processing pools are held out via leave-one-pool-out CV.
+
+| field | value |
+|---|---|
+| group column | `pool` |
+| labels | per_sample |
+| order inside a group | none |
+| prediction unit | row |
+| known about a group when predicting | none |
+
+| statistic | value |
+|---|---|
+| groups | 3 |
+| rows per group (min / median / max) | 26 / 77.0 / 120 |
+| largest group | 53.8% of the rows |
+| test groups per fold | 1 |
+| groups of two or more rows with a single label | 0.0% |
+| nearest neighbour in the same group | 78.5% of the rows (chance: 42.0%) |
+| label variance explained by the group | 0.21 (shuffled groups: 0.00) |
+
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
+
+## Decisions
+
+### 1. Dropped 100%-control `Pool 1.0` (38/0) and applied 3-pool leave-one-pool-out CV (`n=223`)
+
+Pool 1.0 holds exclusively healthy controls (38/0), creating severe batch-by-class confounding (`LEAK-15`) and preventing valid 4-pool LOGO; dropping Pool 1.0 and holding out Pools 2, 3, and 4 via LOGO (`n=223`: 162 SLE / 61 controls) blocks multiplexing-pool batch shortcuts.
+
+| shortcut_meta_pool | rows | sle | control | sle_rate | kept_in_logo |
+|---|---|---|---|---|---|
+| 1.0 | 38 | 0 | 38 | 0 | False |
+| 2.0 | 120 | 108 | 12 | 0.9 | True |
+| 3.0 | 26 | 19 | 7 | 0.731 | True |
+| 4.0 | 77 | 35 | 42 | 0.455 | True |
+
+## Bundle checks
+
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+
+
+Accepted on purpose:
+
+- `dataset_duplicate_columns`: 1,152 rare singleton/doubleton Ensembl gene pairs share identical minimal UMI detection in the same 1-2 of 223 donors; all are distinct Ensembl genes retained under CLEAN-22.
+- `groups_test_groups_few`: 3 mixed-class multiplexing pools (`Pool 2`, `Pool 3`, `Pool 4`) are every non-degenerate processing pool in Perez et al. 2022 after dropping 100%-control `Pool 1` (38/0); `probe group` (2,000-gene sample) confirms real cross-pool transfer (across-pool LightGBM ROC AUC 0.923, Linear 0.752, RF 0.712; IID vs grouped LGBM gap +0.023; full-gene Stage-B LGBM 0.939 / Linear 0.931 vs shuffled 0.468 / 0.465).
+- `groups_largest_share_high`: `Pool 2` (n=120/223 = 53.8%, 108 SLE / 12 controls) is a real clinical processing cohort from the original Science study, not a catch-all bucket.
+- `splits_test_minority_few`: Under 3-pool LOGO, `Pool 3` holds 7 healthy controls (19 SLE / 7 ctrl), clearing the BioGAPs >=5 minority/fold floor (overall N_min=61 controls); models beat dummy on 100% of splits.
+
+## Data checks
+
+### Feature summary
+
+<details>
+<summary>Show the table (25,510 rows)</summary>
+
+| index | dtype | n_missing | pct_missing | n_unique | examples |
+|---|---|---|---|---|---|
+| disease_binary | category | 0 | 0 | 2 | Yes, No |
+| pool | category | 0 | 0 | 3 | pool_2, pool_4, pool_3 |
+| pb_ENSG00000243485 | float32 | 0 | 0 | 2 | 0.0, 0.048 |
+| pb_ENSG00000239945 | float32 | 0 | 0 | 26 | 0.0, 0.0304, 0.1709, 0.1021, 0.071, 0.0485, 0.0786, 0.0667, 0.1047, 0.0437 |
+| pb_ENSG00000241599 | float32 | 0 | 0 | 5 | 0.0, 0.0304, 0.1022, 0.0848, 0.2128 |
+| pb_ENSG00000228463 | float32 | 0 | 0 | 223 | 2.0711, 2.4189, 1.95, 2.4296, 2.0398, 2.1415, 1.9387, 1.6285, 1.7239, 2.0171 |
+| pb_ENSG00000237094 | float32 | 0 | 0 | 191 | 0.0, 0.456, 0.2978, 0.3581, 0.7371, 0.4838, 0.1996, 0.101, 0.205, 0.1983 |
+| pb_ENSG00000230021 | float32 | 0 | 0 | 63 | 0.0, 0.1094, 0.0832, 0.1669, 0.0731, 0.1235, 0.0982, 0.0938, 0.1297, 0.053 |
+| pb_ENSG00000229905 | float32 | 0 | 0 | 8 | 0.0, 0.0503, 0.0704, 0.1006, 0.0872, 0.051, 0.1309, 0.0429 |
+| pb_ENSG00000228327 | float32 | 0 | 0 | 223 | 1.4966, 1.4164, 1.5391, 1.7758, 1.9772, 1.4619, 0.8676, 1.3759, 0.9864, 1.0969 |
+| pb_ENSG00000237491 | float32 | 0 | 0 | 223 | 0.8203, 0.9404, 0.7812, 1.265, 0.9383, 0.366, 0.4931, 0.9817, 0.7746, 1.0969 |
+| pb_ENSG00000177757 | float32 | 0 | 0 | 76 | 0.0, 0.16, 0.1669, 0.101, 0.0731, 0.1434, 0.2782, 0.1154, 0.0982, 0.1581 |
+| pb_ENSG00000225880 | float32 | 0 | 0 | 223 | 1.1249, 1.0969, 1.2144, 1.7123, 1.106, 1.6048, 1.2051, 1.5185, 1.2275, 1.7086 |
+| pb_ENSG00000230368 | float32 | 0 | 0 | 223 | 0.7129, 1.7375, 1.5842, 1.6789, 1.2933, 1.4619, 1.7171, 1.7003, 1.787, 1.9048 |
+| pb_ENSG00000272438 | float32 | 0 | 0 | 4 | 0.0, 0.1763, 0.0526, 0.0429 |
+| pb_ENSG00000223764 | float32 | 0 | 0 | 3 | 0.0, 0.0304, 0.1422 |
+| pb_ENSG00000187634 | float32 | 0 | 0 | 73 | 0.0, 0.1094, 0.3099, 0.101, 0.3357, 0.0657, 0.0834, 0.0797, 0.0885, 0.0503 |
+| pb_ENSG00000188976 | float32 | 0 | 0 | 223 | 3.3858, 3.2302, 3.2613, 3.5011, 3.4094, 3.2653, 3.269, 3.4642, 3.2969, 3.3648 |
+| pb_ENSG00000187961 | float32 | 0 | 0 | 222 | 0.0, 0.5267, 0.4744, 0.4983, 0.5462, 0.5754, 0.1996, 0.426, 0.9232, 0.2565 |
+| pb_ENSG00000187583 | float32 | 0 | 0 | 219 | 0.0, 0.6546, 0.3602, 0.6212, 0.6462, 0.7367, 0.5085, 0.426, 0.6862, 0.5056 |
+| pb_ENSG00000187642 | float32 | 0 | 0 | 32 | 0.0, 0.0797, 0.0798, 0.0823, 0.2261, 0.102, 0.0485, 0.2831, 0.1763, 0.1002 |
+| pb_ENSG00000272512 | float32 | 0 | 0 | 150 | 0.0, 0.2079, 0.0832, 0.1022, 0.1669, 0.2709, 0.3751, 0.0706, 0.2924, 0.0996 |
+| pb_ENSG00000188290 | float32 | 0 | 0 | 223 | 1.3581, 2.6397, 2.7703, 3.4331, 3.2296, 2.0604, 3.3505, 3.1869, 3.0803, 3.0916 |
+| pb_ENSG00000224969 | float32 | 0 | 0 | 57 | 0.0, 0.0832, 0.1446, 0.0706, 0.1249, 0.1351, 0.0996, 0.0598, 0.1709, 0.0503 |
+| pb_ENSG00000187608 | float32 | 0 | 0 | 223 | 5.3787, 5.017, 4.9182, 6.3347, 6.8485, 4.6958, 5.9971, 5.9619, 6.3486, 5.1225 |
+| pb_ENSG00000188157 | float32 | 0 | 0 | 218 | 0.0, 0.5927, 0.5769, 0.9689, 1.2496, 0.1996, 0.671, 0.8926, 0.8078, 0.5098 |
+| pb_ENSG00000273443 | float32 | 0 | 0 | 17 | 0.0, 0.0832, 0.1669, 0.0415, 0.2272, 0.0693, 0.2021, 0.1752, 0.0524, 0.0526 |
+| pb_ENSG00000237330 | float32 | 0 | 0 | 10 | 0.0, 0.0304, 0.0451, 0.0923, 0.1328, 0.0396, 0.0646, 0.1179, 0.0547, 0.0555 |
+| pb_ENSG00000131591 | float32 | 0 | 0 | 223 | 1.2647, 1.2814, 1.2764, 0.9689, 1.204, 1.2327, 1.1048, 1.1866, 1.2487, 1.2219 |
+| pb_ENSG00000223823 | float32 | 0 | 0 | 114 | 0.0, 0.16, 0.1022, 0.4838, 0.3216, 0.1365, 0.1249, 0.1855, 0.1351, 0.0996 |
+| pb_ENSG00000272141 | float32 | 0 | 0 | 29 | 0.0, 0.0822, 0.1058, 0.0451, 0.1022, 0.0923, 0.0462, 0.0738, 0.0832, 0.1381 |
+| pb_ENSG00000205231 | float32 | 0 | 0 | 33 | 0.0, 0.1446, 0.1274, 0.2319, 0.1058, 0.0756, 0.0947, 0.134, 0.1047, 0.0832 |
+| pb_ENSG00000162571 | float32 | 0 | 0 | 168 | 0.0, 0.2079, 0.16, 0.3581, 0.3099, 0.101, 0.3751, 0.0706, 0.2358, 0.1274 |
+| pb_ENSG00000186891 | float32 | 0 | 0 | 223 | 1.7267, 2.4266, 2.3175, 2.5641, 2.1177, 1.5594, 2.054, 2.0181, 2.3236, 1.6073 |
+| pb_ENSG00000186827 | float32 | 0 | 0 | 223 | 2.7297, 2.4789, 2.9713, 2.8535, 2.2408, 2.1921, 2.6132, 2.5639, 2.7673, 1.6593 |
+| pb_ENSG00000078808 | float32 | 0 | 0 | 223 | 3.8475, 3.486, 3.5215, 3.8984, 3.9517, 3.5561, 3.7678, 3.9272, 3.7655, 3.9266 |
+| pb_ENSG00000176022 | float32 | 0 | 0 | 223 | 2.207, 1.3734, 1.306, 1.315, 1.204, 1.018, 1.1728, 1.2537, 1.2898, 0.9013 |
+| pb_ENSG00000184163 | float32 | 0 | 0 | 222 | 0.0, 0.38, 0.419, 0.4983, 0.1669, 0.6593, 0.1996, 0.101, 0.4743, 1.1142 |
+| pb_ENSG00000260179 | float32 | 0 | 0 | 207 | 0.0, 0.2079, 0.2313, 0.3581, 0.1669, 0.366, 0.101, 0.265, 0.3637, 0.1249 |
+| pb_ENSG00000160087 | float32 | 0 | 0 | 223 | 3.6491, 3.5276, 3.7483, 3.4273, 3.5026, 3.6916, 3.6452, 3.3188, 3.8925, 3.5642 |
+| pb_ENSG00000230415 | float32 | 0 | 0 | 99 | 0.0, 0.1022, 0.1669, 0.1446, 0.1413, 0.1351, 0.0834, 0.0797, 0.1163, 0.1709 |
+| pb_ENSG00000162572 | float32 | 0 | 0 | 208 | 0.0, 0.38, 0.3602, 0.2799, 0.435, 0.383, 0.366, 0.1927, 0.5645, 0.3116 |
+| pb_ENSG00000131584 | float32 | 0 | 0 | 223 | 2.5926, 2.1655, 2.3591, 2.2553, 2.0599, 2.0319, 2.295, 2.5402, 2.2871, 2.4312 |
+| pb_ENSG00000169972 | float32 | 0 | 0 | 223 | 2.1414, 1.9312, 2.0238, 2.1122, 2.408, 2.0319, 2.1451, 2.0957, 2.2019, 2.1648 |
+| pb_ENSG00000127054 | float32 | 0 | 0 | 223 | 3.2872, 3.0503, 3.2817, 3.2607, 3.399, 3.2134, 3.3579, 3.1518, 3.445, 3.3648 |
+| pb_ENSG00000224051 | float32 | 0 | 0 | 223 | 2.1138, 2.0039, 2.1316, 2.1339, 1.8871, 2.3085, 2.1817, 1.9769, 2.5974, 2.118 |
+| pb_ENSG00000169962 | float32 | 0 | 0 | 161 | 0.0, 0.2079, 0.3602, 0.1022, 0.2709, 0.101, 0.0731, 0.1365, 0.1249, 0.1274 |
+| pb_ENSG00000107404 | float32 | 0 | 0 | 223 | 1.0867, 0.9737, 0.9612, 1.0355, 0.8085, 0.844, 0.7741, 0.9528, 1.1611, 1.0969 |
+| pb_ENSG00000162576 | float32 | 0 | 0 | 200 | 0.0, 1.0372, 0.2799, 0.5462, 0.2709, 0.9112, 0.6068, 0.9303, 0.8458, 0.0657 |
+| pb_ENSG00000175756 | float32 | 0 | 0 | 223 | 4.801, 4.7498, 4.6258, 4.8274, 4.9186, 4.6918, 4.8153, 4.654, 4.8718, 4.7295 |
+| pb_ENSG00000221978 | float32 | 0 | 0 | 223 | 3.3128, 2.9556, 3.1706, 3.1658, 3.4741, 3.13, 3.1625, 3.1551, 3.4093, 3.4443 |
+| pb_ENSG00000224870 | float32 | 0 | 0 | 223 | 2.5209, 2.2603, 2.2961, 2.176, 2.0194, 2.4703, 2.3369, 2.0957, 2.3656, 2.0518 |
+| pb_ENSG00000242485 | float32 | 0 | 0 | 223 | 4.8208, 4.8053, 4.6311, 4.7021, 4.7122, 4.6671, 4.7659, 4.4189, 4.7568, 4.5803 |
+| pb_ENSG00000272455 | float32 | 0 | 0 | 211 | 0.0, 0.456, 0.3602, 0.4307, 0.6462, 0.383, 0.1996, 0.426, 0.3751, 0.6681 |
+| pb_ENSG00000235098 | float32 | 0 | 0 | 181 | 0.0, 0.2313, 0.2799, 0.435, 0.1996, 0.1927, 0.205, 0.5866, 0.5184, 0.1351 |
+| pb_ENSG00000179403 | float32 | 0 | 0 | 17 | 0.0, 0.0798, 0.0938, 0.0756, 0.071, 0.1366, 0.0667, 0.1124, 0.1063, 0.0526 |
+| pb_ENSG00000215915 | float32 | 0 | 0 | 221 | 0.0, 0.456, 0.6245, 0.7307, 0.8974, 0.6593, 0.1996, 0.7741, 1.1146, 0.6681 |
+| pb_ENSG00000160072 | float32 | 0 | 0 | 223 | 1.767, 1.4972, 1.4672, 1.7758, 2.0398, 1.2951, 1.7545, 1.9118, 1.6137, 1.9244 |
+| pb_ENSG00000197785 | float32 | 0 | 0 | 223 | 1.767, 1.7527, 1.7469, 2.0672, 2.2892, 1.6048, 1.8591, 1.7673, 1.6703, 1.7784 |
+| pb_ENSG00000160075 | float32 | 0 | 0 | 223 | 4.8282, 4.7528, 4.9291, 4.849, 4.7233, 4.8678, 5.0827, 4.8971, 4.8509, 4.9887 |
+
+(25,450 more rows not shown)
+
+</details>
+
+### Target distribution
+
+| disease_binary | count | pct |
+|---|---|---|
+| Yes | 162 | 72.65 |
+| No | 61 | 27.35 |
+
+### Numeric features
+
+<details>
+<summary>Show the table (25,508 rows)</summary>
+
+| index | count | mean | std | min | max |
+|---|---|---|---|---|---|
+| comp_B_cell | 223 | 0.119749 | 0.0790512 | 0 | 0.459176 |
+| comp_CD4_positive_alpha_beta_T_cell | 223 | 0.28852 | 0.12065 | 0.023362 | 0.609649 |
+| comp_CD8_positive_alpha_beta_T_cell | 223 | 0.197577 | 0.0913033 | 0.0414986 | 0.64165 |
+| comp_classical_monocyte | 223 | 0.25537 | 0.118361 | 0.0219256 | 0.690496 |
+| comp_conventional_dendritic_cell | 223 | 0.013621 | 0.00751054 | 0 | 0.0436173 |
+| comp_lymphocyte | 223 | 0.0072594 | 0.00731832 | 0 | 0.0421153 |
+| comp_natural_killer_cell | 223 | 0.0731655 | 0.043846 | 0.000940026 | 0.222809 |
+| comp_non_classical_monocyte | 223 | 0.0395368 | 0.0249892 | 0.00219298 | 0.144727 |
+| comp_plasmablast | 223 | 0.00120839 | 0.00163898 | 0 | 0.0113422 |
+| comp_plasmacytoid_dendritic_cell | 223 | 0.00332019 | 0.00246604 | 0 | 0.0139481 |
+| comp_progenitor_cell | 223 | 0.000673725 | 0.000641977 | 0 | 0.00397675 |
+| pb_ENSG00000243485 | 223 | 0.000215132 | 0.0032126 | 0 | 0.0479744 |
+| pb_ENSG00000239945 | 223 | 0.0100094 | 0.033007 | 0 | 0.233335 |
+| pb_ENSG00000241599 | 223 | 0.00192885 | 0.0168463 | 0 | 0.212792 |
+| pb_ENSG00000228463 | 223 | 2.05066 | 0.279695 | 0.724997 | 3.02937 |
+| pb_ENSG00000237094 | 223 | 0.226401 | 0.155981 | 0 | 0.737139 |
+| pb_ENSG00000230021 | 223 | 0.0312716 | 0.0589867 | 0 | 0.277155 |
+| pb_ENSG00000229905 | 223 | 0.0023918 | 0.0143207 | 0 | 0.130938 |
+| pb_ENSG00000228327 | 223 | 1.58181 | 0.376632 | 0 | 2.70066 |
+| pb_ENSG00000237491 | 223 | 0.93067 | 0.252515 | 0.287191 | 1.66575 |
+| pb_ENSG00000177757 | 223 | 0.0409992 | 0.0704857 | 0 | 0.357676 |
+| pb_ENSG00000225880 | 223 | 1.30157 | 0.245513 | 0 | 1.89486 |
+| pb_ENSG00000230368 | 223 | 1.55231 | 0.36304 | 0.603834 | 2.46201 |
+| pb_ENSG00000272438 | 223 | 0.00121899 | 0.0126228 | 0 | 0.176346 |
+| pb_ENSG00000223764 | 223 | 0.000774071 | 0.00973137 | 0 | 0.142248 |
+| pb_ENSG00000187634 | 223 | 0.0387918 | 0.0698121 | 0 | 0.340381 |
+| pb_ENSG00000188976 | 223 | 3.30066 | 0.210897 | 2.20236 | 3.75494 |
+| pb_ENSG00000187961 | 223 | 0.588317 | 0.191933 | 0 | 1.04755 |
+| pb_ENSG00000187583 | 223 | 0.548796 | 0.23531 | 0 | 1.85069 |
+| pb_ENSG00000187642 | 223 | 0.0156463 | 0.0445188 | 0 | 0.283107 |
+| pb_ENSG00000272512 | 223 | 0.160103 | 0.166081 | 0 | 0.773907 |
+| pb_ENSG00000188290 | 223 | 3.0431 | 0.619715 | 1.17507 | 4.42046 |
+| pb_ENSG00000224969 | 223 | 0.0330257 | 0.0735221 | 0 | 0.444422 |
+| pb_ENSG00000187608 | 223 | 5.7627 | 0.877566 | 4.38108 | 7.84121 |
+| pb_ENSG00000188157 | 223 | 0.660627 | 0.341172 | 0 | 1.67349 |
+| pb_ENSG00000273443 | 223 | 0.0077258 | 0.0343753 | 0 | 0.285338 |
+| pb_ENSG00000237330 | 223 | 0.00283781 | 0.015455 | 0 | 0.132824 |
+| pb_ENSG00000131591 | 223 | 1.17035 | 0.185368 | 0.562669 | 1.67299 |
+| pb_ENSG00000223823 | 223 | 0.0930491 | 0.126221 | 0 | 0.572151 |
+| pb_ENSG00000272141 | 223 | 0.0112658 | 0.0331149 | 0 | 0.226812 |
+| pb_ENSG00000205231 | 223 | 0.0159914 | 0.0442524 | 0 | 0.231892 |
+| pb_ENSG00000162571 | 223 | 0.177432 | 0.148545 | 0 | 0.827186 |
+| pb_ENSG00000186891 | 223 | 2.26442 | 0.429876 | 1.1012 | 3.76211 |
+| pb_ENSG00000186827 | 223 | 2.5441 | 0.433873 | 1.36292 | 3.92221 |
+| pb_ENSG00000078808 | 223 | 3.84269 | 0.225717 | 2.83865 | 4.28165 |
+| pb_ENSG00000176022 | 223 | 1.36389 | 0.279638 | 0.403105 | 2.20704 |
+| pb_ENSG00000184163 | 223 | 0.430654 | 0.17973 | 0 | 1.18358 |
+| pb_ENSG00000260179 | 223 | 0.257519 | 0.154237 | 0 | 0.785057 |
+| pb_ENSG00000160087 | 223 | 3.60196 | 0.140945 | 3.20766 | 3.92321 |
+| pb_ENSG00000230415 | 223 | 0.0502347 | 0.0657234 | 0 | 0.24786 |
+| pb_ENSG00000162572 | 223 | 0.32651 | 0.179547 | 0 | 1.30348 |
+| pb_ENSG00000131584 | 223 | 2.297 | 0.201515 | 1.30348 | 2.71229 |
+| pb_ENSG00000169972 | 223 | 2.06158 | 0.239813 | 0 | 2.5435 |
+| pb_ENSG00000127054 | 223 | 3.25837 | 0.151843 | 2.81728 | 3.60454 |
+| pb_ENSG00000224051 | 223 | 1.99992 | 0.233431 | 1.24488 | 2.59743 |
+| pb_ENSG00000169962 | 223 | 0.134098 | 0.130372 | 0 | 0.780929 |
+| pb_ENSG00000107404 | 223 | 0.964608 | 0.198157 | 0 | 1.41347 |
+| pb_ENSG00000162576 | 223 | 0.397463 | 0.321638 | 0 | 1.53551 |
+| pb_ENSG00000175756 | 223 | 4.80532 | 0.143943 | 4.4608 | 5.18322 |
+| pb_ENSG00000221978 | 223 | 3.23626 | 0.194502 | 2.7763 | 3.72941 |
+
+(25,448 more rows not shown)
+
+</details>
+
+### Categorical features
+
+| column | rank | value | count | pct |
+|---|---|---|---|---|
+| disease_binary | 1 | Yes | 162 | 72.65 |
+| disease_binary | 2 | No | 61 | 27.35 |
+| pool | 1 | pool_2 | 120 | 53.81 |
+| pool | 2 | pool_4 | 77 | 34.53 |
+| pool | 3 | pool_3 | 26 | 11.66 |
+
+## Build
+
+Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.

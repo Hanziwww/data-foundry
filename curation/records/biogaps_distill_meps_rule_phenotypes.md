@@ -44,6 +44,31 @@ type_adapter_id: curation-record-v1
 - Metric: rule-distillation fidelity + gold PPV/AUROC inside BioGAPs distillation track only.
 - Risks for /add-dataset: rejected under `SEL-5`, `SEL-7`, `PROV-6`, `BIO-DISTILL`; note survey weights `longwt`/`varstr`/`varpsu` must never enter `X` (`LEAK-41`/`MET-16`).
 
+## Review
+
+**Outcome:** not added; excluded from Data Foundry v2 supervised definitions as a deterministic Year-1 ICD-10/Rx rule-distillation teacher whose prospective Year-2 utilization outcomes duplicate already-curated MEPS clinical records, with the full specification preserved in `datasets/_dev/biogaps/_nonstandard_genomics_chem.md`.
+
+**Main points:** Confirm excluding `MEPS_RULE_PHENOTYPES` on deterministic rule-target, concurrent-diagnosis, and MEPS-duplication grounds.
+
+**Issues for the curator:**
+
+1. **Confirm excluding `biogaps_distill_meps_rule_phenotypes` as a Year-1 rule teacher duplicating MEPS clinical benchmarks?**
+
+   * **Problem:**
+     - The six Year-1 targets (`rule_t2d`, `rule_htn`, `rule_asthma_copd`, `rule_ihd_chd`, `rule_hyperlipidemia`, `rule_depression_anxiety`) across `34,573` MEPS Panels 23–27 adults are deterministic ICD-10-CM plus Multum Rx boolean rules representing already-diagnosed concurrent chronic conditions[^1].
+     - Prospective Year-2 utilization outcomes (`gold_y2_any_inpatient_or_er`, `17.8%` positive) duplicate the longitudinal MEPS benchmarks already curated under `meps_total_healthcare_expenditure` and `meps_icd10_rx_timelines_utilization`[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep excluded as `No` (implemented) | keeps rule distillation strictly isolated in the non-standard specification | avoids deterministic rule targets, concurrent already-diagnosed labels, and MEPS cohort duplication | no standalone v2 container for computable-phenotype rule distillation |
+     | B | Ship Year-2 inpatient/ER utilization from non-rule inputs | turns the table into a prospective utilization binary task | uses genuine prospective Year-2 labels | duplicates existing curated MEPS clinical utilization datasets on the same panels |
+
+   * **Recommendation:** A, keeping `biogaps_distill_meps_rule_phenotypes` excluded as `No`. **Decision:** A or B?
+
+   [^1]: **SEL-5** and **SEL-7**: deterministic computable-phenotype rules and concurrent already-known chronic diagnoses are excluded from supervised predictive benchmarks.
+   [^2]: **PROV-6** and BioGAPs anti-circularity isolation: prospective Year-2 MEPS utilization is already covered in the clinical track, and rule-teacher outputs stay isolated.
+
 ## Reference
 
 @misc{ahrq2023meps,

@@ -49,6 +49,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **CRITICAL direct-leak columns (`LEAK-10`)**: MUST drop `outcome_sledai_2k`, `outcome_disease_activity` (NaN in all 86 Healthy controls!), and `outcome_ln_group` (`'Healthy'` for all 86 controls -> 100% leak); (2) **Batch & sex confounding (`LEAK-14`, `Class-dependent Recording`)**: `batch_id` differs sharply by class (`Batch_A` 82.1% SLE vs `Batch_B` 56.4% SLE, `chi2_p=1.65e-06`) and `clin_sex` is strongly skewed (`p=2.18e-05`) -> drop `batch_id` from `X` and report cross-batch (`Batch_A` <-> `Batch_B`) transfer check; (3) consider alternative within-SLE clinical target (`outcome_disease_activity` active vs remission among the 260 SLE patients, or lupus nephritis `outcome_ln_group`) to resolve `SEL-7` healthy-control bias; (4) zero global z-score leak verified (`frac_z_like=0.0`, median mean 9.58, std 0.45). Open CC-BY-4.0 Zenodo download.
 - Priority: gap 0, use case 0 (case-control established SLE vs healthy volunteers, `BIO-CC` approximate), source + (*JCI Insight* + CC-BY-4.0 Zenodo), shape + (346 samples, 7,288 un-scaled aptamers), risk - (`Batch_A`/`Batch_B` class confounding `p=1.65e-06` and case-control `Selection Bias`).
 
+## Review
+
+**Outcome:** added. Plasma SomaScan 7K lupus cohort with direct clinical activity leaks removed and 2-batch provenance preserved; curator weighs case-control design and batch class-rate shift.
+
+**Main points:** Keep despite 2-batch SLE prevalence shift (`Batch_A` 82.1% vs `Batch_B` 56.4%) and case-control design, or retire?
+
+**Record judgment:** valid after stripping direct `outcome_*` leaks (`SLEDAI-2K`, `disease_activity`, `ln_group`). Two batches are too few for group CV, so `batch` is kept strictly as a provenance non-feature; official probes confirm zero flags (Linear AUROC 0.991, RF 0.955 vs 1-feature 0.842).
+
+**Issues for the curator:**
+
+1. **Keep the SomaScan 7K SLE cohort with `batch` as a non-feature despite the 2-batch prevalence shift?**
+
+   * **Problem:**
+     - `Batch_A` contains 82.1% SLE cases versus 56.4% in `Batch_B` (chi2 p = 1.65e-06), so batch-level proteomic drift could partially correlate with diagnosis in random CV[^1].
+     - Only two batches exist, preventing repeated grouped CV, and the comparator group consists of healthy controls rather than rheumatology mimics[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep IID with `batch` non-feature (implemented) | N=346 across 7,288 SomaScan aptamers (7,290 features) with `outcome_*` leaks stripped | retains high-dimensional 7K SomaScan proteomics with batch transfer auditable | two-batch class shift and case-control healthy comparator remain approximate |
+     | B | Retire as `No` | excludes dataset | eliminates two-batch confounding risk completely | loses a clean 7K SomaScan autoimmune cohort |
+
+   * **Recommendation:** A as a 2nd-tier dataset if cross-batch audit holds, else B. **Decision:** A or B?
+
+   [^1]: **LEAK-14** (Should): uneven class balance across two batches must be disclosed and audited via provenance non-feature.
+   [^2]: **SPLIT-6** and **SEL-7** (Should): two groups are too few for grouped CV; healthy-control comparators are approximate.
+
 ## Reference
 
 @article{leung2026sle,

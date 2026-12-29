@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Metric: paper primarily evaluates spatial CODEX protein score rather than bulk RNA-seq classifier (`MET-6`), fallback `roc_auc` (MET-1, MET-8).
 - Risks documented: (1) fails `TP-5` Must / `BIO-TP5` Tier 3 standalone (`N=14 < 25, N_min=7 < 8`, 58.1% zero-var genes); (2) strip `recist_raw` (`LEAK-10`) inside pooled R1 LOCO; (3) zero global z-score leak verified (`100%` integer raw counts, `frac_z_like=0.0`). Excluded from standalone Stage 2 curation.
 
+## Review
+
+**Outcome:** not added; too small for standalone supervised splitting (Too Small). Pre-treatment CTCL pembrolizumab cohort has only 14 patients and 58.1% zero-variance genes.
+
+**Main points:** Confirm `No` standalone (held-out pooled R1 LOCO fold only)?
+
+**Record judgment:** rejected standalone (N=14 < 25, 7 responders < 8, 32,920/56,657 zero-variance genes).
+
+**Issues for the curator:**
+
+1. **Confirm `No` standalone due to N=14?**
+
+   * **Problem:**
+     - Fourteen patients (7 responders, 7 non-responders) yield 4-5 row test splits, far below the hard standalone minimum[^1].
+     - More than half the gene matrix (58.1%) has zero variance across these 14 patients.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out as `No` standalone (implemented) | keeps record rejected (`Too Small`) | upholds hard minimum size policy | none found |
+     | B | Add standalone | builds 14-row folder | none found | 4-5 row test folds cannot distinguish models |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Must): hard Tier-3 floor excludes N < 25 or N_min < 8 from standalone curation.
+
 ## Reference
 
 @article{phillips2021ctcl,

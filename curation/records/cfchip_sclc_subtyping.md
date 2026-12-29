@@ -45,3 +45,31 @@ type_adapter_id: curation-record-v1
 - Plasma cell-free nucleosome / cfChIP, SCLC subtyping (Zenodo 13766909): Parked: cancer type/subtype from plasma histone ChIP; ~25,000 promoters x 442 samples; access: open (CC BY 4.0); the paper's use: Proposal only, no experiments: parked candidate (strongest histone task found); remarks: Very wide, small n.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `PARKED_CFCHIP_ZENODO_13766909` (`441 x 25,075` H3K4me3 cfChIP-seq promoter profiles, float32, `0.047 GiB`, `0.00%` NaN, `73` zero-variance cols droppable via `CLEAN-5`, SHA-256 `b8deccf9ecaa...`). Directly resolves the upstream blocker that labels were missing from Zenodo: BioGAPs joined per-sample clinical metadata from Fialkoff et al. (JCI 2026, `10.1172/JCI202151`) Supplemental Table 1 onto `GeneCounts.gz` (`226` unique donors: `193` cancer [`93` SCLC, `46` NEC, `40` CRC, `14` NSCLC] vs `33` healthy controls; `392` cancer / `49` control rows = `88.9%` cancer). **TWO CRITICAL NEW WRINKLES DISCOVERED BY INSPECTION:** (1) **1:1 Missingness Confounding (`LEAK-13`/`LEAK-39`)**: `sex == 'unknown'` (`156/441` rows) matches `study_cohort == 'external_control_or_non_sclc'` (`100%` of all `49` controls + `93` CRC + `14` NSCLC), while `F` (`125`) and `M` (`160`) are **`100%` cancer** (0 controls)! `sex` and 100%-null `age_at_diagnosis` MUST be dropped in `_clean()`. (2) **Post-treatment serial draws (`LEAK-17`, `USE-3`, `SEL-7`)**: `timepoint` includes `Post-treatment` (`60`), `Disease-progression` (`39`), `Best-response` (`13`), `Ongoing-response` (`11`), `Natural-History` (`46`), alongside `Pre-treatment` (`116`) and `baseline_or_single` (`156`). Repeat serial draws MUST be grouped by `patient_id` (`SPLIT-24`), and mixing on-/post-treatment cancer draws against untreated healthy controls introduces treatment-signature confounding (`Selection Bias`, `BIO-CC`; consider flagging `Pre-treatment`/`baseline_or_single` sensitivity in `## Review`).
+
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/cfchip_sclc_subtyping/dataset.py` (441 plasma H3K4me3 promoter profiles across 226 unique donors x 25,002 non-constant promoters, grouped on `patient_id`); the AI recommends reviewing whether on-/post-treatment serial draws should be excluded.
+
+**Main points:** Keep all 441 serial draws grouped by patient, or restrict to untreated baseline/pre-treatment draws?
+
+**Record judgment:** valid 2nd Tier candidate after stripping critical leaky metadata (`sex`, `age_at_diagnosis`, `study_cohort`, `timepoint`). Donor-grouped signal is very strong (Stage B ROC-AUC 0.992 linear, 0.982 LightGBM vs 0.48–0.59 shuffled).
+
+**Issues for the curator:**
+
+1. **Keep all 441 serial draws grouped by patient, or filter out the 123 on-/post-treatment cancer draws?**
+
+   * **Problem:**
+     - All 49 healthy controls sit in `baseline_or_single` (untreated), whereas 123 of the 392 cancer rows were collected at `Post-treatment` (60), `Disease-progression` (39), `Best-response` (13), or `Ongoing-response` (11)[^1].
+     - Cytotoxic chemotherapy and immunotherapy alter circulating nucleosome profiles, potentially inflating cancer-vs-healthy separation beyond untreated diagnostic reality[^1].
+     - Leaky cohort metadata (`sex == 'unknown'` for 100% of controls, 100%-null `age_at_diagnosis`, `study_cohort`, and `timepoint`) have already been dropped[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 441 draws grouped by `patient_id` (implemented) | retains all 226 donors and blocks longitudinal leakage via patient grouping | preserves full Zenodo cohort (226 donors, 33 healthy -> 11/fold); matches published sample matrix | includes 123 on-/post-treatment cancer draws against untreated controls |
+     | B | Restrict to `Pre-treatment` + `baseline_or_single` + `Natural-History` (n=318) | removes the 123 explicitly on-/post-treatment draws | cleaner untreated diagnostic comparison | drops 28% of rows; still mixes separate external control and SCLC cohorts |
+
+   * **Recommendation:** B if prioritizing untreated diagnostic realism, or A (as implemented) if matching the full Zenodo release under `fit="approximate"`. **Decision:** A or B?
+
+   [^1]: **USE-3** / **SEL-7** / **BIO-CC**: on-treatment patient samples compared against untreated controls introduce treatment-signature confounding.
+   [^2]: **LEAK-13** / **LEAK-39** (Must): covariates whose missingness or values map one-to-one to control cohort membership must be dropped.

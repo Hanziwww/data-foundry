@@ -7,6 +7,10 @@ suggestion: TBD -> 2nd Tier
 priority: 2
 tags:
 - AI-Filled (Verify)
+- Dated Event Log
+- 'Samples: Over Time'
+- 'Time: Dated'
+- 'Target: Fixed Delay'
 collections:
 - BioGAPs
 original_source: Other
@@ -43,3 +47,29 @@ type_adapter_id: curation-record-v1
 - Adds: A general-population mortality task; lower priority than the others | lab-marker mortality task; few features. Drop chapter (cause of death, after outcome)
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_FLCHAIN_LONGITUDINAL` (7,874 x 16, CRAN `survival::flchain`, primary fixed-horizon `mort_5yr`: 7,679 observed [935 deaths = 12.18%], 195 early-censored `<NA>` = 2.48%). BioGAPs already stripped post-outcome `chapter` (cause of death). Verified wrinkles: (1) `LEAK-30` confirmed — `flc_grp` (1..10) is an exact global decile of `kappa + lambda_flc` computed across all 7,874 rows and MUST be dropped in Stage 2 `_clean`; (2) 3 rows have `event_time == 0` (died on draw day — verify/note); (3) strip `event_time`, `event_indicator`, `censoring_status_5yr`, `mort_10yr`, `censoring_status_10yr`, `patient_id`, `cohort` (`LEAK-10`); (4) `sample_yr` spans 1995-2003 (9 annual cohorts — test temporal split vs IID under `SPLIT-10`/`SPLIT-14`, noting the 5-year outcome delay); (5) drop 195 early-censored `<NA>` rows (`2.48%`, well within `BIO-CENS` threshold) with full survival/IPCW framing noted. Clean Stage 2 fixed-horizon candidate.
+
+## Review
+
+**Outcome:** added. Mayo Clinic serum free-light-chain cohort (`7,679` adults after dropping `2.48%` early censored, `7` features, temporal draw-year windows, linear ROC AUC `0.838` vs `age` `0.805`, zero probe flags); the AI recommends Tier 2.
+
+**Main points:** Confirm three pooled temporal windows without a 5-year outcome-delay gap, and verify the 2002-2003 mortality drop is age-cohort drift rather than censoring.
+
+**Record judgment:** valid. Transductive `flc_grp` and post-death `chapter` are stripped; linear models beat `age` alone by `+0.033` ROC AUC across all three forward windows.
+
+**Issues for the curator:**
+
+1. **Confirm pooled temporal windows (`1997`, `1998-1999`, `2000-2003`) without a 5-year label-delay gap?**
+
+   * **Problem:**
+     - Inserting a 5-year label-delay gap leaves fewer than half of subjects available for training because `61%` of baseline blood draws occurred in 1995-1996[^1].
+     - Probe 13 flags lower 5-year mortality in 2002 (`2.2%`, `n=45`) and 2003 (`5.0%`, `n=202`), which reflects younger newly-turning-50 enrollees (mean age drops from `65.5` in 1996 to `57.8` in 2003), not censoring (follow-up ran through June 2009).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three pooled windows, no gap (implemented) | tests 1997, 1998-1999, 2000-2003 on 61%-91% train | tests genuine forward age/cohort drift with all train shares above 50% | ignores 5-year label maturation delay |
+     | B | Switch to IID splits | pools all draw years 1995-2003 randomly | 9 standard splits | loses evaluation of forward enrollment drift |
+
+   * **Recommendation:** A, keeping the forward draw-year windows and documenting the age-enrollment shift. **Decision:** A or B?
+
+   [^1]: **SPLIT-10** (Should) and **SPLIT-33** (Should): outcome-delay gaps are balanced against preserving >=50% training data and at least three valid forward test windows.

@@ -8,6 +8,7 @@ priority: 3
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
+- Experimental Results
 collections:
 - ChemPile
 - BioGAPs
@@ -51,3 +52,40 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: one Tox21 source in five records; `tox21` is the broadest cut (`tox21_challenge`, `tox21_challenge_2014`, `tox21_nr_ahr`, `tox21_sr_mmp`; PROV-4, PROV-6). The curator keeps one, or both as distinct tasks.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TOX21_MULTITASK` (Track `COMPOUND_DESCRIPTORS`, MoleculeNet `tox21.csv.gz` [NIH NCATS Tox21 2014 Challenge], `n=7,459` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; **`12` sparse binary toxicity targets `target_*`** [7 NR + 5 SR assays], values `{0.0, 1.0}` with `7.5%–26.0%` target missingness and positive rates `2.88%` [`target_nr_ppar_gamma`] to `16.08%` [`target_sr_are`]; `0` salt dots, `0` InChIKey-14 duplicates, `3,936` Murcko scaffolds, benzene `c1ccccc1` = `1,437` [`19.27%`, >10% -> singleton split under `scaffold_groups()`]). **BioGAPs registry wrinkle:** `biogaps_master_registry.csv` mislabels `COMP_TOX21_MULTITASK` as `multi_target_regression` when all 12 targets are strictly **binary multi-label classification**! Under `BIO-MULTI` & `BIO-MOL`, the full 12-assay multi-label specification is preserved separately (and a canonical single-assay projection such as `target_sr_mmp` [`n=5,537` observed, `15.89%` pos] or `target_nr_ahr` [`n=6,225` observed, `11.92%` pos], aligning with upstream sibling records `tox21_nr_ahr` and `tox21_sr_mmp`, using `Smiles(column="SMILES")`, `scaffold_groups()`, and Tox21 Challenge `roc_auc` [`MET-4`]).
+
+## Review
+
+**Outcome:** added. Built as a canonical single-assay projection (`nr_ahr_active`, n=6,225) at `datasets/_dev/biogaps/tox21/dataset.py` with canonical SMILES, scaffold grouping (splitting >10% bare benzene into singletons), and Challenge ROC-AUC; the AI recommends shipping it.
+
+**Main points:** Confirm `nr_ahr_active` as the canonical Tox21 assay projection and confirm the BioGAPs/MoleculeNet cut versus the raw 2014 Challenge SDF files.
+
+**Issues for the curator:**
+
+1. **Keep the NR-AhR projection on the BioGAPs/MoleculeNet cut or rebuild from the raw 2014 Challenge SDFs?**
+
+   * **Problem:**
+     - BioGAPs ships the 12-assay MoleculeNet Tox21 cut (7,459 unique compounds, mislabeled as regression in the BioGAPs registry); this projection selects `nr_ahr_active` (n=6,225, 11.9% active)[^1].
+     - The original NIH NCATS 2014 Challenge SDF archive includes additional leaderboard and final-test compounds not present in MoleculeNet's `tox21.csv`[^2].
+   * **Experiments:**
+
+     | Model | Scaffold ROC-AUC |
+     |---|---|
+     | Dummy | 0.500 |
+     | Single feature | 0.759 |
+     | Linear | 0.806 |
+     | Selected linear | 0.836 |
+     | LightGBM | 0.898 |
+     | Random Forest | 0.901 |
+
+     Group probe confirms scaffold blocking removes +0.015 IID optimism (best across groups Random Forest 0.901); task probe reports zero flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep NR-AhR BioGAPs projection (implemented) | Ships 6,225 salt-free canonical SMILES with scaffold splits and ROC-AUC | Strong non-linear signal (+0.095 trees over linear), zero bundle errors, full BioGAPs parity; full 12-assay spec preserved separately | Projects 12 assays onto one and uses MoleculeNet's 7,459-compound cut rather than raw SDFs |
+     | B | Rebuild from raw NCATS Challenge SDFs | Recovers the 296 leaderboard and 647 test compounds from tripod.nih.gov | Primary challenge files with ~10% more compounds | Requires separate salt/duplicate cleaning from raw SDFs |
+
+   * **Recommendation:** A for BioGAPs parity, or B if primary-source SDF reconstruction is preferred for TabArena v0.2. **Decision:** A or B?
+
+   [^1]: **CLEAN-15**, **CLEAN-18**, and **SPLIT-31**: projecting a 12-assay binary table drops 1,234 rows missing NR-AhR and omits 11 sibling assays; `scaffold_groups` splits bare benzene (>10%) into singletons.
+   [^2]: **PROV-8** and **PROV-13**: when a curated mirror drops original evaluation rows, rebuilding from the primary deposit is weighed against parity.

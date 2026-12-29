@@ -49,6 +49,44 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: **THREE CRITICAL WRINKLES**: (1) `shortcut_meta_sample_source` is 100% confounded outside Vanderbilt — `DNA` holds **19 controls / 0 ILD**, `NTI` holds **0 controls / 28 ILD**, while `Vanderbilt` holds 33 controls / 39 ILD (`LEAK-14`/`LEAK-15`, `Class-dependent Recording`); (2) `shortcut_meta_assay == "10x 5' v1"` (`Habermann_2020`) holds **10 controls / 0 ILD**; (3) strong library-size / cell-count leak on raw UMI pseudobulk (`libsize_auroc = 0.711`, `n_cells_donor` AUROC = 0.724 — per-donor `log1p`-CPM normalization mandatory in Stage 2!). Strip all 9 `shortcut_meta_*`, `n_cells_donor`, secondary targets, and 2,590 zero-var genes; audit the unconfounded Vanderbilt-only subcohort (n=72) in `_decisions()` and `## Review`.
 - Priority: gap 0, use case 0 (explanted lungs, `SEL-7` caveat), source + (Nat Genet 2024 + CELLxGENE), shape - (n=119, 2 centres), risk - (severe `sample_source`/`assay` confounding, `libsize_auroc=0.711`).
 
+## Review
+
+**Outcome:** added. Deconfounded Vanderbilt `10x 5' v2` mixed-flowcell lung ILD/IPF pseudobulk definition (`datasets/_dev/biogaps/natri_2024_ild_lung_donor_pseudobulk/dataset.py`, 43 donors x 27,679 features across 5 balanced flowcells, 0 errors, 0 unaccepted warnings); recommended as `TBD -> 2nd Tier` due to small post-deconfounding sample size and end-stage explant sampling.
+
+**Main points:** Confirm filtering `n=119 -> 43` to eliminate 100%-confounded external tissue sources, `10x 5' v1` controls, and single-class ILD-only flowcells, and weigh end-stage explant pathology realism.
+
+**Record judgment:** cleanly deconfounded `TBD -> 2nd Tier` definition (`Stage-A` 0 leaks across all 27,679 columns; `Stage-B` Linear ROC AUC 0.992 / LGBM 1.000 vs shuffled 0.296 / 0.558; `probe group` 2,000-gene sample RF 0.950 / Linear 0.912 across unseen flowcells).
+
+**Issues for the curator:**
+
+1. **Keep the strict deconfounded Vanderbilt `10x 5' v2` mixed-flowcell cohort (`n=43`, 5-flowcell LOGO) or retire due to heavy source/assay/flowcell attrition?**
+
+   * **Problem:**
+     - In the raw 119-donor BioGAPs table, external sources are 100% single-class (`DNA`: 19 controls / 0 ILD; `NTI`: 0 controls / 28 ILD), `10x 5' v1` holds 10 controls / 0 ILD, and raw UMI sums leak cell count (`libsize_auroc = 0.711`)[^1].
+     - Within the 65 remaining Vanderbilt `10x 5' v2` donors, 13 tiny flowcells (22 donors) hold exclusively ILD cases, leaving 43 donors (17 ILD / 26 controls) across 5 mixed-class flowcells (`HFJKFDSXY` has 1 ILD / 1 control)[^2].
+     - End-stage explanted ILD transplant lungs vs declined organ-donor lungs produce near-ceiling transcriptional separation (Stage-B AUC 0.992-1.000) and reflect established end-stage pathology rather than early clinical screening[^3].
+   * **Experiments:**
+
+     | Evaluation (5-flowcell LOGO, ROC AUC) | Linear | RandomForest | LightGBM | Shuffled / Dummy |
+     |---|---|---|---|---|
+     | Full-gene `BIO-WIDE` Stage-B (top-2k inside fold) | 0.992 | — | 1.000 | 0.296 / 0.558 |
+     | Official `probe task` (2,000 random genes, 3 splits) | 0.986 (`selected_linear`) | 0.986 | 0.667 | 0.500 (dummy) |
+     | Official `probe group` (2,000 random genes, across flowcells) | 0.912 | 0.950 | 0.442 | 0.500 (baseline) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep deconfounded `n=43` 5-flowcell LOGO (implemented) | Ships 43 donors across 5 mixed Vanderbilt `10x 5' v2` flowcells with `log1p`-CPM | Zero source, assay, library-size, or flowcell confounding; clears `N>=40, N_min>=15` floor | Drops 64% of raw rows; near-ceiling separation (`~0.99`) on end-stage explants; tiny `HFJKFDSXY` fold (1/1) |
+     | B | Keep all `n=65` Vanderbilt `10x 5' v2` as IID | Retains 22 ILD donors from ILD-only flowcells | Larger sample (`n=65`) | Leaves 13 ILD-only flowcells unblocked across splits |
+     | C | Retire as `No` | Excludes cohort on end-stage explant realism + small `n=43` | Avoids near-ceiling explant classification | Loses human lung scRNA pseudobulk representation |
+
+   * **Recommendation:** A for BioGAPs `2nd Tier` parity (human curator to weigh A vs C). **Decision:** A, B, or C?
+
+   [^1]: **LEAK-14** / **LEAK-15** (Must): sample source, assay chemistry, and sequencing depth confounding must be removed.
+   [^2]: **TP-5** / **SPLIT-29** (Must): single-class flowcells prevent clean cross-run validation and shrink the unconfounded cohort to `n=43`.
+   [^3]: **SEL-7** / **TP-3** (Must/Should): end-stage explant pathology vs donor lung yields near-ceiling separation without a prospective clinical screening actor.
+
 ## Reference
 
 @article{natri2024cell,
