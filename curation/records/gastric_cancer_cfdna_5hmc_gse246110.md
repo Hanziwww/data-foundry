@@ -47,6 +47,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Small cohort (`BIO-TP5`)**: `n = 100` (`50+/50-`), high-variance regime with `p/N = 191` (`19,100` features); (2) **Matched case-control `Selection Bias`** (`50%` prevalence, `USE-8`); (3) `1,493` zero-variance columns to drop via `CLEAN-5`; drop `sample_id`, `patient_id`, `tissue_of_origin`, `disease_state`, `collection_site`.
 - Priority: gap 0, use case + (48/50 benign gastric disease controls, published ML model), source + (*Gastric Cancer*, GEO), shape - (`n=100`, `p=19,100`), risk 0 (clean CPM, small `n`).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/gastric_cancer_cfdna_5hmc_gse246110/dataset.py` (100 unique patients x 17,607 non-constant CPM 5hmC genes); the AI recommends reviewing whether compact `n=100` fits 2nd Tier or main inclusion.
+
+**Main points:** Accept compact `n=100` matched benign-control cohort despite high `p/N`?
+
+**Record judgment:** valid 2nd Tier candidate. Clinically strong control group (48/50 benign gastric disease) with clean CPM normalization (`row_sum_AUC = 0.524`) and high multi-family signal (Stage B ROC-AUC 0.961 linear, 0.965 LightGBM vs 0.38–0.49 shuffled).
+
+**Issues for the curator:**
+
+1. **Keep or park at 2nd Tier given compact sample size (`n=100`, `p=17,607`)?**
+
+   * **Problem:**
+     - The cohort has 50 gastric cancers and 50 controls (16–17 controls per test fold in 3-fold CV), clearing minimum minority-fold requirements while remaining compact relative to 17,607 gene features[^1].
+     - Seventeen sparse low-count gene pairs across distinct genes share identical vectors over 100 samples[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep at 2nd Tier with full 17,607 genes (implemented) | ships definition under BioGAPs with accepted sparse-duplicate warning | clinically realistic benign gastric controls; strong signal; zero depth leak | compact `n=100` gives higher split variance |
+     | B | Promote to main Tier-1 candidate | raises record suggestion to `Yes` | adds rare benign-control GI liquid biopsy | small single-hospital sample size |
+
+   * **Recommendation:** A, keeping `TBD -> 2nd Tier` for human review. **Decision:** A or B?
+
+   [^1]: **BIO-TP5** / **TP-5**: `N_min = 50 >= 15` clears the Tier-1 biomedical floor (16–17 minority rows per test fold).
+   [^2]: **CLEAN-22**: distinct genomic loci are not dropped solely because sparse counts coincide in a compact sample.
+
 ## Reference
 
 @article{fu2024genome,

@@ -46,6 +46,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Case-control `Selection Bias` (`BIO-CC`, `USE-8`)**: `65.5%` cancer prevalence vs healthy controls; (2) **Drop `patient_id` (`LEAK-33`)**: encodes organ prefix (`CR_`, `BR_`, etc.); also drop `sample_id`, `tissue_of_origin`, `disease_state`, `collection_site`; (3) **Cohort subset provenance (`PROV-12`)**: document why BioGAPs retains `524` of the `605` GEO samples (bladder cancer / QC filtering); (4) `1,091` zero-variance cols (`CLEAN-5`) and `28,760` cols (`BIO-WIDE`).
 - Priority: gap 0, use case + (multi-cancer liquid biopsy, clean CPM), source 0 (GEO + linked lung paper), shape + (`524` rows, `181` controls), risk 0 (case-control enrichment, single institution).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/pancancer_cfdna_5hmc_gse202988/dataset.py` (524 unique patients x 27,669 non-constant CPM 5hmC genes); the AI recommends shipping it.
+
+**Main points:** Confirm binary pan-cancer detection vs 6-way organ classification?
+
+**Record judgment:** valid. Cleanest large open-access plasma 5hmC cohort (524 unique donors, zero library-depth leak `row_sum_AUC = 0.502`, zero warnings, Stage B ROC-AUC 0.888 linear / 0.836 LightGBM vs 0.49–0.52 shuffled).
+
+**Issues for the curator:**
+
+1. **Target binary cancer detection (`cancer_status`) or 6-way `tissue_of_origin`?**
+
+   * **Problem:**
+     - Binary cancer detection (343 cancers across 5 solid organs vs 181 controls) directly matches multi-cancer early detection with 60 controls per test fold and zero rare-class issues[^1].
+     - Six-way organ classification (`control` 181, `Prostate` 125, `Breast` 62, `Lung` 57, `Kidney` 54, `Colorectal` 45) is also feasible at 15–18 rows per test fold for the smallest cancer class.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Binary `cancer_status` (implemented) | predicts cancer presence vs non-cancer | matches primary BioGAPs ME2 task and DELFI/cfMeDIP binary liquid biopsy benchmarks; zero class-imbalance fragility | aggregates five distinct solid tumour types |
+     | B | Multiclass 6-way `tissue_of_origin` | predicts control or specific cancer organ | tests multi-class tissue-of-origin localization | mixes sex-specific cancers (prostate, breast) into one multiclass target without sex covariate |
+
+   * **Recommendation:** A, keeping sex-specific organ confounding out of the target. **Decision:** A or B?
+
+   [^1]: **BIO-CC** / **USE-1**: binary multi-cancer detection matches the stated clinical screening/diagnostic use case cleanly.
+
 ## Reference
 
 @article{shao2024cell,

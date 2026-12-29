@@ -46,6 +46,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Site-specific control etiology shift (`BIO-CC`)**: while overall HCC prevalence is well balanced (`36.1%` US vs `40.9%` HK), `US_HighRisk_Discovery` has `58` HCV / `0` healthy controls whereas `HongKong_Validation` has `0` HCV / `32` healthy controls — drop `collection_site`, `disease_state`, `tissue_of_origin`, `patient_id`, `sample_id` (`LEAK-10`, `LEAK-33`); (2) Note `row_sum_AUC = 0.729` reflects global genome-wide fragmentation/aneuploidy z-score shift (biological cfDNA signal, not unnormalized read depth); (3) Clinical covariates & serum AFP are omitted in the harmonized fragmentomics Parquet (`USE-4`/`USE-6`).
 - Priority: gap 0, use case + (high-risk cirrhosis/HBV/HCV controls, published ML model), source + (*Cancer Discovery*, reproducible GitHub), shape + (`433 x 985`, 0% NaN, compact), risk 0 (case-control enrichment, US/HK etiology mix).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/delfi_liver_cancer_cfdna_2023/dataset.py` (433 unique patients x 985 DELFI fragmentomic features); the AI recommends shipping it.
+
+**Main points:** Keep pooled US + Hong Kong cohorts with `fit="approximate"`?
+
+**Record judgment:** valid. High-risk HCC surveillance cohort (88% HBV, HCV, or cirrhosis controls) with balanced US/HK prevalence and strong multi-family signal (Stage B ROC-AUC 0.939 linear, 0.938 LightGBM vs 0.45–0.52 shuffled, zero warnings).
+
+**Issues for the curator:**
+
+1. **Pool US discovery and Hong Kong validation cohorts despite differing control etiologies?**
+
+   * **Problem:**
+     - Both sites have balanced HCC prevalence (36.1% US vs 40.9% Hong Kong), but US controls include 58 HCV and zero healthy donors whereas Hong Kong includes zero HCV and 32 healthy donors[^1].
+     - Serum AFP and clinical liver-function labs from the paper are omitted from this fragmentome-only matrix[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship pooled 433-patient fragmentome table (implemented) | retains both international cohorts with `collection_site` dropped | 433 patients with 88% high-risk cirrhosis/HBV/HCV controls; clean 0-warning bundle | two sites are too few for grouped CV; omits serum AFP |
+     | B | Drop the 32 healthy Hong Kong controls (n=401) | restricts strictly to cirrhosis and viral hepatitis controls | pure high-risk surveillance control group | removes 32 validated samples; slight site imbalance |
+
+   * **Recommendation:** A, keeping the full published 433-patient cohort with `fit="approximate"`. **Decision:** A or B?
+
+   [^1]: **BIO-CC** / **SPLIT-33**: two sites are too few for leave-one-site-out CV; site-specific etiology shifts are documented transparently.
+   [^2]: **USE-4** / **USE-6**: omitted clinical markers (AFP) are declared in `fit_reason`.
+
 ## Reference
 
 @article{foda2023detecting,

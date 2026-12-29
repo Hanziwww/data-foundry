@@ -44,3 +44,30 @@ type_adapter_id: curation-record-v1
 - cfDNA 5hmC-Seal plasma (GSE89570): Task ME2: cancer present / tissue of origin from plasma cfDNA 5hmC; binary or multiclass; 421 individuals, processed matrix; access: open (GEO); the paper's use: Proposal only, no experiments: candidate set for ME2 (leave-one-study-out, AUROC, sens@99% spec); remarks: Counts over genomic regions (thousands to 100k+); collection site likely confounded with label.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME2_GSE89570` (`412` plasma samples x `19,100` gene-body raw 5hmC read counts, float32, `0.034 GiB`, `0.00%` NaN, `1,420` zero-variance cols droppable under `CLEAN-5`, SHA-256 `c846073d6097...`; `245` cancer [colon 78, stomach 62, thyroid 46, pancreas 34, liver 25] vs `167` non-cancer [96 healthy + 71 benign]; tissue/adjacent samples already stripped and GSM IDs cleanly mapped). **Key wrinkles verified directly from Parquet:** (1) **Severe `Class-dependent Recording` (`LEAK-13`/`LEAK-33`/`LEAK-39`, `BIO-CC`)**: BioGAPs already collapsed hospital labels to `collection_site` (`China` 401 vs `US` 11) because hospital prefixes embedded in `patient_id` are 1:1 confounded with organ/healthy status (`SHZ` 90/90 healthy, `HXG` 34/34 pancreas, `HXJ` 46/46 thyroid, `SHD` 25/25 liver, `MAC` 5/5 US colon, `MAZ` 6/6 US healthy) — `patient_id` MUST be dropped from `X` (`LEAK-33`), and residual hospital-processing batch effects inside the 5hmC counts remain an irremovable risk to disclose in `## Review` (`Selection Bias`, `USE-8` approximate fit). (2) **Unnormalized raw counts**: total library `row_sum` is higher in cancer (median `6.64M` pos vs `5.38M` neg, univariate `row_sum_AUC = 0.576`); per-sample CPM/log1p or fold-safe normalization should be evaluated cleanly without whole-table scaling (`LEAK-31`).
+
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/cfdna_5hmc_cancer_detection/dataset.py` (412 plasma samples x 17,680 per-sample CPM 5hmC genes); the AI recommends keeping at 2nd Tier due to hospital-by-organ recruitment confounding.
+
+**Main points:** Accept residual hospital-batch confounding after stripping hospital-prefixed IDs and library depth?
+
+**Record judgment:** valid 2nd Tier with disclosed confounding risk. Per-sample CPM removes raw read-depth imbalance (`row_sum_AUC = 0.576`), `patient_id` is stripped, and multi-family signal holds cleanly (Stage B ROC-AUC 0.795 linear, 0.799 LightGBM vs 0.45–0.47 shuffled).
+
+**Issues for the curator:**
+
+1. **Keep at 2nd Tier with disclosed hospital-by-organ batch confounding, or retire?**
+
+   * **Problem:**
+     - Originating hospital prefixes in raw `patient_id` correlate one-to-one with healthy status and specific cancer organs (`SHZ` 90/90 healthy, `HXG` 34/34 pancreas, `HXJ` 46/46 thyroid, `SHD` 25/25 liver)[^1].
+     - Dropping `patient_id` removes the explicit identifier and per-sample CPM removes library-size bias, but pre-analytical blood-processing differences between hospitals cannot be stripped from the gene counts[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep at 2nd Tier with per-sample CPM and explicit leak note (implemented) | ships definition while disclosing irremovable hospital-batch risk | preserves benchmark access to classic Li et al. 2017 plasma 5hmC cohort with benign controls | hospital processing may partially inflate cancer-vs-healthy score |
+     | B | Retire as `No` (`Class-dependent Recording`) | excludes GSE89570 in favor of cleaner `pancancer_cfdna_5hmc_gse202988` | zero hospital-confounding risk | drops a well-known 5hmC cohort with 71 benign disease controls |
+
+   * **Recommendation:** A for BioGAPs 2nd Tier, deferring to `pancancer_cfdna_5hmc_gse202988` for clean Tier-1 5hmC benchmarking. **Decision:** A or B?
+
+   [^1]: **LEAK-33** / **LEAK-39** (Must): identifiers encoding confounded recruitment hospitals must be dropped, and class-dependent recording must be audited and disclosed.
+   [^2]: **LEAK-14** / **BIO-CC**: residual pre-analytical batch differences across single-class sites cannot be removed purely by column dropping.

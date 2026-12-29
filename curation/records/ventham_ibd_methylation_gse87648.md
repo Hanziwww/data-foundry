@@ -46,6 +46,60 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Moderate `Selection Bias` (`USE-8`, `BIO-CC`)**: `100/175` controls are healthy lab controls (`control_hl`) rather than symptomatic GI controls (`control_hs`); also modest smoking shift (`current`: `29.9%` IBD vs `21.7%` ctrl), whereas `age_years` (mean `38.0` vs `35.9`) and `sex` (`53.4%` vs `48.6%` M) are well balanced; (2) Drop `phenotype_label`, `disease_subtype`, `donor_id`, and `scan_date`/`cohort_shift_group` from `X` (`LEAK-10`, `LEAK-33`); (3) GEO processed matrix underwent whole-cohort normalization (`LEAK-30`, weak; note GEO `overall_design` mentions extra samples added during original processing); (4) Ultra-wide `460,398` cols -> `BIO-WIDE` float32 protocol (`CLEAN-22`).
 - Priority: gap 0, use case + (newly diagnosed + symptomatic controls, clean scan-date balance), source + (*Nat Commun*, GEO), shape 0 (`379` rows, 460k cols), risk 0 (100 healthy lab controls, EWAS origin).
 
+## Review
+
+**Outcome:** added. Newly diagnosed inflammatory bowel disease whole-blood Illumina 450K cohort (`GSE87648`, Ventham et al. 2016) built under `datasets/_dev/biogaps/ventham_ibd_methylation_gse87648/dataset.py` with 379 unique donors, 460,401 features (460,398 beta probes plus age, sex, and smoking status), and decoded binary target `target_binary` (`204` IBD / `175` non-IBD); the AI recommends shipping it with selection bias documented.
+
+**Main points:** Keep all 175 controls (100 healthy plus 75 symptomatic GI referrals) with approximate fit (issue 1), and keep clinical covariates and the 63 deposited SNP probes alongside CpGs (issue 2)?
+
+**Record judgment:** valid. Enrollment at new diagnosis avoids chronic-treatment confounding, the two array scan dates are balanced across classes (`54.0%` vs `53.7%` IBD), and full-column scanning found zero missingness gaps, zero single-probe leaks, and zero global z-scoring.
+
+**Issues for the curator:**
+
+1. **Keep all 175 non-IBD controls (100 healthy volunteers + 75 symptomatic GI controls), or restrict to the 75 symptomatic GI controls?**
+
+   * **Problem:**
+     - Including 100 healthy laboratory volunteers alongside 75 symptomatic non-IBD GI clinic controls creates case-control selection bias relative to pure endoscopy triage[^1].
+     - Restricting solely to the 75 symptomatic controls cuts the negative class by 57% (`n = 279` total, 25 controls per 3-fold test split) and increases variance.
+   * **Experiments:** Inside-training-fold top-2,000 variance probes across 6 splits (Stage B) plus official `probe task` across 3 splits on a random 10,000-feature sample (`roc_auc`, higher is better; full-column scan verified 0 all-NaN, 0 constant, 0 out-of-beta, 0 high-correlation, and 0 missingness-gap columns):
+
+     | Probe / Model family | Real ROC AUC | Shuffled / Dummy ROC AUC |
+     |---|---|---|
+     | Stage B (top-2,000 var) Logistic Regression | 0.5686 (+/- 0.0503) | 0.4918 (+/- 0.0525) |
+     | Stage B (top-2,000 var) LightGBM | 0.6140 (+/- 0.0386) | 0.5282 (+/- 0.0302) |
+     | CLI `probe task` (10k random sample) Linear | 0.7694 | 0.5000 (dummy) |
+     | CLI `probe task` (10k random sample) LightGBM / RF | 0.7413 / 0.7347 | 0.6731 (single feature) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 379 donors with `fit="approximate"` (implemented) | pools 204 newly diagnosed IBD against 75 symptomatic + 100 healthy controls | matches published cohort size; stronger statistical power across 3-fold CV | includes 100 healthy lab volunteers alongside symptomatic referrals |
+     | B | Drop the 100 healthy volunteers (`control_hl`) | retains 204 IBD vs 75 symptomatic GI controls (`n = 279`) | closer to clinical GI clinic differential triage | drops 26% of donors and shifts prevalence to 73.1% IBD |
+
+   * **Recommendation:** A, keeping the full published cohort while documenting `Selection Bias` and `fit="approximate"`. **Decision:** A or B?
+
+   [^1]: **USE-8** / **BIO-CC**: mixed healthy-volunteer and symptomatic controls represent selection bias and warrant `fit="approximate"`.
+
+2. **Keep basic clinical covariates (`age_years`, `sex`, `smoking_status`) and the 63 deposited `rs` SNP probes in `X`?**
+
+   * **Problem:**
+     - Univariate checks show none of the three covariates is a strong shortcut (`age_years` AUROC 0.5212, `sex` 0.4663, `smoking_status` 0.5674; missingness gap <= 1.9%), while 63 Illumina `rs` genotyping control probes ship in the GEO matrix[^2].
+     - Retaining the full GEO beta matrix preserves deposited biological width without dropping features solely for array size[^3].
+   * **Background:** Scan-date metadata (`11/13/2014`: 102/189 = 54.0% IBD; `11/20/2014`: 102/190 = 53.7% IBD) is dropped from features alongside donor/subtype IDs[^4].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep clinical covariates and all 460,398 deposited probes (implemented) | ships 460,401 features with natural NaNs preserved in age (2) and smoking (7) | reflects realistic clinic inputs and exact deposited probes; zero covariate leakage | retains 63 genotyping `rs` probes alongside CpGs |
+     | B | Drop clinical covariates and `rs` probes | leaves 460,335 `cg`/`ch` methylation probes only | strictly epigenetic feature space | discards standard clinic intake demographics |
+
+   * **Recommendation:** A, retaining non-leaky clinic covariates and the deposited probe set. **Decision:** A or B?
+
+   [^2]: **LEAK-13**: covariates are audited for class-dependent missingness and recruitment confounding before inclusion.
+   [^3]: **CLEAN-22**: biological array width is not a reason to drop deposited probes; natural missingness stays un-imputed (**CLEAN-2**).
+   [^4]: **LEAK-15** / **LEAK-33**: batch and subtype metadata columns are withheld from model inputs.
+
 ## Reference
 
 @article{ventham2016integrative,
