@@ -49,6 +49,32 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_GSE91061` (N=49 strictly pre-treatment `timepoint='pre'` melanoma patients — on-treatment biopsies already removed; 22,065 HGNC raw counts, 0% missing, zero z-score leak `frac_z_like=0.0`; `responder`: 10 pos / 39 neg). Under updated `BIO-TP5` (`N_min >= 15` Tier 1 floor), `N_min=10` (~3.3 positives/test fold) places `R1_GSE91061` in **Tier 2** -> **pooled 16-cohort R1 RNA-seq LOCO (`N=1,210`) strongly preferred over standalone `dataset.py`**. Strip direct leak `recist_raw` (`LEAK-10`) when pooling.
 
+## Review
+
+**Outcome:** not added; below standalone minority-class floor (Too Small standalone; reserved for pooled multi-cohort R1 LOCO). Pre-treatment melanoma nivolumab cohort holds only 10 responders across 49 patients.
+
+**Main points:** Confirm reserving for pooled multi-cohort R1 LOCO rather than adding standalone?
+
+**Record judgment:** valid pre-treatment RNA-seq cohort (N=49, 10 responders / 39 non-responders, zero leaks), parked as Tier 2 because 3-fold CV leaves only ~3.3 responders per test fold.
+
+**Issues for the curator:**
+
+1. **Leave out as standalone and reserve for pooled 16-cohort R1 LOCO?**
+
+   * **Problem:**
+     - Only 10 pre-treatment responders exist across 49 patients, giving just 3-4 positive cases per 3-fold test split[^1].
+     - As one held-out trial fold inside pooled 16-cohort R1 LOCO (N=1,210), all 10 responders are scored together cleanly without splitting.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out standalone / reserve for pooled LOCO (implemented) | keeps record `TBD -> 2nd Tier` without standalone folder | avoids 3-positive test fold noise; preserves cohort for external-trial LOCO | not evaluated standalone |
+     | B | Add standalone | builds 49-row standalone folder | exposes canonical Riaz 2017 cohort directly | 3-4 positives per test fold produce unstable ROC AUC |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): biomedical Tier-1 standalone floor requires N >= 40 and N_min >= 15 (>= 5 minority cases per test fold).
+
 ## Reference
 
 @article{riaz2017nivolumab,

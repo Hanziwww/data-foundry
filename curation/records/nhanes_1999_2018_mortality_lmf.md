@@ -50,6 +50,48 @@ type_adapter_id: curation-record-v1
   (6) drop all survey weights (`wtint*`, `wtmec*`, `wtsaf2yr`, `survey_weight_adjusted`, `sdmvpsu`, `sdmvstra`) and survival/target cols (`mortstat`, `permth_*`, `event_*`, `mort_10yr`, `censoring_status_*`, `ucod_leading`, `*_mcod`, `LEAK-10`/`LEAK-41`).
 - Priority: gap 0 (medical & healthcare and binary not thin), use case + (prospective 5-year clinical risk stratification from exam + blood panel), source + (CDC/NCHS NHANES + NDI LMF), shape + (41,456 uncensored adults across 8 complete cycles, ~110 clean exam & lab features), risk - (NCHS owner perturbation `PROV-3`, heavy cycle/sentinel/unit-duplicate cleaning, sibling `nhanes_cvd_mortality`).
 
+## Review
+
+**Outcome:** added. Continuous CDC/NCHS NHANES 1999-2014 exam and laboratory cohort linked to 5-year NDI mortality (`41,456` uncensored adults, `70` harmonized all-8-cycle features, LightGBM ROC AUC `0.887` vs `age_years` `0.838`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Confirm three biennial forward windows (`2009-2014`) without a 5-year outcome-delay gap, and confirm coexistence with `nhanes_cvd_mortality`.
+
+**Record judgment:** valid. Restricting to `sddsrvyr <= 8` before target cleanup eliminated the 2015-2018 censoring trap (Probe 13 `|z| < 3` across 1999-2014), coalescing HDL/ALP/LDH removed cycle-rename shifts, and public-use decedent perturbation is disclosed.
+
+**Issues for the curator:**
+
+1. **Confirm three biennial temporal windows (`2009-2010`, `2011-2012`, `2013-2014`) without a 5-year outcome-delay gap?**
+
+   * **Problem:**
+     - Enforcing a full 5-year outcome-delay gap drops the `2011-2012` test window below `50%` training data (`45.7%`), leaving only one valid test window (`2013-2014`)[^1].
+     - Without the gap, three biennial windows train on `59.5%`, `74.1%`, and `86.9%` of rows, Probe 13 detects zero end-of-series censoring (`|z| < 3`), and LightGBM reaches ROC AUC `0.887` against `0.838` for age alone.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three biennial windows, no gap (implemented) | evaluates 2009-2010, 2011-2012, and 2013-2014 forward | three clean temporal windows all above 50% train; zero probe flags | assumes historical follow-up archive rather than real-time 5-year refit lag |
+     | B | Add 2-cycle (4-year) gap | leaves only 2013-2014 above 50% train | closer to real-time label maturation | collapses evaluation to a single test window |
+
+   * **Recommendation:** A, preserving three clean biennial evaluation windows. **Decision:** A or B?
+
+   [^1]: **SPLIT-10** (Should) and **SPLIT-33** (Should): outcome-delay gaps are balanced against keeping >=3 forward windows above the 50% training floor.
+
+2. **Confirm shipping 5-year all-cause mortality (`1999-2014`) alongside screened sibling `nhanes_cvd_mortality`?**
+
+   * **Problem:**
+     - Screened record `nhanes_cvd_mortality` targets 10-year fatal cardiovascular disease on NHANES III plus `1999-2010` (not yet built), whereas this definition targets 5-year all-cause mortality on harmonized Continuous NHANES `1999-2014` (`N = 41,456`, zero retrospective diagnoses)[^2].
+     - Both draw from Continuous NHANES `1999-2010` exams and carry NCHS public-use decedent follow-up perturbation.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship `nhanes_1999_2018_mortality_lmf` (implemented) | ships clean 5-year all-cause mortality benchmark across 1999-2014 | 0.34% censoring, harmonized all-8-cycle labs, 0 probe flags | overlaps 1999-2010 exams if `nhanes_cvd_mortality` is built later |
+     | B | Hold for `nhanes_cvd_mortality` | defers this definition in favor of 10-year CVD death | focuses on cause-specific cardiovascular death | loses newer 2011-2014 cycles and clean 5-year all-cause horizon |
+
+   * **Recommendation:** A, documenting the 1999-2010 overlap if `nhanes_cvd_mortality` is ever added later. **Decision:** A or B?
+
+   [^2]: **PROV-7** (Should) and **PROV-3** (Must): overlapping NHANES endpoints require explicit curation choice and disclosure of NCHS public-use mortality perturbation.
+
 ## Reference
 
 @misc{nchs2022nhaneslmf,

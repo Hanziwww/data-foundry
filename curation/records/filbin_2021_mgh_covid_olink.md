@@ -47,6 +47,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) MUST strip post-baseline outcome columns `outcome_severe_28d` (`r=0.528, p=6.7e-29`) and `outcome_acuity_max` (`r=-0.610, p=1.95e-40`) (`LEAK-10`), plus redundant coarsening `clin_age_group_65plus` (coarsening of `clin_age_cat`); (2) verify whether `outcome_covid_positive` (305 COVID+ vs 78 COVID- ED respiratory distress controls; `chi2_p=0.346` vs mortality) is available at ED Day-0 triage (RT-PCR turnaround in Mar–Apr 2020 was hours–days -> drop from `X` or confirm in `## Review`); (3) zero global z-score leak verified (`frac_z_like=0.0`, median NPX mean 2.66, std 0.79); 0% protein missingness (only 0.8%–6.8% missingness in Day-0 categorical clinical labs). Open public CC-BY-4.0 Mendeley download.
 - Priority: gap 0, use case + (direct Day-0 ED triage prognosis), source + (peer-reviewed *Cell Rep Med* + CC-BY-4.0 Mendeley), shape + (383 patients, 49 positives, 0% protein NA, zero z-score leak), risk 0 (straightforward leak-column stripping).
 
+## Review
+
+**Outcome:** added. Clean prospective emergency-department plasma Olink proteomics cohort predicting 28-day mortality; recommended to ship.
+
+**Main points:** Confirm dropping delayed RT-PCR status (`outcome_covid_positive`) and keeping the single-hospital IID split.
+
+**Record judgment:** valid. Prospective MGH emergency-department plasma Olink Explore 1536 cohort (N=383, 1,447 baseline features, 0% global z-scoring, strong linear/tree signal beating dummy on 100% of splits).
+
+**Issues for the curator:**
+
+1. **Keep `outcome_covid_positive` dropped from Day-0 emergency-department features?**
+
+   * **Problem:**
+     - Emergency-department blood draws occur at presentation before RT-PCR results return, so `outcome_covid_positive` is a post-draw diagnostic result[^1].
+     - Dropping it leaves a pure Day-0 triage benchmark of 1,429 Olink proteins plus 18 admission clinical, comorbidity, symptom, and lab band variables (1,447 features total).
+   * **Background:** Official leak probes found zero shared-unit leaks across 60 splits, and official task probes beat the dummy on 100% of splits with zero flags (LightGBM AUROC 0.832, Linear 0.822, RF 0.811 vs single-feature AUROC 0.703).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop `outcome_covid_positive` (implemented) | uses 1,429 Day-0 Olink proteins plus 18 admission clinical variables (1,447 features) | faithful to triage before PCR returns; zero post-draw leakage | slightly narrower clinical context for known-positive transfers |
+     | B | Retain `outcome_covid_positive` | adds PCR confirmation as an input feature | matches post-PCR ward reassessment | leaks delayed lab confirmation not available at ED blood draw |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **LEAK-10** (Must): features recorded after the prediction point are removed.
+
 ## Reference
 
 @article{filbin2021longitudinal,

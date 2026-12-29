@@ -8,6 +8,7 @@ priority: 4
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
+- Experimental Results
 collections:
 - ChemPile
 - BioGAPs
@@ -53,3 +54,40 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: both end at PubChem AID 1851 (`tdc_cyp3a4_veith`; PROV-4). The curator keeps one, or both as distinct tasks.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TDC_CYP3A4_INHIBITION` (Track `COMPOUND_DESCRIPTORS`, TDC Harvard Dataverse `4259582` [Veith et al. 2009 / PubChem AID 1851 CYP3A4 cut], `n=12,087` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; binary `cyp3a4_inhibitor`: `5,037` pos [`41.67%`] / `7,050` neg, `0%` NaN, `0` salt dots, `0` InChIKey-14 duplicates, `7,643` Murcko scaffolds, largest scaffold `c1ccccc1` = `511` [`4.23%`]). **Stage 2 plan (`CLEAN-24`/`SPLIT-31`/`BIO-MOL`):** Ship `Smiles(column="SMILES")`, drop all `1,092` precomputed ECFP4/RDKit columns, group via `scaffold_groups()`, metric `roc_auc` (`MET-5`/`MET-8`). Note sibling `tdc_cyp3a4_veith` and the full 5-isozyme PubChem AID 1851 qHTS panel (`CYP1A2/2C9/2C19/2D6/3A4`).
+
+## Review
+
+**Outcome:** added. Built at `datasets/_dev/biogaps/cyp450_inhibition_aid1851/dataset.py` using the CYP3A4 cut (12,087 unique compounds, 41.7% positive), canonical SMILES, Bemis-Murcko scaffold splits, and ROC-AUC; the AI recommends shipping it.
+
+**Main points:** Confirm CYP3A4 as the single AID 1851 isozyme representative and confirm the `roc_auc` fallback over TDC's PR-AUC convention.
+
+**Issues for the curator:**
+
+1. **Keep the binary `roc_auc` fallback on the CYP3A4 cut of PubChem AID 1851?**
+
+   * **Problem:**
+     - PubChem AID 1851 profiles five CYP isozymes without prescribing one ML metric, and TDC scores CYP3A4 with PR-AUC purely by a generic imbalance rule despite a balanced 41.7% positive rate[^1].
+     - The CYP3A4 cut is the clinically dominant drug-metabolism isozyme and matches BioGAPs `COMP_TDC_CYP3A4_INHIBITION`[^2].
+   * **Experiments:**
+
+     | Model | Scaffold ROC-AUC |
+     |---|---|
+     | Dummy | 0.500 |
+     | Single feature | 0.726 |
+     | Linear | 0.860 |
+     | Selected linear | 0.876 |
+     | Random Forest | 0.883 |
+     | LightGBM | 0.904 |
+
+     Group probe split gap is +0.006 (best across groups LightGBM 0.904); task probe reports zero flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | CYP3A4 with `roc_auc` fallback (implemented) | Ships 12,087 canonical SMILES scored by ROC-AUC on scaffold splits | Balanced 41.7% positive rate makes ROC-AUC standard; avoids generic PR-AUC convention; zero bundle errors | Leaves the other four AID 1851 isozymes as unshipped siblings |
+     | B | Switch metric to `average_precision` | Matches TDC ADMET leaderboard metric | Aligns directly with TDC's published leaderboard table | TDC's own justification cites severe class imbalance, which does not hold at 41.7% positive |
+
+   * **Recommendation:** A, keeping CYP3A4 and the `roc_auc` fallback. **Decision:** A or B?
+
+   [^1]: **MET-8** and **MET-9**: class imbalance alone (especially at 41.7% positive) does not justify replacing `roc_auc` with `average_precision` without a top-k decision rule.
+   [^2]: **PROV-6**: when a single screening deposit covers multiple related targets (five CYP isozymes), one representative ships and the rest remain siblings.

@@ -50,3 +50,54 @@ type_adapter_id: curation-record-v1
 - Notes: Liu et al. 2013.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_LIU_RA_GSE42861` (`689 x 485,577` full Illumina 450K beta probes, float32, `1.150 GiB`, `0.00%` NaN, beta in `[0.0, 0.9983]`, SHA-256 `00d5b9fdb84f...`; `354` RA / `335` healthy controls, 51.4% pos). Improves on TabBench-Bio's arbitrary 30k hash subset by shipping all `485,577` probes (`CLEAN-22`). Covariates confirm tight case-control matching on `age_years` (mean 51.1 RA vs 52.8 ctrl) and `sex` (71.5% F vs 71.3% F), with modest smoking shift (`current`: 31.4% RA vs 26.6% ctrl; 2 nulls in controls). **Upstream critiques fully confirmed:** (1) **`Class-dependent Recording` (`LEAK-15`/`LEAK-39`)**: Liu et al. 2013 reported case/control imbalance by assay run date, and the BioGAPs Parquet does **not** retain BeadChip barcode or IDAT `scan_date` metadata (so batch-grouped splits cannot be built from the Parquet alone without revisiting GEO IDATs); (2) **`Selection Bias` & `USE-8`/`USE-2` (`BIO-CC`)**: healthy population controls rather than non-RA inflammatory arthritis, and ACPA+ serology already defines cases; (3) whole-cohort processed normalization (`LEAK-30`, IDAT rebuild per `PROV-13` preferred). Ultra-wide (`485,577` cols -> `BIO-WIDE`).
+
+## Review
+
+**Outcome:** added. Swedish EIRA incident untreated rheumatoid arthritis whole-blood 450K cohort (`GSE42861`, Liu et al. 2013) built under `datasets/_dev/biogaps/gse42861_rheumatoid_arthritis_methylation/dataset.py` with 689 unique adults, 485,580 features (all 485,577 450K probes plus matched age, sex, and smoking status), and decoded binary target `target_binary` (`354` RA / `335` controls); the AI recommends keeping it as a 2nd-tier dataset due to reported assay run-date imbalance and healthy-control design.
+
+**Main points:** Accept the Parquet-based IID split despite missing BeadChip/IDAT assay run dates (issue 1), and weigh 2nd-tier retention given healthy population controls and ACPA-positive case definition (issue 2)?
+
+**Record judgment:** valid. Shipping all 485,577 probes improves over arbitrary 30k-probe benchmark cuts, full-column scanning found zero missingness or single-probe leaks, and matched covariates carry near-chance univariate AUCs (`0.47` to `0.54`), but Liu et al.'s documented assay run-date imbalance cannot be blocked without raw GEO IDATs.
+
+**Issues for the curator:**
+
+1. **Keep the BioGAPs Parquet with IID splits, or rebuild from GEO raw IDATs to extract assay run dates and remove whole-cohort normalization?**
+
+   * **Problem:**
+     - The original study (Liu 2013) reported an imbalance between RA cases and controls processed per assay date that shifted overall methylation levels[^1].
+     - The harmonized Parquet omits BeadChip barcodes and IDAT scan dates, preventing batch-grouped splits and leaving whole-cohort GEO normalization intact[^2].
+   * **Experiments:** Inside-training-fold top-2,000 variance probes across 6 splits (`roc_auc`, higher is better; full-column scan verified 0 all-NaN, 0 constant, 0 out-of-beta, 0 high-correlation, and 0 missingness-gap columns; univariate covariate AUCs: `age_years` 0.5359, `sex` 0.4724, `smoking_status` 0.5044):
+
+     | Model family | Real ROC AUC | Shuffled ROC AUC |
+     |---|---|---|
+     | Regularized Logistic Regression | 0.7718 (+/- 0.0235) | 0.5167 (+/- 0.0096) |
+     | Regularized LightGBM | 0.8440 (+/- 0.0239) | 0.5308 (+/- 0.0259) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship full 485,577-probe Parquet on IID splits as 2nd tier (implemented) | retains all 689 subjects and matched demographics with assay-date caveat documented | zero-copy reproducible build; avoids arbitrary 30k probe truncation | assay run-date imbalance may inflate apparent methylation AUROC |
+     | B | Rebuild per-sample betas and scan dates from raw GEO IDATs | parses 689 raw IDAT pairs to extract chip/date batch keys | directly tests run-date confounding and removes cross-sample normalization | heavy raw IDAT pipeline outside the BioGAPs Tier-A Parquet |
+
+   * **Recommendation:** A for 2nd-tier inclusion now, upgrading to B if promoted to Tier 1. **Decision:** A or B?
+
+   [^1]: **LEAK-15** / **LEAK-39**: class-imbalanced laboratory run dates can inject batch signal (`Class-dependent Recording`) into high-dimensional arrays.
+   [^2]: **LEAK-30** / **PROV-13**: processed GEO matrices reflect whole-cohort normalization whereas raw IDATs permit per-sample beta reconstruction and scan-date extraction.
+
+2. **Keep as a 2nd-tier biomedical benchmark despite healthy population controls and ACPA-positive case definition?**
+
+   * **Problem:**
+     - Although cases were recruited untreated at first rheumatology visit, controls are healthy population volunteers rather than patients with non-RA inflammatory arthritis[^3].
+     - Every case is ACPA-positive, meaning standard serology already identifies these patients clinically (`fit="approximate"`)[^4].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as 2nd-tier dataset with `fit="approximate"` (implemented) | preserves incident untreated RA methylome benchmark with full covariates and probes | strong untreated autoimmune EWAS cohort with tightly matched demographics | healthy controls and ACPA+ inclusion limit clinical diagnostic realism |
+     | B | Retire (`No`) | excludes GSE42861 from the benchmark | avoids healthy-control and run-date bias | loses a widely cited incident autoimmune 450K benchmark |
+
+   * **Recommendation:** A, keeping 2nd-tier status with `Selection Bias` and run-date risk disclosed. **Decision:** A or B?
+
+   [^3]: **USE-8** / **BIO-CC**: healthy population controls versus clinic cases create `Selection Bias` relative to differential diagnosis.
+   [^4]: **USE-2**: standard ACPA serology already resolves the case definition clinically.

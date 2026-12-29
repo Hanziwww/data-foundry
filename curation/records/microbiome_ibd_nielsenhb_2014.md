@@ -48,6 +48,39 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: **CRITICAL `LEAK-14` / `Class-dependent Recording` FIX**: on the unfiltered 318-row BioGAPs table, `country == "DNK"` is 177 controls / 0 IBD (100% control cohort from Denmark pooled with Spanish cases/controls!), driving severe demographic confounding (`age_years` inverted AUROC = 0.774 [52.1 vs 40.6 yr]; `bmi` inverted AUROC = 0.720 [28.1 vs 23.8]). Restricting strictly to `country == "ESP"` (`n=141`: 82 IBD / 59 controls, `BIO-TP5` Tier 1 eligible) eliminates BOTH country batch leakage AND demographic shift (`ESP` `age_years` mean 40.56 IBD vs 40.59 ctrl, AUROC = 0.516; `bmi` 23.84 vs 24.61, AUROC = 0.439)! Also strip `study_condition` (`LEAK-10`), `country`, IDs, and constant/zero-var species.
 - Priority: gap 0, use case 0 (approximate), source + (Nat Biotechnol 2014 + Bioconductor), shape - (n=141 clean ESP subcohort after `LEAK-14` drop), risk - (severe `DNK` control-only cohort confounding in raw table; established IBD treatment confounding).
 
+## Review
+
+**Outcome:** added. Rescued Spanish MetaHIT IBD stool metagenomics definition (`datasets/_dev/biogaps/microbiome_ibd_nielsenhb_2014/dataset.py`, 141 Spanish subjects x 528 features, 0 errors, 0 unaccepted warnings) after filtering out 177 confounded Danish control-only rows.
+
+**Main points:** Confirm the `country == "ESP"` subcohort filter (`n=318 -> 141`) that eliminates 100%-control Danish batch confounding and demographic imbalance.
+
+**Record judgment:** valid `TBD -> 2nd Tier` cohort once restricted to Spain (`probe task` RF ROC AUC 0.762, LightGBM 0.721 vs dummy 0.500; zero leaks; top predictors are genuine IBD taxa such as *Gemmiger formicilis*).
+
+**Issues for the curator:**
+
+1. **Keep the Spanish-only (`country == "ESP"`, `n=141`) filter that drops 177 Danish control-only subjects?**
+
+   * **Problem:**
+     - In the raw 318-row BioGAPs table, all 177 Danish (`DNK`) participants are healthy controls with zero IBD cases, creating severe country and age/BMI confounding (`age_years` inverted AUROC 0.774, `bmi` 0.720)[^1].
+     - Filtering strictly to `country == "ESP"` (`n=141`: 82 IBD / 59 controls) eliminates both geography confounding and demographic imbalance (`ESP` age AUROC 0.516, BMI 0.439) while keeping strong microbial signal (`RF` ROC AUC 0.762).
+   * **Experiments:**
+
+     | Subset | N (IBD / Ctrl) | Age AUROC | BMI AUROC | `probe task` RF / LGBM ROC AUC |
+     |---|---|---|---|---|
+     | Raw (`DNK` + `ESP`) | 318 (82 / 236) | 0.774 (inv) | 0.720 (inv) | Confounded by country |
+     | Spanish only (`ESP`, implemented) | 141 (82 / 59) | 0.516 | 0.439 | 0.762 / 0.721 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `country == "ESP"` filter (implemented) | Ships 141 deconfounded Spanish participants | Completely removes country, age, and BMI recording shortcuts; genuine microbial signal | Smaller `n=141`; established IBD treatment confounding remains |
+     | B | Retire as `No` | Excludes dataset due to raw table confounding | Conservative against established IBD treatment effects | Discards a cleanly deconfounded `n=141` cohort |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **LEAK-14** (Must): class-dependent site/country recording where one country supplies exclusively controls must be removed or rejected.
+
 ## Reference
 
 @article{nielsen2014identification,

@@ -48,3 +48,29 @@ type_adapter_id: curation-record-v1
 - PhysioNet/CinC Challenge 2012: Predicting mortality of ICU patients: CL1 open variant: in-hospital death; binary; 12,000 stays, 14.2% mortality; access: open (ODC-BY 1.0); the paper's use: Proposal only, no experiments: the open CL1 option; remarks: Time series of the first 48h; tabular summary must be derived. No record found (grep challenge-2012, 'Challenge 2012').
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL1_CHALLENGE_2012` (11,825 x 199, 24h ICU summary table vs raw PhysioNet 48h series, `in_hospital_death` 14.42% pos = 1,705, ODC-BY 1.0). CRITICAL BIOGAPS PARSER WRINKLE (`LEAK-13`, `CLEAN-5`): 5 unnamed ghost columns (`_count`, `_last`, `_max`, `_mean`, `_min`) are 100% NaN in `set-a` and `set-b` and 32.73% non-null ONLY in `set-c`, correlating `r = 0.9987` with `albumin_mean` — must be dropped in Stage 2 `_clean` and back-ported to BioGAPs. Additional verified parquet wrinkles: (1) `mechvent_last/max/mean/min` are constant `1.0` (39.99% NaN = not ventilated; keep `mechvent_count` / indicator), and `cohort`, `max_observation_hour` (24.0) are constant (`CLEAN-5`); (2) raw PhysioNet measurement outliers persist (`ph_max`/`ph_last` up to 735 [9 rows >8, 5 <6], `height` 1.8-462 [17 <100, 11 >230], `temp_min < 25` [111 rows, min 0], `weight_min == 0` [7 rows], `hr/map/sao2/abp_min == 0`, `CLEAN-11`); (3) drop `record_id`, `source_set` (3 sets). Eligible for clean Stage 2 build once ghost columns and outliers are cleaned.
+
+## Review
+
+**Outcome:** added. Clean 24-hour ICU mortality benchmark (`11,825` stays, `185` features, LightGBM ROC AUC `0.839` vs single feature `0.709`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Should we keep the 24-hour landmark window from the harmonized extract or rebuild the original 48-hour Challenge 2012 aggregation?
+
+**Record judgment:** valid. Real MIMIC-II intensive-care benchmark with clean physiological signal after stripping five Set-C parser-artifact columns and impossible vital outliers.
+
+**Issues for the curator:**
+
+1. **Keep the 24-hour landmark window rather than rebuilding 48-hour summaries?**
+
+   * **Problem:**
+     - The harmonized table summarizes vitals and labs strictly over the first 24 hours of the ICU stay, whereas the original Challenge 2012 paper aggregated over 48 hours[^1].
+     - LightGBM reaches ROC AUC `0.839` (linear `0.823`, single feature `gcs_last` `0.709`) with zero leak or task probe flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep 24-hour landmark (implemented) | ships clean 24-hour summary table | earlier clinical actionability; matches harmonized source | shorter window than original 48-hour challenge |
+     | B | Rebuild 48-hour window from raw text files | re-aggregates raw PhysioNet patient files | matches original paper horizon | requires custom raw parsing and excludes deaths between 24 and 48 hours |
+
+   * **Recommendation:** A, the 24-hour landmark is clinically earlier and yields strong multi-feature discrimination (`0.839`). **Decision:** A or B?
+
+   [^1]: **USE-3** (Must): features must precede the clinical decision point; 24 hours is an earlier actionable landmark than 48 hours.

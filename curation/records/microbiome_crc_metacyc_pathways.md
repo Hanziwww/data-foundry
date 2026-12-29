@@ -49,6 +49,39 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: drop direct target copy `study_condition` (`LEAK-10`), IDs (`sample_id`, `subject_id`), constant `disease_group`, and group-key coarsenings/proxies (`country` and `sequencing_platform`, where `IlluminaNextSeq` = 100% `GuptaA_2019`, `LEAK-33`); drop 2 zero-variance `pw_*` columns (`CLEAN-5`); note `YachidaS_2019` holds 509/1,340 (38.0%) of rows (`groups_largest_share_high` warning to accept with justification) and 10 groups triggers `groups_test_groups_few`; pooled demographics are well balanced (`age_years` AUROC = 0.560, `bmi` AUROC = 0.509, `sex_male` AUROC = 0.535), though `GuptaA_2019` has strong within-study age bias (AUROC 0.803).
 - Priority: gap 0 (medical & healthcare, binary, grouped not thin), use case + (non-invasive CRC stool screening, cross-study transfer), source + (10 peer-reviewed studies + Bioconductor curatedMetagenomicData v3), shape + (n=1,340 across 10 balanced studies, 549 pathways), risk - (`Selection Bias`, `PROV-6` shared subjects with `phlame_colorectal_cancer_metagenome` and individual CRC species tables).
 
+## Review
+
+**Outcome:** added. Clean study-grouped colorectal cancer functional gut microbiome benchmark (`datasets/_dev/biogaps/microbiome_crc_metacyc_pathways/dataset.py`, 1,340 subjects x 531 features across 10 balanced studies in 8 countries, 0 bundle errors, 0 unaccepted warnings); recommended to ship pending cross-modality reconciliation with `phlame_colorectal_cancer_metagenome`.
+
+**Main points:** Decide whether to keep both functional MetaCyc pathways and taxonomic MetaPhlAn4 species (`phlame_colorectal_cancer_metagenome`) as distinct CRC microbiome representations, and confirm keeping participant demographics (`age_years`, `bmi`, `sex`).
+
+**Record judgment:** strong `TBD -> Yes` candidate. Probe checks confirm genuine cross-country generalization (`probe task` LightGBM ROC AUC 0.753, RF 0.733, Linear 0.634 vs dummy 0.500; `probe group` LightGBM 0.721 across unseen studies with IID-vs-grouped gap only +0.016; 0 leak flags).
+
+**Issues for the curator:**
+
+1. **Keep `microbiome_crc_metacyc_pathways` alongside `phlame_colorectal_cancer_metagenome` as functional vs taxonomic views of the pooled CRC cohorts?**
+
+   * **Problem:**
+     - All 1,340 subjects overlap with the 10 individual BioGAPs CRC species tables and substantially overlap `phlame_colorectal_cancer_metagenome` (which profiles taxonomic MetaPhlAn4 species across the same core CRC cohorts)[^1].
+     - Keeping both provides complementary biological feature modalities (528 unique HUMAnN3 MetaCyc functional pathways vs taxonomic species), while keeping only one avoids shared-subject redundancy across the benchmark.
+   * **Experiments:**
+
+     | Probe / Split | Dummy | Linear | RandomForest | LightGBM |
+     |---|---|---|---|---|
+     | `probe task` (30 grouped splits, ROC AUC) | 0.500 | 0.634 | 0.733 | 0.753 |
+     | `probe group` (unseen-study per row, ROC AUC) | 0.500 | 0.633 | 0.705 | 0.721 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep as functional pathway benchmark (implemented) | Ships MetaCyc pathways (`n=1,340`, 10 studies) alongside or instead of taxonomic species | Distinct functional representation; strong cross-study transfer (gap +0.016); 19 exact pathway aliases deduplicated | Shares subjects with `phlame_colorectal_cancer_metagenome` and the 10 single-study CRC tables |
+     | B | Park in favor of `phlame_colorectal_cancer_metagenome` | Keeps only one pooled CRC microbiome dataset | Zero subject overlap across pooled CRC tasks | Drops functional pathway modality and full 1,340-subject coverage |
+
+   * **Recommendation:** A, keeping the pooled functional view (and retiring/parking single-cohort CRC slices in Issue 1 of each slice). **Decision:** A or B?
+
+   [^1]: **PROV-6** / **PROV-7** (Must/Should): same subjects processed into distinct biological representations (functional pathways vs taxonomic species) require an explicit curator choice on whether both enter the benchmark.
+
 ## Reference
 
 @article{pasolli2017curatedmetagenomicdata,

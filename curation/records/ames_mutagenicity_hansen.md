@@ -8,6 +8,7 @@ priority: 2
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
+- Expanding Science Catalogue
 collections:
 - BioGAPs
 original_source: Other
@@ -48,3 +49,40 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: overlapping Ames compilations (Xu 2012 and Hansen 2009) (`ames_mutagenicity`; PROV-6). The curator keeps one, or both as distinct tasks.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TDC_AMES_MUTAGENICITY` (Track `COMPOUND_DESCRIPTORS`, TDC Harvard Dataverse `4259564` [Hansen et al. 2009], `n=6,715` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; binary `ames_mutagenic`: `3,629` pos [`54.04%`] / `3,086` neg, `0%` NaN, `0` salt dots, `0` InChIKey-14 duplicates, `2,738` Murcko scaffolds with `1,164` acyclic compounds individually keyed as `ACYCLIC::<ik14>`). **Wrinkle check (`SPLIT-31`):** The bare benzene scaffold `c1ccccc1` holds **`1,098` compounds (`16.35%`, >10% threshold!)** — per `molecules.md` and `SPLIT-31`, `scaffold_groups()` splits scaffolds >10% into singleton groups so benzene does not create an oversized fold. **Stage 2 plan (`CLEAN-24`/`BIO-MOL`):** Ship `Smiles(column="SMILES")`, drop all `1,092` precomputed ECFP4/RDKit columns, group via `scaffold_groups()`, metric `roc_auc` (Hansen 2009 & TDC criterion, `MET-5`). Note overlap with `ames_mutagenicity` (Xu et al. 2012, `7,617` compounds; `PROV-6` curator choice).
+
+## Review
+
+**Outcome:** added. Built at `datasets/_dev/biogaps/ames_mutagenicity_hansen/dataset.py` with canonical SMILES and scaffold grouping (breaking the 16.35% bare benzene scaffold into singletons); the AI recommends keeping it as the primary Ames mutagenicity benchmark unless consolidated with Xu 2012.
+
+**Main points:** Keep this 6,715-compound Hansen/TDC Ames mutagenicity build or consolidate into `ames_mutagenicity` (Xu 2012)?
+
+**Issues for the curator:**
+
+1. **Keep this Hansen/TDC Ames cut or consolidate into Xu et al. (2012)?**
+
+   * **Problem:**
+     - The BioGAPs TDC AMES table delivers 6,715 salt-free, 2D-unique compounds (54.0% mutagenic) with clean scaffold splits after breaking bare benzene (16.35%) into singletons[^1].
+     - Upstream screening also tracks `ames_mutagenicity` (Xu et al. 2012, 7,617 compounds), which heavily overlaps Hansen 2009[^2].
+   * **Experiments:**
+
+     | Model | Scaffold ROC-AUC |
+     |---|---|
+     | Dummy | 0.500 |
+     | Single feature | 0.635 |
+     | Linear | 0.763 |
+     | Selected linear | 0.818 |
+     | LightGBM | 0.870 |
+     | Random Forest | 0.871 |
+
+     Group probe confirms scaffold blocking removes +0.027 IID optimism (best across groups Random Forest 0.871); task probe reports zero flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship Hansen/TDC Ames (implemented) | Keeps the 6,715-compound build with canonical SMILES and ROC-AUC | Verified 0-error build with strong model spread (+0.108 trees over linear) and BioGAPs parity | Roughly 900 fewer compounds than Xu 2012 |
+     | B | Consolidate into `ames_mutagenicity` (Xu 2012) | Replaces this build once Xu 2012 is ingested from its supplement | Slightly larger compound set | Requires building from Xu 2012 supplement and re-checking duplicates |
+
+   * **Recommendation:** A, shipping this verified build while marking `ames_mutagenicity` as an overlapping sibling. **Decision:** A or B?
+
+   [^1]: **SPLIT-31** and **CLEAN-24**: scaffolds above 10% of rows are broken into singletons by `scaffold_groups`, and structures ship as canonical SMILES.
+   [^2]: **PROV-6**: curators keep one representative when two literature compilations cover overlapping compounds for the same endpoint.

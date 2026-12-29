@@ -49,6 +49,45 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Drop `653` all-NaN off-panel columns** (from BioGAPs 750-gene cross-cohort union alignment) and `6` zero-variance columns + constant `dna_panel_genes_measured` (`CLEAN-5`), leaving ~856 clean uniform-panel features with virtually 0% within-panel missingness — a major advantage over multi-panel MSK cohorts! (2) Drop `patient_id`, `sample_id`, `cohort`, `centre`, `seq_assay_id`, `gene_panel`, and `cancer_type` (finer target leak, `LEAK-10`); (3) note smallest class `Thyroid` has `32` patients (~10–11/fold in 3-fold CV, clearing `BIO-TP5` Tier 1 `N_min >= 15`); open cBioPortal download.
 - Priority: gap + (`Multiclass Classification` thin), use case 0 (approximate CUP fit), source + (Nat Commun 2022 / cBioPortal), shape + (10,074 patients, 13 classes, uniform 450-gene panel), risk - (653 union-padding all-NaN cols to strip, single sequencing provider).
 
+## Review
+
+**Outcome:** added. The East Asian OrigiMed YuanSu 450-gene clinical panel cohort (`10,074` unique patients x `853` complete features across `13` cancer families) is defined in `datasets/_dev/biogaps/origimed_china_pancan_2022_somatic/dataset.py` with 0 bundle errors and 0 task-probe flags; the AI recommends shipping it as a clean, zero-missingness East Asian panel benchmark complementing MSK-MET 2021 and TCGA MC3.
+
+**Main points:** Confirm shipping this uniform-panel single-network cohort with its 487 natural quiet-tumour duplicate profiles retained (issue 1).
+
+**Record judgment:** valid Tier-1 somatic panel dataset (`0` patient overlap with MSK, TCGA, or CUPLR; `0.0%` missingness after removing 653 off-panel union columns, 4 constants, and 3 duplicate CNA columns; smallest test fold class = `10` patients).
+
+**Issues for the curator:**
+
+1. **Retain all 10,074 patients including 487 natural sparse panel-profile collisions?**
+
+   * **Problem:**
+     - Among the 10,074 distinct patients, 566 share 79 sparse discrete 450-gene panel profiles (487 repeat rows, 81 with differing primary sites), dominated by quiet tumours with zero CNAs (534) or zero mutations and zero CNAs (272)[^1].
+     - Exact-profile copies across train and test folds reach 5.33% of test rows, raising the question of whether shared profiles inflate random-split performance or reflect irreducible finite-panel ambiguity[^2].
+     - The forced-split shared-unit probe confirms zero memorization gain (`lookup_gain = -0.0025`, positive on 0 of 9 splits, `flag = false`), and all 853 features have 0.0% missingness with no intra-cohort panel-era shift.
+   * **Experiments:**
+
+     | Probe / Model | Metric (`log_loss`, lower is better) | Macro ROC-AUC | Notes |
+     |---|---|---|---|
+     | Dummy baseline (5 splits) | 1.9034 | 0.500 | prior frequencies |
+     | Random Forest (best untuned) | 1.2382 | 0.893 | beats dummy on 5/5 splits (skill +0.350); 0 task flags |
+     | LightGBM (untuned) | 1.2666 | 0.897 | skill +0.335 |
+     | Linear (L2) | 2.6183 | 0.825 | unregularized high-p multiclass overconfidence |
+     | Single best feature (`mut_EGFR`) | 1.7796 | 0.563 | East Asian lung driver (5/5 splits) |
+     | Leak probe (3 splits) | — | 0.894 | top single `dna_mut_panel_gene_rate` 0.653; missingness 0%; Probe 23 lookup gain -0.0025 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 10,074 patients (implemented) | retains every distinct patient and accepts duplicate-row warnings | preserves true clinical quiet-tumour base rate; zero memorization gain in Probe 23 | 5.33% of test rows share a sparse panel profile with training |
+     | B | Drop quiet-tumour rows with zero panel alterations | removes patients with zero detected mutations and CNAs | reduces feature-profile collisions | censors real panel-negative clinical cases that a CUP model encounters in practice |
+
+   * **Recommendation:** A, keeping all 10,074 distinct patients as real clinical panel-negative cases verified leak-free by Probe 23. **Decision:** A or B?
+
+   [^1]: **LEAK-18** (Should): distinct entities with naturally identical discrete profiles are retained rather than deduplicated, with the warning accepted and documented.
+   [^2]: **SPLIT-8** (Should): forced-split shared-unit probe (Probe 23) tests whether matching feature profiles allow label lookup across train/test splits.
+
 ## Reference
 
 @article{wu2022genomic,

@@ -44,6 +44,30 @@ type_adapter_id: curation-record-v1
 - Provenance discrepancy logged (`PROV-12`): BioGAPs's master registry lists `source_accession_or_url = "GEO:GSE325845 + GEO:GSE289137"` for `ME1_EPIC_V2_FULL`, but `0` rows from `GSE289137` exist in the Parquet; moreover, `ME1_GSE325845` already ships the full `918,565`-probe EPIC v2 panel, making `ME1_EPIC_V2_FULL` completely redundant (`0.856 GiB` duplicate artifact).
 - Siblings and duplicates: exact duplicate of `cns_tumor_methylation_antwerp_epicv2` (`ME1_GSE325845`, Dahnoun et al. 2026 *Brain Pathol*, `10.1111/bpa.70137`). All screening & Stage 2 curation belongs solely on `cns_tumor_methylation_antwerp_epicv2`.
 
+## Review
+
+**Outcome:** not added; duplicate. Direct comparison confirmed that BioGAPs `ME1_EPIC_V2_FULL` is 100% row- and probe-identical to `ME1_GSE325845` (`cns_tumor_methylation_antwerp_epicv2`).
+
+**Main points:** Confirm leaving out as an exact duplicate?
+
+**Issues for the curator:**
+
+1. **Leave out as an exact duplicate of `cns_tumor_methylation_antwerp_epicv2`?**
+
+   * **Problem:**
+     - Both artifacts contain the exact same 205 Antwerp FFPE samples in identical row order and all 918,565 EPIC v2 CpG probes with zero maximum absolute numerical difference[^1].
+     - Only two metadata columns (`dataset_id` and `cohort_split_role`) differ, and zero rows from GSE289137 are present despite registry notes.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out (implemented) | keeps `No` with `Duplicate` marker and curates only `cns_tumor_methylation_antwerp_epicv2` | prevents an exact 0.856 GiB copy in the benchmark | none found |
+     | B | Add a second folder | builds a second identical EPIC v2 definition | none found | identical rows and probes twice |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **PROV-4** / **PROV-6** (Must): each real dataset enters the benchmark once; identical copies and renamed re-releases are excluded as duplicates.
+
 ## Reference
 
 @article{dahnoun2026clinical,

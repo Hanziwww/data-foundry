@@ -1,0 +1,524 @@
+---
+report_format: data-foundry-report-v2
+unique_name: delfi_lucas_lung_cancer_cfdna_2021
+container_format: 2
+checksum: v2:f71c1860f52839f3070c93226eb36c142c9155499d80e78f05f8d6b96828eb2f
+build:
+  uuid: 01a2c106-b695-715c-8c1b-242d71e2cb8b
+  checksum: v2:f71c1860f52839f3070c93226eb36c142c9155499d80e78f05f8d6b96828eb2f
+  built_at: '2026-12-29T08:59:33+00:00'
+  path: delfi_lucas_lung_cancer_cfdna_2021/01a2c106-b695-715c-8c1b-242d71e2cb8b
+  data_foundry_version: 0.0.5
+  git_sha: c6e192d8d5876ac2c91d8967a4335aa8fc0f8d1c-dirty
+  libraries:
+    python: 3.12.13
+    pandas: 3.1.2
+    numpy: 2.6.0
+    pyarrow: 27.0.0
+    scikit-learn: 1.7.2
+    polars: 2.2.0
+build_stale: false
+data:
+  n_rows: 796
+  n_features: 985
+  dtypes:
+    category: 1
+    float32: 985
+    string: 1
+  n_test_dataset_rows: null
+task:
+  target: cancer_status
+  problem_type: binary_classification
+  metric: roc_auc
+  metric_origin: fallback
+  scoring_columns: null
+  split_regime: grouped_non_iid
+  stratify_on: cancer_status
+  time_on: null
+  group_on: patient_id
+  group_labels: per_group
+  group_time_on: null
+  grouping:
+    prediction_unit: row
+    aggregation: null
+    context: none
+    n_groups: 792
+    test_groups_per_fold:
+      min: 264
+      max: 264
+splits:
+  n_repeats: 10
+  n_folds: 3
+  random_state: 4267
+  time_horizon: null
+  time_horizon_unit: null
+  time_gap: null
+  time_gap_unit: null
+  reason: 'Grouped by `patient_id` (792 unique donors across 20 repeats x 3 folds,
+    leaf `L-FORCED.groups`) so the 4
+
+    repeat-draw patients never cross train/test boundaries (LEAK-17, SPLIT-24). Only
+    two study sites exist
+
+    (`LUCAS_Denmark_Discovery` n=365 vs `Validation_Cohort` n=431), which is too few
+    groups for leave-one-site-out
+
+    CV (SPLIT-33); site transfer remains an auxiliary external-validation check in
+    BioGAPs.'
+  n_train:
+    min: 528
+    max: 532
+  n_test:
+    min: 264
+    max: 268
+bundle_checks:
+  ok: true
+  errors: []
+  warnings: []
+  infos: []
+  accepted:
+    groups_not_clustered: 788 of 792 donors contribute a single draw while 4 donors
+      contribute 2 repeat draws (796 rows total), so nearest-neighbour within-group
+      clustering is near zero by construction; grouping on `patient_id` remains strictly
+      mandatory under LEAK-17 and SPLIT-24 so the 4 repeat-draw patients never span
+      train and test.
+decisions:
+- Grouped by patient to block repeat plasma draws
+- Dropped collection_site and disease_state metadata
+---
+
+# delfi_lucas_lung_cancer_cfdna_2021
+
+> Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
+
+Binary classification of `cancer_status`, scored with `roc_auc` on grouped splits by `patient_id`. 796 rows and 985 features. Source: GitHub (2021).
+
+Built as `01a2c106-b695-715c-8c1b-242d71e2cb8b` on 2026-12-29. See [Build](#build).
+
+## In brief
+
+**Question.** Does a patient's plasma cell-free DNA fragmentome indicate lung cancer?
+
+**Use case.** A thoracic oncology or pulmonary clinic uses a blood-based cell-free DNA (cfDNA) fragmentomics test (DELFI) to triage patients at risk for lung cancer or presenting with indeterminate pulmonary findings toward low-dose CT imaging and diagnostic biopsy.
+
+**One row.** One plasma cfDNA draw profiled by low-coverage whole-genome fragmentomics (796 draws from 792 unique patients across the prospective LUCAS Denmark discovery cohort and an external validation cohort).
+
+**Predicted.** Whether the patient has histologically confirmed lung or thoracic cancer (`Yes`) versus non-cancer (`No`).
+
+**Known at prediction time.** 985 GC-corrected plasma cfDNA fragmentomic features measuring regional short-to-long fragment ratios, fragment-length summaries, and chromosomal-arm z-scores.
+
+**What the test data stands for.** Grouped by `patient_id` (792 unique donors across 20 repeats of 3 folds), preventing the 4 repeat-draw patients from appearing in both train and test.
+
+**Our changes to the source.** Grouped by `patient_id` to block repeat draws, dropped `collection_site`, `tissue_of_origin`, `disease_state`, and sample identifiers, and recoded `cancer_status` to `No`/`Yes`.
+
+> **Use case fit: approximate (a stand-in with a known gap).** The prospective LUCAS Denmark discovery cohort (35.3% cancer, including 87 benign pulmonary controls) is pooled with a separate validation cohort (10.7% cancer, healthy controls only), enriching prevalence and mixing control designs relative to a single clinical screening population; clinical covariates (smoking, age, CEA, CT nodule status) are absent from this fragmentomics-only matrix.
+
+## Files in this folder
+
+| file | what it is |
+|---|---|
+| [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
+| [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
+
+- The curation record, with the triage decision, its sources and the review: [`curation/records/delfi_lucas_lung_cancer_cfdna_2021.md`](../../../../curation/records/delfi_lucas_lung_cancer_cfdna_2021.md)
+- The original source: <https://github.com/cancer-genomics/reproduce_lucas_wflow>
+- The collection this folder belongs to: [`biogaps/CHANGELOG.md`](../CHANGELOG.md)
+
+## Rebuild
+
+`dataset.py` reads its raw files from `local-data-warehouse/delfi_lucas_lung_cancer_cfdna_2021/`. To get them:
+
+```text
+Harmonized BioGAPs Tier-A Parquet (`me2_delfi_lucas_2021.parquet`, 4.1 MB, SHA-256 `5b14d0d76fe8...`),
+assembled from the open Mathios et al. (2021) DELFI LUCAS GitHub workflow
+(`https://github.com/cancer-genomics/reproduce_lucas_wflow`). Link zero-copy into
+`local-data-warehouse/delfi_lucas_lung_cancer_cfdna_2021/` via `_biogaps_utils.ensure_warehouse_link()`.
+```
+
+Then, from the repository root:
+
+```bash
+.venv/bin/python -m data_foundry.curation.cli dataset check datasets/_dev/biogaps/delfi_lucas_lung_cancer_cfdna_2021   # pipeline and checks, no UUID; rewrites this page
+.venv/bin/python -m data_foundry.curation.cli dataset build datasets/_dev/biogaps/delfi_lucas_lung_cancer_cfdna_2021   # also saves the container and records its UUID
+```
+
+Only curators run `build`, when the dataset ships.
+
+## Dataset and task
+
+| field | value |
+|---|---|
+| source | GitHub: https://github.com/cancer-genomics/reproduce_lucas_wflow |
+| year | 2021 |
+| domain | medical & healthcare |
+| license | Open Academic (cancer-genomics DELFI reproducibility repository, Mathios et al. 2021) |
+| data_tags | Non-IID, Grouped, ForcedGroupedFromTemporal |
+| reference | mathios2021detection |
+| rows x columns | 796 x 987 |
+| task.target | cancer_status |
+| task.problem_type | binary_classification |
+| task.metric | roc_auc |
+| task.split_regime | grouped_non_iid |
+| task.stratify_on | cancer_status |
+| task.group_on | patient_id |
+| task.group_labels | per_group |
+
+**Metric**
+
+| field | value |
+|---|---|
+| name | `roc_auc` (standard; takes proba; higher is better) |
+| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
+| definition | area under the ROC curve |
+| reason | Mathios et al. (2021) evaluate DELFI across ROC-AUC and stage-stratified sensitivities at fixed specificity cutoffs (e.g. 80% specificity) without fixing one threshold-free primary ranking criterion (MET-5, MET-8, BIO-MET); the binary classification fallback `roc_auc` aligns directly with the paper's headline ROC-AUC reporting. |
+
+<details>
+<summary>Feature types: 1 categorical, 0 string, 0 datetime</summary>
+
+- categorical (1): `cancer_status`
+- string (0): none
+- datetime (0): none
+
+</details>
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{mathios2021detection,
+  title={Detection and characterization of lung cancer using cell-free DNA fragmentomes},
+  author={Mathios, Dimitrios and Johansen, Julia S and Cristiano, Stephen and Medina, Jamie E and
+          Phallen, Jillian and Larsen, Kristin R and Bruhm, Daniel C and Niknafs, Noushin and
+          Ferreira, Leonardo and Adleff, Vilmos and others},
+  journal={Nature Communications},
+  volume={12},
+  number={1},
+  pages={5060},
+  year={2021},
+  doi={10.1038/s41467-021-24994-w}
+}
+```
+
+</details>
+
+## Sample rows
+
+The first 5 of 796 rows of the final frame (random rows: the frame is shuffled); 12 of 987 columns, the target first. Cells are cut at 40 characters.
+
+| cancer_status | patient_id | frag_zscore_1p | frag_zscore_1q | frag_zscore_2p | frag_zscore_2q | frag_zscore_3p | frag_zscore_3q | frag_zscore_4p | frag_zscore_4q | frag_zscore_5p | frag_zscore_5q |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| No | DELFI_LUCAS_CGPLH659P | 1.10719 | 0.761066 | 0.354697 | -1.51168 | 2.0587 | -0.835543 | 0.725527 | -5.02788 | -1.44012 | 1.42288 |
+| No | DELFI_LUCAS_CGPLLU474P | -0.461399 | 0.9569 | 0.36358 | 2.27967 | 0.184131 | 0.733668 | 0.047236 | 1.16297 | -0.170464 | 2.27183 |
+| No | DELFI_LUCAS_CGPLH713P | 3.19976 | 0.659308 | 1.44178 | 0.308168 | 2.54665 | 0.728336 | 0.613508 | -2.37392 | -1.39923 | 1.13413 |
+| No | DELFI_LUCAS_CGPLLU466P | 0.0800059 | -0.231751 | -1.03792 | 1.69913 | -0.200519 | -0.805508 | -1.59443 | 0.739916 | -0.40086 | -0.367919 |
+| No | DELFI_LUCAS_CGPLH894P | -0.64444 | -1.33933 | -0.87544 | 0.106789 | -0.0354967 | -1.4516 | -0.529743 | -1.09291 | 0.0367765 | -0.980413 |
+
+## Curation notes
+
+We start from BioGAPs Tier-A `ME2_DELFI_LUCAS_2021` (796 plasma samples from 792 unique donors x 985 harmonized
+GC-corrected DELFI fragmentomic features, 0% missing values).
+
+- Prediction point: blood is drawn for cfDNA fragmentomic sequencing prior to or during diagnostic lung-cancer
+  workup; the model estimates cancer presence (`cancer_status`) strictly from the 985 fragmentomic features.
+- Target: `cancer_status` decoded from `{0, 1}` to `No` (621 non-cancer: 534 healthy + 87 benign pulmonary
+  nodules) and `Yes` (175 cancers: 86 adenocarcinoma, 29 squamous, 15 lung metastases, 11 SCLC, 9 large-cell,
+  and rarer thoracic malignancies; 22.0% positive).
+- Features: all 985 numeric GC-corrected fragmentation-ratio and chromosomal-arm features (0 constant, 0 all-NaN,
+  0 non-finite values; univariate `row_sum` AUROC = 0.517, ruling out trivial library-depth leakage).
+- Dropped: `sample_id` (identifier), `tissue_of_origin` and `disease_state` (direct target-revealing diagnosis
+  labels, LEAK-10), `collection_site` (study/cohort label with a 3.3x cancer prevalence shift between
+  `LUCAS_Denmark_Discovery` at 35.3% and `Validation_Cohort` at 10.7%, LEAK-33), `dataset_id`, and `assay`
+  (constants).
+- Grouping: 4 donors contribute 2 plasma draws each (796 rows across 792 `patient_id` values), so `patient_id`
+  is retained exclusively as the group key and withheld from `X` (LEAK-17, SPLIT-24).
+- Limitations: clinical covariates from the original paper (age, smoking pack-years, CEA, CT nodule status) are
+  not present in the harmonized fragmentomic Parquet (USE-4, USE-6); site-level prevalence and control-mix shift
+  (`LUCAS_Denmark_Discovery` includes 87 benign nodules vs 0 in `Validation_Cohort`) represents selection bias
+  (BIO-CC).
+- Time basis: ForcedGroupedFromTemporal: clinical cohorts were recruited over time, but the harmonized fragmentomics release carries no blood-draw calendar date per sample, so evaluation groups by patient (`patient_id`) to block repeat draws rather than splitting on time.
+
+## Splits
+
+Repeated 3-fold cross-validation over the groups of `patient_id` (one label each), stratified on `cancer_status`: 10 repeat(s) x 3 folds, 30 splits, the repeats set by the 792 groups (SPLIT-33).
+
+Grouped by `patient_id` (792 unique donors across 20 repeats x 3 folds, leaf `L-FORCED.groups`) so the 4
+repeat-draw patients never cross train/test boundaries (LEAK-17, SPLIT-24). Only two study sites exist
+(`LUCAS_Denmark_Discovery` n=365 vs `Validation_Cohort` n=431), which is too few groups for leave-one-site-out
+CV (SPLIT-33); site transfer remains an auxiliary external-validation check in BioGAPs.
+
+10 repeat(s) x 3 fold(s) with seed 4267; train 528 to 532 rows, test 264 to 268 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+<details>
+<summary>Show all 30 splits</summary>
+
+| repeat | fold | n_train | n_test |
+|---|---|---|---|
+| 0 | 0 | 532 | 264 |
+| 0 | 1 | 530 | 266 |
+| 0 | 2 | 530 | 266 |
+| 1 | 0 | 532 | 264 |
+| 1 | 1 | 528 | 268 |
+| 1 | 2 | 532 | 264 |
+| 2 | 0 | 531 | 265 |
+| 2 | 1 | 529 | 267 |
+| 2 | 2 | 532 | 264 |
+| 3 | 0 | 531 | 265 |
+| 3 | 1 | 530 | 266 |
+| 3 | 2 | 531 | 265 |
+| 4 | 0 | 531 | 265 |
+| 4 | 1 | 531 | 265 |
+| 4 | 2 | 530 | 266 |
+| 5 | 0 | 531 | 265 |
+| 5 | 1 | 529 | 267 |
+| 5 | 2 | 532 | 264 |
+| 6 | 0 | 532 | 264 |
+| 6 | 1 | 530 | 266 |
+| 6 | 2 | 530 | 266 |
+| 7 | 0 | 531 | 265 |
+| 7 | 1 | 531 | 265 |
+| 7 | 2 | 530 | 266 |
+| 8 | 0 | 530 | 266 |
+| 8 | 1 | 530 | 266 |
+| 8 | 2 | 532 | 264 |
+| 9 | 0 | 530 | 266 |
+| 9 | 1 | 532 | 264 |
+| 9 | 2 | 530 | 266 |
+
+</details>
+
+## Group structure
+
+One group is one unique patient (`patient_id`, 792 donors across 796 plasma draws, including 4 repeat-draw donors). Holding out whole patients ensures repeat blood draws from the same individual never leak across train and test folds.
+
+| field | value |
+|---|---|
+| group column | `patient_id` |
+| labels | per_group |
+| order inside a group | none |
+| prediction unit | row |
+| known about a group when predicting | none |
+
+| statistic | value |
+|---|---|
+| groups | 792 |
+| rows per group (min / median / max) | 1 / 1.0 / 2 |
+| largest group | 0.3% of the rows |
+| test groups per fold | 264 |
+| groups of two or more rows with a single label | 100.0% |
+| nearest neighbour in the same group | 0.0% of the rows (chance: 0.0%) |
+| label variance explained by the group | 1.00 (shuffled groups: 0.99) |
+
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
+
+## Decisions
+
+### 1. Grouped by patient to block repeat plasma draws
+
+Four donors appear twice across the 796 draws; grouping on `patient_id` guarantees disjoint donors across train and test folds (LEAK-17, SPLIT-24).
+
+| metric | value |
+|---|---|
+| plasma draws (rows) | 796 |
+| unique patients (`patient_id`) | 792 |
+| repeat-draw patients (>1 row) | 4 |
+| fragmentomic features | 985 |
+| cancer_status == Yes | 175 |
+| cancer_status == No | 621 |
+
+### 2. Dropped collection_site and disease_state metadata
+
+`disease_state` and `tissue_of_origin` encode the diagnosis directly (LEAK-10), while `collection_site` exhibits a 3.3x cancer-prevalence shift and different control mixes (LEAK-33).
+
+| collection_site | benign | cancer | healthy | All |
+|---|---|---|---|---|
+| LUCAS_Denmark_Discovery | 87 | 129 | 149 | 365 |
+| Validation_Cohort | 0 | 46 | 385 | 431 |
+| All | 87 | 175 | 534 | 796 |
+
+## Bundle checks
+
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
+
+
+Accepted on purpose:
+
+- `groups_not_clustered`: 788 of 792 donors contribute a single draw while 4 donors contribute 2 repeat draws (796 rows total), so nearest-neighbour within-group clustering is near zero by construction; grouping on `patient_id` remains strictly mandatory under LEAK-17 and SPLIT-24 so the 4 repeat-draw patients never span train and test.
+
+## Data checks
+
+### Feature summary
+
+<details>
+<summary>Show the table (987 rows)</summary>
+
+| index | dtype | n_missing | pct_missing | n_unique | examples |
+|---|---|---|---|---|---|
+| cancer_status | category | 0 | 0 | 2 | No, Yes |
+| frag_zscore_1p | float32 | 0 | 0 | 796 | 1.1072, -0.4614, 3.1998, 0.08, -0.6444, 1.3965, 0.0185, 0.8537, 0.3806, 0.7924 |
+| frag_zscore_1q | float32 | 0 | 0 | 796 | 0.7611, 0.9569, 0.6593, -0.2318, -1.3393, -1.5016, 0.4076, 0.2418, -1.3576, -0.… |
+| frag_zscore_2p | float32 | 0 | 0 | 796 | 0.3547, 0.3636, 1.4418, -1.0379, -0.8754, -1.0086, -0.2514, 0.583, -1.4529, -0.… |
+| frag_zscore_2q | float32 | 0 | 0 | 796 | -1.5117, 2.2797, 0.3082, 1.6991, 0.1068, 0.105, 0.8228, -0.3731, -1.7312, 0.3764 |
+| frag_zscore_3p | float32 | 0 | 0 | 796 | 2.0587, 0.1841, 2.5466, -0.2005, -0.0355, -0.9634, -0.1446, 0.5454, 0.8658, -0.… |
+| frag_zscore_3q | float32 | 0 | 0 | 796 | -0.8355, 0.7337, 0.7283, -0.8055, -1.4516, 0.5194, -0.1765, 0.3037, -0.1118, -0… |
+| frag_zscore_4p | float32 | 0 | 0 | 796 | 0.7255, 0.0472, 0.6135, -1.5944, -0.5297, -0.3221, 0.4184, -0.3658, -0.8482, -0… |
+| frag_zscore_4q | float32 | 0 | 0 | 796 | -5.0279, 1.163, -2.3739, 0.7399, -1.0929, 0.506, -0.6557, 0.8487, 1.0869, 0.6157 |
+| frag_zscore_5p | float32 | 0 | 0 | 796 | -1.4401, -0.1705, -1.3992, -0.4009, 0.0368, -0.3151, -0.3311, -0.4046, 1.1077, … |
+| frag_zscore_5q | float32 | 0 | 0 | 796 | 1.4229, 2.2718, 1.1341, -0.3679, -0.9804, -0.1441, 1.8236, 0.5555, -0.7322, 0.0… |
+| frag_zscore_6p | float32 | 0 | 0 | 796 | 2.5861, 1.129, 2.868, -1.9972, -0.1058, -0.4299, 0.1088, -0.0489, -0.6833, -0.0… |
+| frag_zscore_6q | float32 | 0 | 0 | 796 | -3.1976, 1.9522, -0.9852, 0.2894, -1.8738, 0.1788, -0.4278, 0.3025, -1.4153, 0.… |
+| frag_zscore_7p | float32 | 0 | 0 | 796 | -1.8356, 1.6111, -0.8214, -1.4391, -1.1549, -0.2462, -1.1555, -0.8892, -0.2945,… |
+| frag_zscore_7q | float32 | 0 | 0 | 796 | -1.7474, 0.8426, -2.3414, 0.4502, -0.6117, -0.8485, 0.0846, -1.4133, 0.6897, 0.… |
+| frag_zscore_8p | float32 | 0 | 0 | 796 | -0.1758, -0.4324, 1.4781, -0.7657, -0.1586, 0.5897, 2.0081, -1.3674, -1.7614, -… |
+| frag_zscore_8q | float32 | 0 | 0 | 796 | 0.4924, 0.7373, 1.3196, -0.8927, 1.0103, 0.6978, 3.3037, 1.2428, -1.7372, 0.8237 |
+| frag_zscore_9p | float32 | 0 | 0 | 796 | -0.3491, -0.5987, -1.0668, -1.0444, -1.3671, -1.2053, 0.0812, -1.472, 1.5153, -… |
+| frag_zscore_9q | float32 | 0 | 0 | 796 | 4.1742, 0.3847, 3.0792, -0.5542, 0.0204, -0.0113, 0.0771, -0.0359, -0.8355, -0.… |
+| frag_zscore_10p | float32 | 0 | 0 | 796 | 0.6598, -0.9108, 2.7916, -0.8711, -0.6468, -0.1485, -0.1959, -0.4889, -1.5513, … |
+| frag_zscore_10q | float32 | 0 | 0 | 796 | 0.6183, 0.7377, 1.883, -0.7672, -0.0097, 0.326, 0.0477, 0.7136, -2.0097, -0.8023 |
+| frag_zscore_11p | float32 | 0 | 0 | 796 | 1.5516, 0.3354, 1.7733, -1.3876, 0.1925, -0.7981, -0.3616, -2.4968, -0.3446, -0… |
+| frag_zscore_11q | float32 | 0 | 0 | 796 | 4.0619, 0.6006, 2.3383, -0.6658, 0.9527, -0.1808, -0.3061, -0.705, -1.2428, -0.… |
+| frag_zscore_12p | float32 | 0 | 0 | 796 | 0.6005, -2.1083, 2.6196, -0.3696, 0.0717, 0.8486, -1.0457, -2.4226, 0.0419, -0.… |
+| frag_zscore_12q | float32 | 0 | 0 | 796 | -0.029, 0.3068, 0.8229, -0.0389, 0.8225, -1.6513, -0.9712, -0.2948, 0.2626, 0.2… |
+| frag_zscore_13q | float32 | 0 | 0 | 796 | -4.0767, 0.5678, -4.0956, -2.8816, -1.4697, -1.4679, -1.7721, -0.5244, 0.2095, … |
+| frag_zscore_14q | float32 | 0 | 0 | 796 | -2.1662, -2.7564, -0.8919, -0.5666, -1.007, -0.8377, -3.3265, -0.1709, 0.4181, … |
+| frag_zscore_15q | float32 | 0 | 0 | 796 | 0.5078, -2.3221, 2.2356, -0.7718, -0.6981, 1.1407, -0.8473, -0.3706, -1.3522, -… |
+| frag_zscore_16p | float32 | 0 | 0 | 796 | 1.0097, -1.7916, 0.7299, 1.204, 0.5197, 0.8094, 0.144, -1.9254, 1.2944, 0.115 |
+| frag_zscore_16q | float32 | 0 | 0 | 796 | 3.3765, -2.082, 3.7217, 0.4895, 0.974, 0.6395, 0.8531, -0.5447, -0.726, -0.5361 |
+| frag_zscore_17p | float32 | 0 | 0 | 796 | -0.5749, -1.2539, 0.9552, 0.0297, 1.0559, -1.2688, -0.3311, -1.1126, 0.3685, -1… |
+| frag_zscore_17q | float32 | 0 | 0 | 796 | 0.7332, -0.9886, 1.2278, -0.1037, -0.7497, -0.4866, -1.1624, -0.5613, -1.1456, … |
+| frag_zscore_18p | float32 | 0 | 0 | 796 | -0.7439, -0.1712, 0.9568, -0.8805, -0.6575, 0.9879, -0.3811, -0.7207, -0.5628, … |
+| frag_zscore_18q | float32 | 0 | 0 | 796 | 1.4201, -0.1671, 2.118, -3.1399, 0.2903, 0.8205, -0.6349, 0.4275, -1.7804, -0.2… |
+| frag_zscore_19p | float32 | 0 | 0 | 796 | 0.5552, -1.4166, -1.5515, 0.4214, -0.6941, -2.533, -1.2471, -1.9165, 1.4886, -0… |
+| frag_zscore_19q | float32 | 0 | 0 | 796 | -0.3462, -1.2661, -1.3975, 0.5854, -0.4512, -0.9477, -0.6798, -1.2239, 1.5342, … |
+| frag_zscore_20p | float32 | 0 | 0 | 796 | 2.6721, 0.5512, 3.5265, -1.2356, 0.7527, 1.4538, -0.1625, -0.3597, -0.6836, -0.… |
+| frag_zscore_20q | float32 | 0 | 0 | 796 | 2.5333, -0.9265, 3.25, -0.572, -0.2165, 0.8483, -0.3134, 0.8179, -0.9779, 0.0609 |
+| frag_zscore_21q | float32 | 0 | 0 | 796 | -1.2944, 0.605, -1.2486, -3.229, -0.2652, -0.3399, -1.2394, -1.1458, -0.6159, 0… |
+| frag_zscore_22q | float32 | 0 | 0 | 796 | 0.9941, -1.5335, 2.0803, 0.7815, -0.9507, 2.4623, -0.4442, 0.4783, -1.1839, 0.4… |
+| frag_ratio_1 | float32 | 0 | 0 | 796 | 1.1844, 0.951, 1.0485, 0.8291, 1.0313, 0.684, 0.3008, 1.2901, 0.287, 0.9759 |
+| frag_ratio_2 | float32 | 0 | 0 | 796 | 1.8156, 1.6609, 1.2343, 0.5176, 1.0491, 0.7401, 0.8681, 0.6982, 0.462, 1.2707 |
+| frag_ratio_3 | float32 | 0 | 0 | 796 | 1.4566, 1.4134, 1.1255, 0.3934, 0.7726, 0.7637, 0.9805, 1.1855, 0.8028, 1.2078 |
+| frag_ratio_4 | float32 | 0 | 0 | 796 | 2.6869, 3.2327, 3.9956, 3.69, 2.9237, 4.1064, 3.8304, 3.2142, 3.7598, 3.2736 |
+| frag_ratio_5 | float32 | 0 | 0 | 796 | 0.5775, -0.0208, 0.2438, -0.0288, -0.0797, 0.4443, 0.2151, -0.0674, -0.8281, 0.… |
+| frag_ratio_6 | float32 | 0 | 0 | 796 | 0.9658, 1.0006, 0.622, 0.9528, 1.3343, 0.6329, 0.4085, 0.3633, 1.009, 1.0557 |
+| frag_ratio_7 | float32 | 0 | 0 | 796 | 1.5711, 1.7812, 1.7074, 1.3271, 1.7457, 1.1858, 1.5535, 1.6239, 1.2535, 1.6848 |
+| frag_ratio_8 | float32 | 0 | 0 | 796 | 0.3526, 0.3806, -0.0154, -0.4276, -0.3007, -0.1508, -0.3089, -0.1473, -0.1949, … |
+| frag_ratio_9 | float32 | 0 | 0 | 796 | 0.495, 0.6718, 0.665, 1.0478, 0.7489, 0.2294, 0.5158, 1.0, 0.4366, 0.9469 |
+| frag_ratio_10 | float32 | 0 | 0 | 796 | 0.1139, -0.3965, -0.2132, -0.778, -0.6564, -1.0783, -0.7465, -0.4807, -0.2335, … |
+| frag_ratio_11 | float32 | 0 | 0 | 796 | -0.2561, 0.2268, -0.3357, -0.0461, -0.3154, -0.9695, 0.0731, 0.0813, 0.0428, -0… |
+| frag_ratio_12 | float32 | 0 | 0 | 796 | -0.1521, 0.3639, -0.2432, -0.0224, -0.1926, -0.6168, -0.2277, -0.2339, -0.027, … |
+| frag_ratio_13 | float32 | 0 | 0 | 796 | -1.2545, -1.1739, -1.142, -0.6656, -0.882, -0.5939, -0.3482, -0.7793, -0.1838, … |
+| frag_ratio_14 | float32 | 0 | 0 | 796 | -1.0005, -0.7027, -0.9456, -0.9669, -0.1652, -0.7641, -0.6574, -0.3362, -0.5643… |
+| frag_ratio_15 | float32 | 0 | 0 | 796 | -1.0237, -0.967, -0.4861, -0.7322, -0.4174, -0.4246, -0.6406, -0.7281, -0.2929,… |
+| frag_ratio_16 | float32 | 0 | 0 | 796 | -0.1137, 0.3995, -0.3008, 0.325, -0.016, -0.7777, 0.2813, -0.0715, 0.2409, 0.13… |
+| frag_ratio_17 | float32 | 0 | 0 | 796 | 0.3259, 0.5387, -0.011, -0.0771, 0.0845, -0.1995, 0.3955, -0.2285, -0.0759, 0.2… |
+| frag_ratio_18 | float32 | 0 | 0 | 796 | -0.705, -0.6147, -0.6112, -1.1507, -0.616, -0.5477, -0.8014, -0.7393, -0.0679, … |
+| frag_ratio_19 | float32 | 0 | 0 | 796 | -0.8891, 0.0553, -0.6468, -0.8084, -0.8844, -0.1963, -0.6756, -0.1444, -0.3987,… |
+| frag_ratio_20 | float32 | 0 | 0 | 796 | -0.6457, -0.1851, -0.1971, 0.387, -0.0162, 0.6547, 0.1935, 0.2952, 0.564, -0.04… |
+
+(927 more rows not shown)
+
+</details>
+
+### Target distribution
+
+| cancer_status | count | pct |
+|---|---|---|
+| No | 621 | 78.02 |
+| Yes | 175 | 21.98 |
+
+### Numeric features
+
+<details>
+<summary>Show the table (985 rows)</summary>
+
+| index | count | mean | std | min | max |
+|---|---|---|---|---|---|
+| frag_zscore_1p | 796 | 0.0022157 | 5.55584 | -94.5153 | 43.8629 |
+| frag_zscore_1q | 796 | 1.09869 | 7.15047 | -33.8946 | 95.7645 |
+| frag_zscore_2p | 796 | 0.202056 | 5.19106 | -64.4727 | 56.7986 |
+| frag_zscore_2q | 796 | -0.224153 | 7.8969 | -122.484 | 95.8067 |
+| frag_zscore_3p | 796 | -1.35238 | 12.9366 | -174.836 | 45.1272 |
+| frag_zscore_3q | 796 | 1.80726 | 12.0324 | -69.385 | 146.865 |
+| frag_zscore_4p | 796 | -0.338523 | 5.80568 | -101.489 | 22.1231 |
+| frag_zscore_4q | 796 | -1.14355 | 7.80708 | -162.211 | 18.6794 |
+| frag_zscore_5p | 796 | 1.31732 | 8.51663 | -11.9659 | 123.181 |
+| frag_zscore_5q | 796 | -1.70145 | 16.608 | -234.184 | 52.1929 |
+| frag_zscore_6p | 796 | 0.644919 | 4.9599 | -21.6729 | 79.1702 |
+| frag_zscore_6q | 796 | 0.287861 | 10.6757 | -121.192 | 132.65 |
+| frag_zscore_7p | 796 | 1.1881 | 7.73515 | -45.2928 | 130.758 |
+| frag_zscore_7q | 796 | 0.727779 | 6.73607 | -42.0876 | 96.6954 |
+| frag_zscore_8p | 796 | -0.372133 | 5.34649 | -75.6289 | 37.0346 |
+| frag_zscore_8q | 796 | 2.8402 | 18.2936 | -9.73733 | 277.182 |
+| frag_zscore_9p | 796 | 0.227738 | 8.82224 | -65.8906 | 150.262 |
+| frag_zscore_9q | 796 | 0.381628 | 5.17226 | -36.2632 | 81.4331 |
+| frag_zscore_10p | 796 | -0.251906 | 4.79901 | -57.5484 | 57.8671 |
+| frag_zscore_10q | 796 | -1.35242 | 9.9633 | -136.295 | 7.93728 |
+| frag_zscore_11p | 796 | 0.163022 | 4.19649 | -45.5211 | 67.3887 |
+| frag_zscore_11q | 796 | 1.06036 | 8.85817 | -137.847 | 110.727 |
+| frag_zscore_12p | 796 | 0.620193 | 6.79503 | -15.89 | 157.323 |
+| frag_zscore_12q | 796 | 0.925753 | 7.06847 | -44.2621 | 90.1929 |
+| frag_zscore_13q | 796 | -0.909538 | 9.90149 | -159.146 | 73.5768 |
+| frag_zscore_14q | 796 | 0.885771 | 14.564 | -63.8294 | 243.641 |
+| frag_zscore_15q | 796 | -0.867835 | 6.93328 | -101.284 | 60.8871 |
+| frag_zscore_16p | 796 | 0.0578498 | 2.91025 | -51.2082 | 27.4317 |
+| frag_zscore_16q | 796 | -0.320174 | 5.71364 | -92.0621 | 13.1856 |
+| frag_zscore_17p | 796 | -0.786412 | 4.80043 | -84.8851 | 11.5643 |
+| frag_zscore_17q | 796 | 0.213442 | 4.15082 | -10.5787 | 68.8747 |
+| frag_zscore_18p | 796 | 0.232363 | 5.27288 | -39.9515 | 90.0603 |
+| frag_zscore_18q | 796 | 0.574751 | 7.91268 | -40.3374 | 162.028 |
+| frag_zscore_19p | 796 | -0.178323 | 2.27156 | -15.4917 | 26.3692 |
+| frag_zscore_19q | 796 | 0.246714 | 2.90243 | -5.29482 | 54.9897 |
+| frag_zscore_20p | 796 | 0.624273 | 5.33208 | -70.5503 | 64.3512 |
+| frag_zscore_20q | 796 | 0.937291 | 5.21711 | -17.282 | 80.2729 |
+| frag_zscore_21q | 796 | -0.286069 | 5.82635 | -96.2099 | 69.9561 |
+| frag_zscore_22q | 796 | -0.884664 | 8.56979 | -136.559 | 49.0867 |
+| frag_ratio_1 | 796 | 0.918267 | 0.420769 | -1.81248 | 2.12516 |
+| frag_ratio_2 | 796 | 0.958403 | 0.442741 | -1.66902 | 2.40075 |
+| frag_ratio_3 | 796 | 1.04394 | 0.384911 | -1.98791 | 2.01425 |
+| frag_ratio_4 | 796 | 3.35001 | 0.557269 | -0.297065 | 5.08462 |
+| frag_ratio_5 | 796 | 0.12996 | 0.417568 | -1.15792 | 1.99304 |
+| frag_ratio_6 | 796 | 0.710775 | 0.359402 | -0.657116 | 2.90135 |
+| frag_ratio_7 | 796 | 1.65978 | 0.348735 | -1.01507 | 2.53497 |
+| frag_ratio_8 | 796 | 0.0529041 | 0.348739 | -1.50305 | 2.06175 |
+| frag_ratio_9 | 796 | 0.621193 | 0.287094 | -0.956734 | 2.17753 |
+| frag_ratio_10 | 796 | -0.460858 | 0.361887 | -2.03374 | 1.73318 |
+| frag_ratio_11 | 796 | -0.159299 | 0.373324 | -1.39278 | 1.74417 |
+| frag_ratio_12 | 796 | -0.11383 | 0.30055 | -1.4526 | 1.65429 |
+| frag_ratio_13 | 796 | -0.869143 | 0.345028 | -1.66167 | 1.32939 |
+| frag_ratio_14 | 796 | -0.682631 | 0.303924 | -2.13271 | 1.39248 |
+| frag_ratio_15 | 796 | -0.64232 | 0.337371 | -1.95482 | 1.36312 |
+| frag_ratio_16 | 796 | -0.00974911 | 0.327024 | -1.53635 | 1.6052 |
+| frag_ratio_17 | 796 | 0.210827 | 0.309798 | -0.856065 | 1.9168 |
+| frag_ratio_18 | 796 | -0.558666 | 0.315585 | -1.90847 | 1.30334 |
+| frag_ratio_19 | 796 | -0.404807 | 0.349579 | -1.4892 | 1.36516 |
+| frag_ratio_20 | 796 | -0.0035855 | 0.398999 | -1.3553 | 1.72178 |
+| frag_ratio_21 | 796 | 0.712577 | 0.330768 | -0.740965 | 2.32994 |
+
+(925 more rows not shown)
+
+</details>
+
+### Categorical features
+
+| column | rank | value | count | pct |
+|---|---|---|---|---|
+| cancer_status | 1 | No | 621 | 78.02 |
+| cancer_status | 2 | Yes | 175 | 21.98 |
+| patient_id | 1 | DELFI_LUCAS_CGPLH641P | 2 | 0.25 |
+| patient_id | 2 | DELFI_LUCAS_CGPLH577P | 2 | 0.25 |
+| patient_id | 3 | DELFI_LUCAS_CGPLH616P | 2 | 0.25 |
+| patient_id | 4 | DELFI_LUCAS_CGPLH647P | 2 | 0.25 |
+| patient_id | 5 | DELFI_LUCAS_CGPLH659P | 1 | 0.13 |
+
+## Build
+
+| field | value |
+|---|---|
+| uuid | 01a2c106-b695-715c-8c1b-242d71e2cb8b |
+| checksum | v2:f71c1860f52839f3070c93226eb36c142c9155499d80e78f05f8d6b96828eb2f |
+| built_at | 2026-12-29T08:59:33+00:00 |
+| path | delfi_lucas_lung_cancer_cfdna_2021/01a2c106-b695-715c-8c1b-242d71e2cb8b |
+| data_foundry_version | 0.0.5 |
+| git_sha | c6e192d8d5876ac2c91d8967a4335aa8fc0f8d1c-dirty |
+| libraries | {'python': '3.12.13', 'pandas': '3.1.2', 'numpy': '2.6.0', 'pyarrow': '27.0.0', 'scikit-learn': '1.7.2', 'polars': '2.2.0'} |

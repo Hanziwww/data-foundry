@@ -49,6 +49,45 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **STRICT ANTI-CIRCULARITY (`BIO-DISTILL`, `SEL-5`)**: NEVER ship any of the `10` `clock_*` teacher scores as targets OR features (`LEAK-10`); ONLY independent observed `age_years` (joining `blood_geo_beta_inputs` to `age_years` on `sample_id`) is a valid non-circular projection! (2) **Drop `cohort_id`, `gse_accession`, `platform_gpl`, `array_generation`, `sample_id`, `gsm_id`, `phenotype_label`, `phenotype_binary`, `time_to_diagnosis_years`, `race_ethnicity`, `family_group_id`** from `X` (`LEAK-33`) and audit platform (`450K` vs EPIC) batch shift across the 6 GEO cohorts; (3) Wide matrix `p=22,821 > 20,000` -> apply `BIO-WIDE` two-stage probe protocol; (4) multi-table join across beta inputs and scores/labels (`Needs extensive data wrangling`); open GEO + BSD-3-Clause.
 - Priority: gap 0, use case + (uncontaminated multi-cohort blood DNAm age estimation), source + (6 GEO studies + biolearn), shape + (3,530 samples, 6 cohorts, 22,821 CpGs), risk - (isolated distillation module requiring strict teacher stripping, multi-table join, 450K/EPIC platform shift) -> 2nd Tier priority 2.
 
+## Review
+
+**Outcome:** added. Built as a strictly non-circular independent-ground-truth projection (`age_years`, n=3,530 x 22,822 features across 6 non-Horvath GEO blood cohorts, zero `clock_*` teacher columns) at `datasets/_dev/biogaps/biogaps_distill_epigenetic_clocks/dataset.py`; probes pass with zero flags and strong cross-cohort skill, so the AI recommends promoting it as an uncontaminated companion to `gse40279_methylation_age`.
+
+**Main points:** Confirm leave-one-cohort-out across six GEO cohorts spanning three Illumina array generations (450K, EPIC v1, EPIC v2) and confirm keeping this alongside `gse40279_methylation_age`.
+
+**Issues for the curator:**
+
+1. **Keep 6-cohort cross-array LOGO (`450K`, `EPIC_v1`, `EPIC_v2`) alongside `gse40279_methylation_age`?**
+
+   * **Problem:**
+     - Zero Horvath or Hannum training cohorts enter this 3,530-sample blood panel, resolving published-clock training contamination while omitting all ten epigenetic-clock teacher outputs[^1].
+     - Two cohorts (`GSE179325` EPIC v1 and `GSE246337` EPIC v2) naturally lack 1,600 and 1,157 of the 22,821 harmonized CpGs, producing a large +0.282 IID-vs-cohort split gap that tests real cross-array generalization[^2].
+   * **Experiments:**
+
+     | Evaluation | Model | 6-Cohort LOGO MAE / RMSE (years) |
+     |---|---|---|
+     | Task probe (2,000 of 22,822 features, seed 0) | Dummy (MAE) | 17.944 |
+     | Task probe (2,000 of 22,822 features, seed 0) | Single CpG (MAE) | 12.990 |
+     | Task probe (2,000 of 22,822 features, seed 0) | Random Forest (MAE) | 12.809 |
+     | Task probe (2,000 of 22,822 features, seed 0) | Linear (MAE) | 9.903 |
+     | Task probe (2,000 of 22,822 features, seed 0) | LightGBM (MAE) | 8.125 |
+     | Task probe (2,000 of 22,822 features, seed 0) | Selected linear (MAE) | 7.851 |
+     | Full-matrix Stage B (top-2,000 train-var of 22,821 CpGs) | Linear RMSE (shuffled 26.410) | 6.883 |
+     | Full-matrix Stage B (top-2,000 train-var of 22,821 CpGs) | LightGBM RMSE (shuffled 19.250) | 6.697 |
+
+     Full 22,821-CpG Stage-A scan confirms zero all-NaN, zero constant, zero out-of-bounds betas, zero global scaling, and only one `|r|>=0.85` probe (`cpg_cg16867657`, ELOVL2, r=0.893, the canonical biological aging locus); task probe reports zero flags and group probe reports best across-cohort LightGBM R^2 0.769 (split gap +0.282).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship 6-cohort LOGO non-Horvath blood panel (implemented) | Ships 3,530 x 22,822 features scored by MAE across 6 independent GEO cohorts | Zero overlap with `gse40279_methylation_age` or published clock training sets; zero task-probe flags; tests real 450K-to-EPIC transfer | Wide 22.8k matrix; only 6 cohorts (6 LOGO folds) with 2.74% cross-array missingness |
+     | B | Restrict to 450K-only cohorts (4 cohorts, n=2,456) | Drops EPIC v1 (`GSE179325`) and EPIC v2 (`GSE246337`) | Eliminates 1,157-1,600 probe platform missingness | Drops 1,074 samples and leaves only 4 LOGO folds |
+
+   * **Recommendation:** A, keeping all 6 independent cohorts so real cross-platform 450K/EPIC transfer is evaluated without Horvath/Hannum contamination. **Decision:** A or B?
+
+   [^1]: **SEL-5**, **PROV-4**, and **PROV-15**: all 10 `clock_*` teacher scores are excluded from `X` and `y`, and all 122 Horvath/Hannum training cohorts (including `GSE40279`) are excluded.
+   [^2]: **CLEAN-2**: authentic cross-platform Illumina probe absence (1,600 on EPIC v1, 1,157 on EPIC v2) is preserved un-imputed to evaluate cross-array transfer honestly.
+
 ## Reference
 
 @article{horvath2013dna,

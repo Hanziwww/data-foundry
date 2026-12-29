@@ -47,6 +47,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Repeat-draw grouping (`LEAK-17`, `SPLIT-24`)**: 4 patients have 2 draws (`796` rows / `792` donors) -> MUST group on `patient_id` and drop `sample_id`/`patient_id`/`collection_site`/`tissue_of_origin`/`disease_state` from `X` (`LEAK-10`, `LEAK-33`); (2) **Site prevalence & control-composition shift (`Selection Bias`, `BIO-CC`)**: `LUCAS_Denmark_Discovery` has `35.3%` cancer (`87` benign controls) vs `Validation_Cohort` `10.7%` cancer (`0` benign controls) — check whether site-specific sequencing depth/fragmentation shift acts as a proxy (`Class-dependent Recording` probe); (3) **Omitted clinical covariates (`USE-4`/`USE-6`)**: smoking pack-years, age, CEA, and CT nodule status used in the paper's multimodal model are absent from the harmonized fragmentomics Parquet (fragmentome-only benchmark).
 - Priority: gap 0, use case + (flagship prospective liquid biopsy with published ML model), source + (*Nat Commun*, reproducible GitHub), shape + (`796 x 985`, 0% NaN, compact), risk 0 (4 repeat donors easily grouped, site shift).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/delfi_lucas_lung_cancer_cfdna_2021/dataset.py` (796 draws from 792 unique patients x 985 DELFI fragmentomic features, grouped on `patient_id`); the AI recommends shipping it.
+
+**Main points:** Keep the pooled discovery + validation cohort without clinical covariates?
+
+**Record judgment:** valid. Flagship prospective plasma cfDNA fragmentomics lung cancer cohort with strong multi-family signal (Stage B ROC-AUC 0.870 linear, 0.874 LightGBM vs 0.46–0.53 shuffled; official task probe LightGBM 0.875 across 30 splits, zero flags).
+
+**Issues for the curator:**
+
+1. **Pool the LUCAS Denmark discovery and external validation cohorts in one fragmentome-only task?**
+
+   * **Problem:**
+     - The discovery cohort has 35.3% cancer including 87 benign pulmonary controls, whereas the validation cohort has 10.7% cancer against healthy controls only[^1].
+     - Clinical covariates from the paper (age, smoking pack-years, CEA, CT nodule status) are absent from the harmonized fragmentomics table[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship pooled 796-row fragmentome table grouped by patient (implemented) | evaluates cfDNA fragmentomics across both cohorts with 4 repeat-draw donors blocked | larger sample size (175 cancers); zero repeat-donor leak; matches published fragmentome feature set | mixes benign-nodule and healthy-control recruitment regimes; omits clinical covariates |
+     | B | Restrict to LUCAS Denmark discovery only (n=365) | keeps only prospective clinic referrals with benign controls | uniform prospective clinic population | halves sample size; loses external validation diversity |
+
+   * **Recommendation:** A, with `fit="approximate"` documenting both control-mix shift and fragmentome-only inputs. **Decision:** A or B?
+
+   [^1]: **USE-8** / **BIO-CC**: case-control prevalence enrichment and mixed control designs require `fit="approximate"` and explicit selection-bias disclosure.
+   [^2]: **USE-4** / **USE-6**: omitted clinical covariates that a clinician would also have at the decision point must be stated in the fit reason.
+
 ## Reference
 
 @article{mathios2021detection,

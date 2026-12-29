@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Non-standard 13,291-target cross-modality task (`BIO-MULTI`)** -> full spec separately for Stage 2 plus optional clearly labeled single-target biomarker projection (e.g., `EGFR`/`CDK2`/`MAPK1`, 100% observed); (2) 2 patients lack RNA (`has_rna=False`) and 12 lack CNA (`has_cna=False`); (3) drop TMT plex/channel/biospecimen IDs & `has_*`/`n_*` metadata flags from `X` (`LEAK-33`); (4) `BIO-WIDE` memory protocol for 87,542 features. Open CC-BY-4.0 NCI PDC download.
 - Priority: gap 0, use case 0 (scientific discovery / cross-modality imputation), source + (*Cell* + NCI PDC CC-BY-4.0), shape 0 (compact N=196, 87.5k inputs, 13.3k targets), risk - (non-standard multi-thousand-target output and 78.4% phosphoproteome missingness).
 
+## Review
+
+**Outcome:** added. Clearly labeled single-target oncology biomarker projection (`MAPK1`/ERK2 TMT11 protein abundance from RNA-seq, N=194 across 23 TMT11 plexes); full 13,291-target task documented separately.
+
+**Main points:** Confirm shipping the single-target `MAPK1` pediatric brain tumor projection grouped by 23 TMT11 plexes.
+
+**Record judgment:** valid single-target cross-modality projection. Stage-A scan found zero leaks and zero global z-scoring; Stage-B probes confirmed strong cross-plex signal (Linear RMSE 0.433 vs 1.008 shuffled; LightGBM 0.438 vs 0.863).
+
+**Issues for the curator:**
+
+1. **Ship the single-target `MAPK1` pediatric CNS projection grouped by TMT11 mass-spectrometry plex?**
+
+   * **Problem:**
+     - Native PBTA proteogenomics predicts 7,154 proteins and 6,137 phosphosites (78.4% missing) across 194 pediatric brain tumors, exceeding single-target v2 tables[^1].
+     - Holding out 23 complete TMT11 plexes prevents mass-spectrometry batch leakage while demonstrating >2x RMSE reduction over shuffled controls.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship `MAPK1` TMT11-plex-grouped projection (implemented) | N=194 x 53,867 RNA features grouped by 23 TMT11 plexes | strong cross-plex signal (RMSE 0.433 vs 1.008 shuffled); pediatric brain tumor diversity | single-target simplification of 13,291-target atlas |
+     | B | Park until multi-output support exists | keeps record without v2 folder | avoids single-target projection | excludes pediatric neuro-oncology proteogenomics |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **USE-5** (Should): single-target projection clearly marked as `fit="approximate"` while full multi-output benchmark is specified separately.
+
 ## Reference
 
 @article{petralia2020pbta,

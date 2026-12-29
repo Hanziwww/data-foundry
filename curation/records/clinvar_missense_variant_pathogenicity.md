@@ -47,6 +47,59 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Open `SEL-12` / `PROV-15` sequence-model check (per `brca1_variant_effect_evo2` precedent)**: zero-shot pLMs (AlphaMissense, ESM1b) achieve >0.90 AUROC on ClinVar missense without tabular training — Stage 2 must report honest gene-blocked tabular AUROC and surface the `SEL-12` pLM comparison transparently in `## Review` for human curators! (2) **Gene-prior leak check (`LEAK-17`/`LEAK-33`)**: MUST group by `gene_symbol`, drop `variant_id`, `chrom`, `pos_grch38`, `gene_pos_key`, `wt_aa`, `mut_aa`, `ref_nt`, `alt_nt` (redundant with one-hots), and audit `rel_chrom_pos` + `c_pos_num`/`aa_pos_num` for genomic-locus gene-prior leakage in `probe leak`; (3) NCBI Public Domain.
 - Priority: gap 0, use case 0 (approximate without MSA/AF), source + (NCBI ClinVar >=2-star Public Domain), shape + (55,086 variants, 6,086 genes, 120 tabular features, 0% NaN), risk - (open SEL-12 comparison vs zero-shot pLMs, 30.9% pure genes requiring strict gene grouping).
 
+## Review
+
+**Outcome:** added. Built a clean 55,086-variant, 70-feature (`17` categorical, `53` numeric) within-ClinVar >=2-star missense benchmark grouped on 6,086 genes (0 check errors, 0 unaccepted warnings, 0 task-probe flags, 0.749 linear ROC AUC vs 0.701 single-feature `grantham_dist`); the AI recommends keeping in `2nd Tier` pending curator call on the protein-language-model modality boundary.
+
+**Main points:** Accept this tabular biophysical-substitution missense benchmark despite stronger zero-shot protein language models on full protein sequences (issue 1), and confirm retaining sequence-position features `c_pos_num`/`aa_pos_num`/`rel_chrom_pos` (issue 2)?
+
+**Record judgment:** valid `TBD -> 2nd Tier`.
+
+**Issues for the curator:**
+
+1. **Keep this tabular physicochemical missense benchmark despite zero-shot protein language models?**
+
+   * **Problem:**
+     - Under strict gene-grouped evaluation (6,086 genes), tabular substitution and biophysical descriptors achieve 0.749 ROC AUC (linear) and 0.741 (LightGBM) with zero cross-fold copies[^1].
+     - Zero-shot protein language models trained on full protein sequences and evolutionary MSAs (such as AlphaMissense and ESM1b) report >0.90 ROC AUC on ClinVar missense pathogenicity in published benchmarks[^2].
+   * **Experiments:** Official probes verify both massive gene-prior leakage under random splits (+0.104 gap) and genuine across-gene signal under gene blocking (zero task-probe flags):
+
+     | Family | Grouped ROC AUC | IID vs grouped gap | Notes |
+     |---|---|---|---|
+     | Dummy | 0.500 | -- | 37.21% pathogenic |
+     | Single feature (`grantham_dist`) | 0.701 | -- | Classic physicochemical distance |
+     | Random forest | 0.719 | -- | Beats dummy on 100% of splits |
+     | LightGBM | 0.741 | +0.104 | Proves IID score is inflated by gene priors |
+     | Linear | 0.749 | -- | Best family (+0.060 spread over RF, SE 0.004) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in `2nd Tier` (implemented) | Ships the 55,086-variant strictly within-ClinVar tabular benchmark grouped on `gene_symbol` | Clean public-domain clinical variant task with 0 flags, 0 NaNs, and strong gene-blocked baseline | Substantially below sequence-native zero-shot protein language models (>0.90 AUROC) |
+     | B | Retire for source modality | Moves record to `No` (`Wrong Domain / Source Modality`) | Aligns strictly with the `brca1_variant_effect_evo2` sequence-modality precedent | Drops the flagship within-ClinVar >=2-star missense benchmark from BioGAPs |
+
+   * **Recommendation:** A (keep in `2nd Tier` for BioGAPs tabular-vs-pLM comparison), or B if strict sequence-modality exclusion applies to all ClinVar missense tables. **Decision:** A or B?
+
+   [^1]: **LEAK-17** (Must): gene-level grouping blocks the +0.104 IID inflation caused by 30.9% of >=10-variant ClinVar genes carrying a single label.
+   [^2]: **SEL-12** and **PROV-15** (Must): retire datasets whose natural modality is raw biological sequence if tabular features lag far behind sequence-native models (precedent: `brca1_variant_effect_evo2`).
+
+2. **Retain `rel_chrom_pos`, `c_pos_num`, and `aa_pos_num` as features?**
+
+   * **Problem:**
+     - Sequence-position features (`c_pos_num`, `aa_pos_num`, and their logs) add +0.021 ROC AUC (0.742 with vs 0.721 without) in gene-grouped LightGBM ablations, while `rel_chrom_pos` alone scores only 0.511-0.519 ROC AUC.
+   * **Background:** `rel_chrom_pos` exhibits negligible standalone signal on unseen genes (0.511 in 3-fold GroupKFold, 0.519 in `probe leak`), ruling out chromosome-coordinate gene-prior leakage; `c_pos_num` and `aa_pos_num` reflect genuine protein-length and N-to-C-terminal functional constraint patterns.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep positional features (implemented) | Retains all 70 non-redundant features including `rel_chrom_pos`, `c_pos_num`, `aa_pos_num` | Zero coordinate leakage verified (`rel_chrom_pos` AUC 0.519); preserves real coding-position signal | `c_pos_num` correlates modestly with total gene length across disease genes |
+     | B | Drop `rel_chrom_pos` and position numbers | Restricts to pure amino-acid/codon substitution properties (65 features) | Strictly position-invariant substitution benchmark | Drops genuine coding-length / domain-position signal (-0.021 AUC) |
+
+   * **Recommendation:** A, retaining all 70 features since coordinate leakage is empirically ruled out. **Decision:** A or B?
+
+   **Notes for the AI:** on B, add `rel_chrom_pos`, `c_pos_num`, `log1p_c_pos`, `aa_pos_num`, `log1p_aa_pos` to `METADATA_DROP` and re-run `dataset check` and probes.
+
 ## Reference
 
 @article{landrum2018clinvar,

@@ -8,6 +8,7 @@ priority: 3
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
+- Expanding Science Catalogue
 collections:
 - BioGAPs
 original_source: Other
@@ -47,3 +48,40 @@ type_adapter_id: curation-record-v1
 - Adds: supersedes ESOL (item 76, its dataset G); covers salts and inorganics, unlike SOMAS. Reliability group and SD are not features | Covers ESOL (Delaney 2004, 1,128 compounds; one of its nine sources) at nearly 9x the size. Risks: the descriptors are computed from the structure, and the same compounds appear across the ...
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TDC_SOLUBILITY_AQSOLDB` (Track `COMPOUND_DESCRIPTORS`, TDC Harvard Dataverse `4259610` [Sorkun et al. 2019 AqSolDB], `n=9,081` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; continuous `log_solubility` [logS in mol/L]: range `[-13.172, 2.138]`, p01 `-8.852`, median `-2.642`, p99 `1.066`, SD `2.333`, `0%` NaN, `0` salt dots, `0` InChIKey-14 duplicates, `4,290` Murcko scaffolds, `2,410` acyclic compounds keyed individually as `ACYCLIC::<ik14>`). **Wrinkle check (`SPLIT-31`):** Bare benzene `c1ccccc1` holds **`1,706` compounds (`18.79%`, >10% threshold!)**, which `scaffold_groups()` splits into singletons per `molecules.md`. Note TDC copy drops ~901 duplicate/invalid rows from raw AqSolDB (`9,982`) and omits AqSolDB's reliability-group column (`G1`–`G5`). **Stage 2 plan (`CLEAN-24`/`BIO-MOL`):** Ship `Smiles(column="SMILES")`, drop all `1,092` precomputed ECFP4/RDKit columns, group via `scaffold_groups()`, metric `mae` (TDC ADMET Solubility_AqSolDB benchmark criterion, `MET-4`/`MET-5`, noting `rmse` fallback option for human review).
+
+## Review
+
+**Outcome:** added. Built at `datasets/_dev/biogaps/aqsoldb/dataset.py` with 9,081 canonical SMILES, scaffold grouping (splitting the 18.79% bare benzene scaffold into singletons), and the `rmse` regression fallback; the AI recommends shipping it.
+
+**Main points:** Keep the `rmse` regression fallback (aligned with `astrazeneca_chembl_logd74`) or adopt TDC's `mae`?
+
+**Issues for the curator:**
+
+1. **Score aqueous solubility (LogS) with the `rmse` fallback or TDC's `mae`?**
+
+   * **Problem:**
+     - Sorkun and colleagues (2019) publish AqSolDB as a reference database without prescribing one ML metric, whereas TDC scores `Solubility_AqSolDB` by MAE as a generic benchmark default[^1].
+     - Upstream `astrazeneca_chembl_logd74` reversed TDC's MAE to the `rmse` fallback for the same reason[^2].
+   * **Experiments:**
+
+     | Model | Scaffold RMSE (LogS) |
+     |---|---|
+     | Dummy | 2.335 |
+     | Single feature (MolLogP) | 1.531 |
+     | Linear | 1.280 |
+     | Selected linear | 1.207 |
+     | Random Forest | 1.065 |
+     | LightGBM | 0.979 |
+
+     Group probe confirms scaffold grouping removes +0.021 IID R^2 optimism (best across groups LightGBM R^2 0.823); task probe reports zero flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `rmse` fallback (implemented) | Scores LogS predictions by RMSE | Consistent with `astrazeneca_chembl_logd74`; penalizes large multi-log solubility misses strongly | Differs from TDC leaderboard's MAE |
+     | B | `mae` from TDC | Declares `Metric.source("mae", ...)` citing TDC | Matches TDC ADMET Solubility_AqSolDB leaderboard directly | TDC states MAE is a generic benchmark-wide convention rather than a task-specific choice |
+
+   * **Recommendation:** A, keeping `rmse` for consistency with `astrazeneca_chembl_logd74`. **Decision:** A or B?
+
+   [^1]: **MET-5** and **MET-11**: a downstream benchmark's generic default metric is not treated as a deliberate task-specific choice when the primary source fixes none.
+   [^2]: **Precedent (`astrazeneca_chembl_logd74`)**: Lennart (2026-11-30) replaced TDC's MAE with the `rmse` fallback on AstraZeneca logD7.4 because TDC chose MAE by convention.

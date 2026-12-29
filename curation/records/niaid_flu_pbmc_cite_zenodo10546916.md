@@ -47,6 +47,41 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: multi-output 87-protein target (`NON_STANDARD_PROJECTION`, full multi-output cross-modality specification noted for Stage 2); **WRINKLES CAUGHT ON AUDIT**: (1) `obs['cell_type']` contains **1,236 `DOUBLET` QC-artifact cells** that MUST be dropped under `CLEAN-11`/`USE-7` in any Stage 2 projection; (2) `obs['responder_group']` (`high` / `low` / `AS03`) has `AS03` = 100% `H5N1_Batch3` and only 20 H1N1 donors (too small for donor-level vaccine-response classification, `BIO-TP5` Tier 3!); (3) `cell_type` (22 non-doublet classes) from GEX risks `SEL-4`/`LEAK-27` circularity, whereas donor-blocked **GEX -> single physically measured `*_PROT` ADT surface marker** (e.g., `CD19_PROT` or `CD161_PROT`, across 25 donors, with `DOUBLET`s dropped) is clean, fast, and completely leak-free!
 - Priority: gap 0, use case 0 (scientific imputation benchmark), source + (Immunity 2024 + Zenodo CC BY 4.0), shape + (142k cells, 25 donors), risk - (multi-output non-standard, 1,236 `DOUBLET`s, 1.19 GiB sparse).
 
+## Review
+
+**Outcome:** added. Donor-blocked 25-donor PBMC CITE-seq cross-modality projection (`ADT -> gex_CD74`, `datasets/_dev/biogaps/niaid_flu_pbmc_cite_zenodo10546916/dataset.py`, 141,007 clean singlet cells x 83 biological surface proteins across 25 donors after dropping 1,236 `DOUBLET` rows and 4 isotype controls, 0 errors, 0 unaccepted warnings); recommended as the strongest single-cell CITE-seq projection (`TBD -> 2nd Tier`).
+
+**Main points:** Confirm dropping the 1,236 `DOUBLET` QC-artifact cells (`142,243 -> 141,007`) and 4 mouse/rat isotype controls, and confirm keeping the 25-donor `ADT -> gex_CD74` projection.
+
+**Record judgment:** strongest donor-blocked single-cell CITE-seq projection (`25` donors, 8-9 unseen donors per fold; `probe task` `flags: none`, RF RMSE 0.925 / R^2 0.712, LightGBM 0.926, Linear 0.979 vs single-feature `adt_HLA-DR_PROT` 1.033 and dummy 1.729; `probe group` IID R^2 0.709 vs grouped 0.670, gap +0.040, across-donor RF 0.695; `probe leak` 0.0% exact copies across 423,021 test rows, drop-`adt_HLA-DR_PROT` R^2 still 0.700). Note on target distribution: `gex_CD74` has `36.0%` exact zeros (`non_positive_pct = 36%`) driven by natural lineage-specific MHC-II expression (zero in MHC-II-negative T/NK cells, high continuous log1p expression in antigen-presenting B/myeloid cells), creating a biologically expected zero-inflated/two-regime target rather than measurement corruption.
+
+**Issues for the curator:**
+
+1. **Keep the de-doubleted 25-donor `ADT -> gex_CD74` projection (`141,007 x 83`) as the primary single-cell CITE-seq tabular representative?**
+
+   * **Problem:**
+     - Raw BioGAPs `SC1_NIAID_FLU_PBMC_CITE` retains 1,236 `DOUBLET` multiplet QC-artifact rows inside `obs['cell_type']` and 4 negative-control isotype antibodies, both cleanly stripped here[^1].
+     - As a single-target projection (`gex_CD74`) of a multi-output CITE-seq experiment, curators must confirm whether single-gene cross-modality regression belongs in TabArena v0.2 or waits for native multi-output support[^2].
+   * **Experiments:**
+
+     | Evaluation (25-donor grouped CV, RMSE / R^2) | Dummy | Single feature (`adt_HLA-DR_PROT`) | Linear | RandomForest | LightGBM |
+     |---|---|---|---|---|---|
+     | Official `probe task` (3 splits, RMSE) | 1.729 | 1.033 | 0.979 | 0.925 | 0.926 |
+     | Official `probe task` (3 splits, R^2) | -0.006 | 0.641 | 0.677 | 0.712 | 0.712 |
+     | Official `probe group` (across donors, R^2) | 0.000 | — | 0.663 | 0.695 | 0.688 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep 25-donor `ADT -> gex_CD74` projection (implemented) | Ships 141,007 clean singlets x 83 biological ADTs grouped by 25 donors | Largest donor count (25 donors, 8-9/fold); verified donor gap (+0.040); `flags: none`, 0.0% copies; `<50 MB` RAM | Single-gene projection standing in for 19,733-gene / 83-ADT multi-output task |
+     | B | Defer entirely until native multi-output sparse support | Removes `dataset.py` and keeps only the non-standard spec | Preserves original multi-output framing | Leaves no runnable single-cell cross-modality task in v2 |
+
+   * **Recommendation:** A (strongest candidate among the 3 CITE-seq projections). **Decision:** A or B?
+
+   [^1]: **USE-7** / **CLEAN-11** (Must): technical multiplet artifacts (`DOUBLET`) and negative-control isotype antibodies should be excluded from biological modeling.
+   [^2]: **USE-1** (Should): scientific cross-modality imputation is an approximate benchmark framing relative to operational clinical decisions.
+
 ## Reference
 
 @article{mule2024integrating,

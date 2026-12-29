@@ -47,6 +47,37 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) MUST strip `recist_raw` (`LEAK-10`) and constant metadata/ID cols; (2) check whether institution prefixes embedded in `sample_id` (e.g., `CLE`, `DFCI`, `MSK`, `MGH`, `MDA`) allow true multi-center grouping `[L-PLACE.groups]` (and test site-by-response balance, `LEAK-14`); (3) zero global z-score leak verified (`100%` integer raw counts, `frac_z_like=0.0`, library-size `p>0.11`); `BIO-WIDE` memory protocol for 56,165 genes. Open CC-BY-4.0 Zenodo download.
 - Priority: gap 0, use case + (real thoracic oncology treatment decision), source + (*Nature Genetics* 2023 + CC-BY-4.0 Zenodo), shape + (N=136, well-balanced 52 responders, 100% raw counts), risk - (compact N=136 and wide p=56,165; check institution prefixes in Stage 2).
 
+## Review
+
+**Outcome:** added. Multi-center advanced NSCLC immunotherapy RNA-seq cohort (N=136) grouped cleanly across 7 clinical cancer centers parsed from sample IDs; recommended to ship.
+
+**Main points:** Confirm grouping by the 7 recruiting cancer centers parsed from `sample_id`.
+
+**Record fields that disagree with the definition:**
+
+- `required_split`: record `Random (IID)`, definition `Grouped`.
+
+**Record judgment:** valid multi-center oncology cohort. Parsing `SU2CLC-<CENTER>-...` recovers 7 real cancer centers (`CLE`, `COL`, `DFC`, `MDA`, `MGH`, `MSK`, `UCD`), all containing both classes (0/60 folds missing a class), with verified cross-hospital signal (Full-matrix L2 AUROC 0.554, RF 0.538, beating 0.5 on 73% of unseen-hospital folds).
+
+**Issues for the curator:**
+
+1. **Confirm grouping splits on the 7 recruiting cancer centers extracted from `sample_id`?**
+
+   * **Problem:**
+     - The harmonized parquet omits an explicit hospital column, but `sample_id` prefixes encode 7 real recruiting cancer centers with 6 to 37 patients each[^1].
+     - Holding out whole centers produces modest group-size imbalance (MGH 27.2%, DFC 25.0%, smallest folds holding 5-9 responders) while directly testing cross-hospital generalization[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Group by the 7 clinical centers (implemented) | stratified grouped 3-fold CV across 7 hospitals | tests true unseen-hospital deployment; 0/60 single-class folds | minor fold-size imbalance (`MGH` 27.2%) |
+     | B | Random stratified IID CV | ignores center prefixes | equal 17-18 responders per fold | leaks hospital-specific RNA-seq batch and patient mix across train and test |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **SPLIT-6** (Must): real recruiting hospital groups present in the data should be held out intact.
+   [^2]: **TP-5** (Should): smallest grouped test folds retain >= 5 responders, clearing the biomedical Tier-1 floor.
+
 ## Reference
 
 @article{ravi2023su2cmark,

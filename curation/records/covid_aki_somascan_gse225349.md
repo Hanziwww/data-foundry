@@ -48,6 +48,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **CRITICAL target decision (`USE-1`, `SEL-7`)**: `covid_positive` fails strong clinical utility (RT-PCR is cheaper/faster), whereas `outcome_covid_aki` is the paper's actual focus — verify from paper/GEO whether AKI was incident after draw or already present at draw (note serum creatinine/cystatin-C aptamers in SomaScan will trivially detect concurrent AKI, `SEL-5`/`SEL-7`!); (2) **CRITICAL timing/leak column (`LEAK-10`)**: `meta_baseline_day_offset` ranges `0..107` days (`0..15` in AKI vs `0..107` in non-AKI!) -> MUST drop `meta_baseline_day_offset` and non-target `outcome_*` from `X`; (3) zero global z-score leak verified (`frac_z_like=0.0`, median mean 10.39, std 0.50). Open public GEO download.
 - Priority: gap 0, use case 0 (`covid_positive` weak `USE-1`; `outcome_covid_aki` contingent on incident-vs-concurrent check), source + (*Communications Medicine* + GEO), shape + (N=571, 4,694 un-scaled SomaScan aptamers, 0% NA), risk - (`SEL-7` target timing uncertainty and `meta_baseline_day_offset` 0..107d spread).
 
+## Review
+
+**Outcome:** added. Hospitalized COVID-19 plasma SomaScan 5K cohort retargeted from weak-utility `covid_positive` to clinical acute kidney injury (`outcome_covid_aki`); recommended to ship.
+
+**Main points:** Confirm retargeting to `outcome_covid_aki` within hospitalized COVID-19 patients (N=489) and dropping `meta_baseline_day_offset`.
+
+**Record judgment:** valid after target remediation. Retargeting resolves the weak RT-PCR diagnostic target (`covid_positive`) and eliminates the `meta_baseline_day_offset` timing leak (0-15d in AKI vs 0-107d in non-AKI); official probes confirm zero flags and true multivariate signal (LightGBM AUROC 0.650, Linear 0.649, RF 0.645 vs 1-feature 0.534, beating dummy on 100% of splits).
+
+**Issues for the curator:**
+
+1. **Confirm retargeting from `covid_positive` to `outcome_covid_aki` within the 489 COVID-positive patients?**
+
+   * **Problem:**
+     - BioGAPs' default target `covid_positive` (489+ vs 82-) duplicates cheap RT-PCR testing with low clinical utility[^1].
+     - Restricting to hospitalized COVID-19 patients and predicting `outcome_covid_aki` (184 AKI / 305 non-AKI) matches the original Paranjpe 2023 clinical endpoint with real signal (L2 AUROC 0.670 vs 0.472 shuffled) and near-chance canonical renal markers (Cystatin-C 0.507, NGAL 0.512, KIM-1 0.497)[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Target `outcome_covid_aki` in COVID+ patients (implemented) | N=489, 4,694 SomaScan aptamers + demographics (4,696 features), `meta_baseline_day_offset` dropped | clinically meaningful prognostic AKI target; verified free of trivial Cystatin-C/NGAL shortcut | differs from BioGAPs default `covid_positive` column |
+     | B | Keep BioGAPs default `covid_positive` | N=571 classifying COVID+ vs COVID- | matches raw BioGAPs default target | weak clinical utility versus rapid RT-PCR |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **USE-1** and **SEL-7** (Must): clinical prediction targets must serve a real decision rather than replicating an existing gold-standard test.
+   [^2]: **LEAK-10** (Must): `meta_baseline_day_offset` reflects hospital-course timing differences and is dropped.
+
 ## Reference
 
 @article{paranjpe2023covidaki,

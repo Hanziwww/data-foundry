@@ -45,3 +45,31 @@ type_adapter_id: curation-record-v1
 - cfMeDIP plasma (GSE275598): ME2: cancer vs non-cancer from cfMeDIP; 93 plasma samples; access: open (GEO); the paper's use: Proposal only, no experiments: candidate set for ME2; remarks: Tiny n, very wide.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME2_GSE275598` (`93 x 756,217` plasma cfMeDIP-seq windows, float32, `0.539 GiB`, `0.00%` NaN, `0` all-NaN, `0` zero-var, values in `[1.0, 18.193]` indicating shifted/1+log-CPM scale, SHA-256 `86e24853ed08...`; `77` pediatric brain tumours vs `16` non-neoplastic controls across `93` unique patients). **MAJOR NEW WRINKLE VERIFIED (`Class-dependent Recording`, `LEAK-14`/`LEAK-39`, `BIO-CC`):** `sequencing_platform` shows a **3.5x control-prevalence shift** across Illumina sequencers — `GPL24676` (NovaSeq 6000) has `52` tumours / `5` controls (`8.8%` ctrl), whereas `GPL34284` (NovaSeq X Plus) has `25` tumours / `11` controls (`30.6%` ctrl)! `sequencing_platform` MUST NOT be used as a feature (`LEAK-33`), and sequencer-driven read-distribution differences inside the `756,217` windows are a serious `LEAK-14` risk requiring explicit probe verification and `## Review` disclosure. Confirms `BIO-TP5` Tier 1 borderline size (`n=93`, `16` controls -> ~5 controls/test fold under 3-fold CV; binary `cancer_status` only, not 14-way subtypes) and extreme dimensionality (`p/N = 8,131` -> `BIO-WIDE` float32 protocol required).
+
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/cfmedip_plasma_cancer_detection/dataset.py` (93 unique pediatric patients x 756,217 cfMeDIP-seq windows, zero errors and zero unaccepted warnings); the AI recommends careful human review of the 3.5x Illumina sequencer prevalence shift.
+
+**Main points:** Accept or retire given the 3.5x sequencer control-rate shift and compact `n=93`?
+
+**Record judgment:** borderline 2nd Tier (`N_min = 16` controls -> 5–6/fold, clearing `BIO-TP5` Tier 1; Stage A verified 0 leaks across all 756,217 windows; Stage B ROC-AUC 0.627 linear, 0.708 LightGBM vs 0.44–0.47 shuffled).
+
+**Issues for the curator:**
+
+1. **Keep at 2nd Tier or retire due to the 3.5x sequencer control-prevalence shift?**
+
+   * **Problem:**
+     - Non-neoplastic pediatric controls make up 30.6% (11/36) of NovaSeq X Plus (`GPL34284`) runs versus only 8.8% (5/57) of NovaSeq 6000 (`GPL24676`) runs[^1].
+     - Dropping `sequencing_platform` removes the explicit covariate, but residual sequencer-specific read bias across the 756,217 windows cannot be eliminated from the processed CPM matrix[^1].
+     - Only 16 non-neoplastic controls exist (5–6 per test fold in 3-fold CV), yielding high fold variance (`±0.10` AUROC)[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep at 2nd Tier with `sequencing_platform` dropped and explicit disclosure (implemented) | retains the rare pediatric brain-tumour liquid-biopsy dataset with `splits_test_minority_few` accepted | clears `N_min >= 15` floor; real multi-family signal; unique pediatric neuro-oncology modality | 3.5x sequencer shift remains an unremovable batch risk; high split variance |
+     | B | Retire as `No` (`Class-dependent Recording`) | excludes GSE275598 from the benchmark | eliminates sequencer-confounding risk and `p/N = 8,131` noise | loses the sole pediatric brain cfMeDIP-seq dataset |
+
+   * **Recommendation:** A for 2nd Tier pending human curator decision on sequencer confounding. **Decision:** A or B?
+
+   [^1]: **LEAK-14** / **LEAK-39** / **BIO-CC**: sequencer imbalance across classes is a class-dependent recording risk that column dropping cannot fully undo.
+   [^2]: **BIO-TP5** / **TP-5**: `N_min = 16 >= 15` meets the biomedical Tier-1 minimum (5–6 controls/test fold) with verified two-family signal above shuffled labels.

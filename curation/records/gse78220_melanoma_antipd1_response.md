@@ -49,6 +49,32 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_GSE78220` (N=26 strictly pre-treatment `timepoint='pre'` melanoma patients; 25,192 HGNC FPKM genes, 0% missing, zero z-score leak `frac_z_like=0.0`; 20 unstranded / 6 stranded `p=0.652`; `responder`: 14 pos / 12 neg). Falls in updated `BIO-TP5` **Tier 2** (`N=26 < 40`, `N_min=12 < 15`, 4 minority/fold in 3-fold CV -> **pooled 16-cohort R1 RNA-seq LOCO `N=1,210` strongly preferred over standalone `dataset.py`**). Strip direct leak `recist_raw` (`LEAK-10`) when pooling.
 
+## Review
+
+**Outcome:** not added; below standalone sample and minority-class floor (Too Small standalone; reserved for pooled multi-cohort R1 LOCO). Pre-treatment melanoma anti-PD-1 cohort holds only 26 patients.
+
+**Main points:** Confirm reserving for pooled multi-cohort R1 LOCO rather than adding standalone?
+
+**Record judgment:** Tier-2 small cohort (N=26: 14 responders, 12 non-responders; 20 unstranded / 6 stranded libraries, balanced p=0.652).
+
+**Issues for the curator:**
+
+1. **Leave out as standalone and reserve for pooled 16-cohort R1 LOCO?**
+
+   * **Problem:**
+     - Only 26 pre-treatment patients (12 non-responders, 4 per test fold) exist after excluding one on-treatment sample[^1].
+     - Evaluating all 26 patients together as an intact external trial fold in pooled R1 LOCO avoids 8-9 row test splits.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out standalone / reserve for pooled LOCO (implemented) | keeps record `TBD -> 2nd Tier` without standalone folder | avoids 8-row test splits; preserves Hugo 2016 for LOCO | not evaluated standalone |
+     | B | Add standalone | builds 26-row standalone folder | exposes canonical melanoma cohort directly | violates N >= 40 and N_min >= 15 floor |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): biomedical Tier-1 standalone floor requires N >= 40 and N_min >= 15.
+
 ## Reference
 
 @article{hugo2016melanoma,

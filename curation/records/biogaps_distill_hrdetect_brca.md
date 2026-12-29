@@ -48,6 +48,42 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **STRICT ANTI-CIRCULARITY (`BIO-DISTILL`, `SEL-5`)**: NEVER predict `hrdetect_teacher_score` or `hrdetect_teacher_binary_0_7` as a Data Foundry target, and NEVER allow `hrdetect_*`, `hr_gene_biallelic_or_meth_status`, `brca_gene`, `brca_monoallelic`, `treatment_*`, `include_act_analysis`, `scanb_*` (post-baseline survival/treatment outcomes!) into `X` (`LEAK-10`)! (2) **Cohort-dependent feature missingness (`LEAK-13`)**: `22.8%` overall NaN (`69.1%` max col NaN) arises because `panel_*` vs `wes_*` features differ across cohorts -> audit class-conditional missingness in Stage 2 probes! (3) Drop `2` zero-var cols (`CLEAN-5`) and verify `is_teacher_training_sample == False` on 100% of rows; (4) `n=495` (`76` pos, `Tiny Data`); open CC BY 4.0 / academic.
 - Priority: gap 0, use case + (PARP-inhibitor HRD clinical decision on independent biallelic BRCA), source + (Nat Med 2017/2019 + CHORD), shape 0 (`Tiny Data` n=495, 5 cohorts), risk - (isolated distillation module requiring strict teacher-column stripping, 22.8% cohort-dependent NaN) -> 2nd Tier priority 2.
 
+## Review
+
+**Outcome:** added. Built as a strictly non-circular independent-ground-truth projection (`brca_biallelic_status`, n=495 across 5 non-training cohorts, zero HRDetect teacher columns) at `datasets/_dev/biogaps/biogaps_distill_hrdetect_brca/dataset.py`; the AI recommends keeping it in 2nd Tier and deciding whether to drop the 9-patient neoadjuvant fold.
+
+**Main points:** Retain all five leave-one-cohort-out studies (including 9-patient `DAVIES2017_NEOADJUVANT_PRE` with 2 positives) or restrict to the four well-powered cohorts (n=486, >=5 positives per fold)?
+
+**Issues for the curator:**
+
+1. **Keep the 9-patient `DAVIES2017_NEOADJUVANT_PRE` cohort in leave-one-cohort-out CV?**
+
+   * **Problem:**
+     - Stripping all 20 teacher/outcome columns and 18 SCAN-B-only columns yields a clean 25-feature non-circular HRD benchmark with strong cross-cohort ROC-AUC[^1].
+     - One of the five published validation cohorts (`DAVIES2017_NEOADJUVANT_PRE`) contains only 9 patients (2 positives) and lacks `wes_e_1`, causing `few_minority` and `unstable` task-probe flags[^2].
+   * **Experiments:**
+
+     | Model | 5-Cohort LOGO ROC-AUC |
+     |---|---|
+     | Dummy | 0.500 |
+     | Linear | 0.801 |
+     | Single feature (wes_del_mh_prop / wes_e_3) | 0.816 |
+     | Random Forest | 0.918 |
+     | LightGBM | 0.936 |
+
+     Leak probe confirms COSMIC signature 3 (`wes_e_3`, a genuine biological HRD mutational signature) is the top predictor; group probe split gap is -0.003 (best across groups LightGBM 0.829 across all 5 cohorts).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all 5 non-training cohorts (implemented) | Retains all 495 independent validation patients in 5-fold LOGO | Preserves 100% of BioGAPs's published non-training evaluation table; strong LGBM ROC-AUC (0.936) | 9-patient fold has only 2 positives, triggering `few_minority` and `unstable` flags |
+     | B | Drop `DAVIES2017_NEOADJUVANT_PRE` (4-cohort LOGO) | Ships 486 patients across 4 cohorts (5, 7, 30, 32 positives) | Every test fold meets the >=5-positive floor and removes the `wes_e_1` fold missingness | Drops 9 published patients and leaves 4 LOGO folds |
+
+   * **Recommendation:** B if strict >=5 positives per test fold is enforced; A if preserving all 495 published patients takes priority. **Decision:** A or B?
+
+   [^1]: **SEL-5** and **LEAK-10**: all HRDetect teacher scores and post-baseline survival/treatment columns are excluded so only independent genetic `brca_biallelic_status` is predicted from somatic mutational signatures.
+   [^2]: **TP-5**: binary test folds with fewer than 5 minority rows flag `few_minority` in the task probe and raise fold-to-fold variance.
+
 ## Reference
 
 @article{davies2017hrdetect,

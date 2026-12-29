@@ -47,6 +47,40 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: multi-output 228-protein target (`NON_STANDARD_PROJECTION`, full multi-output cross-modality specification noted for Stage 2); **WRINKLE**: the 228 ADT features include negative isotype control antibodies (e.g. `Rat-IgG1-1`) which must NEVER be selected as biological single-target projections; `celltype_l1/l2/l3` (8/31/58 classes) were derived via Seurat WNN clustering on GEX+ADT (`SEL-4`/`LEAK-27` if predicted from GEX), whereas donor-blocked **GEX -> single clinical surface protein** (e.g., `CD14` or `CD8` / `CD4` / `CD19`, physically measured by antibody barcoding) is leak-free; 3.19 GiB sparse CSR requires sparse loading without dense OOM (`BIO-WIDE`); only 8 donors (`groups_test_groups_few`).
 - Priority: gap 0, use case 0 (scientific imputation benchmark), source + (Cell 2021 + GEO/Zenodo CC BY 4.0), shape + (161k cells, 228 ADTs), risk - (multi-output non-standard, only 8 donors, 3.19 GiB sparse, isotype controls in ADT block).
 
+## Review
+
+**Outcome:** added. Donor-blocked single-target PBMC CITE-seq cross-modality projection (`ADT -> gex_CD74`, `datasets/_dev/biogaps/hao_2021_pbmc_cite_gse164378/dataset.py`, 161,764 cells x 224 biological surface proteins across 8 donors, 0 errors, 0 unaccepted warnings); recommended as `TBD -> 2nd Tier`.
+
+**Main points:** Confirm shipping the 224-protein `ADT -> gex_CD74` projection (4 rat-IgG isotype controls removed) with 8-donor grouped splits.
+
+**Record judgment:** clean, large-scale `TBD -> 2nd Tier` cross-modality regression projection (`probe task` `flags: none`, LightGBM RMSE 0.607 / R^2 0.803, RF 0.608, Linear 0.684 vs single-feature `adt_ADT_CD2` 0.917 and dummy 1.417; beats dummy on 100% of splits; `probe leak` 0.0% exact copies across 485,292 test rows, drop-`adt_ADT_CD2` R^2 still 0.801). Note on target distribution: `gex_CD74` has `21.88%` exact zeros (`non_positive_pct = 21.88%`) driven by natural lineage-specific MHC-II expression (low/zero in MHC-II-negative T/NK cells, high continuous log1p expression in antigen-presenting B/myeloid cells), creating a biologically expected zero-inflated/two-regime target rather than measurement corruption.
+
+**Issues for the curator:**
+
+1. **Keep the 224-protein `ADT -> gex_CD74` projection (`161,764` cells, 8 donors) alongside the NeurIPS BMMC and NIAID CITE-seq siblings?**
+
+   * **Problem:**
+     - Densifying the full 20,729-gene GEX block across 161,764 cells requires 13.4 GiB RAM, so the single-target `ADT -> gex_CD74` projection retains 100% of the 224 biological surface proteins (`<150 MB` RAM) while dropping 4 negative-control rat-IgG isotype antibodies[^1].
+     - With only 8 vaccinated donors (`2-3` donors per 3-fold test split), donor diversity is narrower than in the 25-donor NIAID PBMC sibling `niaid_flu_pbmc_cite_zenodo10546916`[^2].
+   * **Experiments:**
+
+     | Evaluation (8-donor grouped CV, RMSE / R^2) | Dummy | Single feature (`adt_ADT_CD2`) | Linear | RandomForest | LightGBM |
+     |---|---|---|---|---|---|
+     | Official `probe task` (3 splits, RMSE) | 1.417 | 0.917 | 0.684 | 0.608 | 0.607 |
+     | Official `probe task` (3 splits, R^2) | -0.071 | 0.552 | 0.750 | 0.802 | 0.803 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in `2nd Tier` (implemented) | Ships 161,764 cells x 224 biological ADTs grouped by 8 donors | Widest surface-protein panel (224 ADTs); strong non-linear gain (`flags: none`, 0.0% copies); zero isotype controls | Only 8 donors; single-gene projection of full multi-output CITE-seq |
+     | B | Consolidate to NIAID (25 donors) + NeurIPS BMMC (9 donors, marrow) | Drops Hao to avoid two PBMC CITE-seq siblings | Reduces sibling count while keeping 25-donor PBMC coverage | Loses the richest 224-antibody PBMC surface panel |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **CLEAN-22** / **CLEAN-11** (Should/Must): retains all 224 biological surface proteins while removing negative-control isotype antibodies (`Rat-IgG*`).
+   [^2]: **SPLIT-29** (Must): donor-grouped splits over 8 donors test unseen-donor transfer on few independent donors.
+
 ## Reference
 
 @article{hao2021integrated,

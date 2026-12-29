@@ -50,6 +50,32 @@ type_adapter_id: curation-record-v1
   (4) AHRQ statistical-use DUA noted (`EV-4`); COVID-19 disruption in Panel 24/25 (2020) documented in `splits_comment`.
 - Priority: gap 0 (medical & healthcare and binary not thin), use case + (concrete prospective care-management / ER+inpatient risk outreach, CMS-HCC paradigm), source + (AHRQ MEPS linked longitudinal/conditions/Rx/events), shape + (34,573 persons, 5 consecutive baseline years 2018-2022, 460+ rich ICD-10 + Rx + timeline features), risk - (Round-3 average in `rthlth_y1`/`mnhlth_y1`, household clustering, 1-yr delay gap vs 5 panels, overlap with `meps_total_healthcare_expenditure`).
 
+## Review
+
+**Outcome:** added. Five-panel AHRQ MEPS `2018-2022` longitudinal EHR-code and encounter-timeline benchmark (`34,573` adults across `20,602` households, `469` strictly Year-1 ICD-10, Multum Rx, and visit-cadence features, random forest ROC AUC `0.739` vs single feature `0.695`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Confirm three annual forward panel windows (`2020-2022`, zero cross-panel household overlap) without a 1-year outcome-maturity gap.
+
+**Record judgment:** valid. Stripping Round-3-contaminated `rthlth_y1` and `mnhlth_y1` while retaining verified calendar-Year-1 `y1_visits_r1..r3` leaves a clean prospective acute-care risk benchmark (Probe 13 `|z| < 3`, zero probe flags).
+
+**Issues for the curator:**
+
+1. **Confirm three annual temporal windows (`2020`, `2021`, `2022`) without a 1-year outcome-maturity gap?**
+
+   * **Problem:**
+     - Inserting a 1-year outcome-maturity gap drops the `2020` panel's training share to `30.2%` (`2018` only), below the `50%` training floor and leaving only two test panels[^1].
+     - Without the gap, baseline years `2020`, `2021`, and `2022` train on `52.0%`, `65.7%`, and `81.2%` of rows with verified zero household overlap across panels (`0` of `20,602` dwelling units recur across panels), and random forest scores ROC AUC `0.739` against `0.695` for total conditions alone.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three annual panel windows, no gap (implemented) | evaluates 2020, 2021, 2022 forward with zero cross-panel household overlap | all three windows above 50% train; tests real COVID-19 utilization shift; zero probe flags | omits 1-year label-maturity lag |
+     | B | Household-grouped CV across pooled 2018-2022 panels | groups on 20,602 MEPS dwelling units | standard 9 grouped splits | loses temporal shift evaluation across 2020-2022 |
+
+   * **Recommendation:** A, because MEPS panels have zero cross-panel household overlap and temporal evaluation captures real year-to-year acute utilization drift. **Decision:** A or B?
+
+   [^1]: **SPLIT-10** (Should) and **SPLIT-13** (Must): panel temporal splits with zero cross-panel household overlap preserve both temporal order and household separation.
+
 ## Reference
 
 @misc{ahrq2021mepslong,

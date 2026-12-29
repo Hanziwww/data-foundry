@@ -45,6 +45,56 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: drop 100% direct target leaks `shortcut_meta_age` and `older_adult_65plus_binary` (`LEAK-10`), `sex_binary` (duplicate of `shortcut_meta_sex`), `n_cells_donor` (`r = -0.097` with age), IDs, constant columns (`disease_status`, `disease_binary`, `disease_severity`, `shortcut_meta_ancestry`), and 4,959 zero-variance genes (`CLEAN-5`); normalize raw summed UMI `pb_ENSG*` per donor (`log1p`-CPM, strictly row-wise so zero `LEAK-30`) to remove library-size variation; note `comp_*` cell-type proportions derive from cell-type annotations on the same scRNA profiles (`LEAK-27` note; audit gene-only vs gene+composition); wide p=30,598 requires `BIO-WIDE` two-stage probe protocol.
 - Priority: gap 0 (biology & life sciences, regression, grouped not thin), use case + (transcriptomic aging clock builder, `gse40279_methylation_age` precedent), source + (Science 2022 + CELLxGENE CC BY 4.0), shape + (n=981, 75 pool groups, clean healthy cohort), risk - (pool-age correlation `R^2=0.234`, `comp_*` annotation note, wide matrix).
 
+## Review
+
+**Outcome:** added. Flagship single-cell PBMC transcriptomic aging-clock regression benchmark (`datasets/_dev/biogaps/onek1k_pbmc_donor_age_pseudobulk/dataset.py`, 981 healthy donors x 30,599 features grouped across 75 multiplexing pools, 0 errors, 0 unaccepted warnings); recommended to ship (`Yes`).
+
+**Main points:** Confirm `mae` in years (matching `gse40279_methylation_age`), confirm keeping `comp_*` cell-type proportions alongside `log1p`-CPM gene expression, and note pool-grouped validation (`pool` explains `R^2 = 0.234` of age).
+
+**Record judgment:** strong `TBD -> Yes` benchmark directly paralleling TabArena's human-accepted `gse40279_methylation_age` (`Stage-A` 0 leaks across all 30,599 columns; `Stage-B` full-gene Linear RMSE 9.95 vs shuffled 20.38, LightGBM 10.50 vs 16.90; official `probe task` 2,000-gene sample `flags: none`, LightGBM MAE 9.77 yr vs dummy 12.94 yr, beats dummy on 100% of splits; `probe group` IID 0.465 vs grouped 0.421, gap +0.044, across-pool LightGBM R^2 0.434; `probe leak` 0.0% exact copies, max single gene R^2 0.129).
+
+**Issues for the curator:**
+
+1. **Keep `mae` in years (context metric, matching `gse40279_methylation_age`) rather than the `rmse` regression fallback?**
+
+   * **Problem:**
+     - The OneK1K *Science* 2022 eQTL publication does not fix a supervised competition metric for chronological age prediction, so declaring `mae` relies on aging-clock domain convention[^1].
+     - TabArena's accepted methylation aging-clock sibling `gse40279_methylation_age` settled on `mae` in years (`Metric.from_context`), whereas the default regression fallback is `rmse`.
+   * **Experiments:**
+
+     | Evaluation (75-pool grouped CV) | Dummy | Linear | RandomForest | LightGBM |
+     |---|---|---|---|---|
+     | `probe task` MAE in years (2,000 random genes) | 12.935 | 10.755 | 10.786 | 9.774 |
+     | `probe task` RMSE in years (2,000 random genes) | 16.485 | 13.737 | 13.825 | 12.517 |
+     | Full-gene `BIO-WIDE` Stage-B RMSE (real / shuffled) | — | 9.954 / 20.380 | — | 10.496 / 16.900 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `mae` in years via `Metric.from_context` (implemented) | Scores absolute error in years | Directly consistent with accepted `gse40279_methylation_age` and biological-clock reporting | Overrules regression fallback `rmse` by context |
+     | B | Switch to `rmse` fallback | Uses default `Metric.fallback` | Zero context override | Inconsistent with `gse40279_methylation_age` |
+
+   * **Recommendation:** A, matching `gse40279_methylation_age`. **Decision:** A or B?
+
+   [^1]: **MET-11** (Should): a context metric overrules the fallback when the field's actors consistently act on that error unit (precedent: `gse40279_methylation_age`).
+
+2. **Keep the 29 `comp_*` PBMC cell-type proportions alongside the 30,569 `log1p`-CPM `pb_ENSG*` genes?**
+
+   * **Problem:**
+     - The 29 `comp_*` proportions derive from single-cell reference annotations applied to the same PBMC scRNA profiles rather than an independent flow-cytometry panel[^2].
+     - Retaining `comp_*` captures immunosenescence composition shifts (e.g., naive T-cell decline with age) obtainable on any new donor using the same reference annotator, whereas dropping them isolates pure pseudobulk gene counts.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `pb_ENSG*` + `comp_*` + `sex` (implemented) | Ships 30,569 active genes, 29 cell proportions, and sex | Preserves full BioGAPs donor summary and biological immune-composition signal | Reference annotation labels derive from the same scRNA reads |
+     | B | Drop `comp_*` (keep `pb_ENSG*` + `sex` only) | Ships 30,570 purely count-derived features | Strictly zero annotation-pipeline dependency | Discards single-cell cell-type abundance features |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^2]: **LEAK-27** (Should): features derived from upstream single-cell annotation pipelines should be explicitly reviewed for cohort-level clustering leakage.
+
 ## Reference
 
 @article{yazar2022single,

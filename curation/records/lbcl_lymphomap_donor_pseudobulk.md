@@ -47,6 +47,41 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: **MASSIVE LIBRARY-SIZE LEAK ON RAW UMI**: controls median 2.06M UMI vs LBCL 8.78M UMI (`libsize_auroc = 0.763`, `n_cells_donor` AUROC = 0.723) — per-donor `log1p`-CPM normalization is mandatory in Stage 2! Only 15 healthy controls (~5/fold in 3-fold CV -> `splits_test_minority_few`, borderline `BIO-TP5` Tier 1); **NEVER target `lymphomap_archetype` (`SEL-4` unsupervised TME cluster!)**; strip `lymphomap_archetype`, `disease_status`, `disease_severity`, `n_cells_donor`, `shortcut_meta_*` (`LEAK-10`), and 57 zero-var genes; evaluate `high_grade_or_other_lbcl` vs `dlbcl` (n=212, 39 minority) as alternative clinically cleaner framing in `## Review`.
 - Priority: gap 0, use case 0 (approximate biopsy diagnosis), source + (Cancer Cell 2025 + CELLxGENE), shape - (n=227, only 15 controls), risk - (`libsize_auroc=0.763`, 15 controls, `SEL-4` trap on archetype).
 
+## Review
+
+**Outcome:** added. Aggressive high-grade LBCL vs standard DLBCL lymph-node snRNA-seq pseudobulk subtyping definition (`datasets/_dev/biogaps/lbcl_lymphomap_donor_pseudobulk/dataset.py`, 212 LBCL patients x 35,136 features, 0 errors, 0 unaccepted warnings); recommended as `TBD -> 2nd Tier`.
+
+**Main points:** Confirm reframing the target to `high_grade_or_other_lbcl` vs `dlbcl` (`n=212`: 39/173) instead of BioGAPs's 15-control `disease_binary` (`libsize_auroc = 0.763`) and strictly excluding unsupervised `lymphomap_archetype`.
+
+**Record judgment:** clean, leak-free oncology subtyping task (`Stage-A` 0 leaks across all 35,136 columns; `Stage-B` full-gene LGBM ROC AUC 0.641 / Linear 0.603 vs shuffled 0.510 / 0.494; `probe task` 2,000-gene random sample Linear 0.593, RF 0.590, LGBM 0.564 vs single-feature 0.507; `probe leak` 0.0% exact copies; `probe hidden-groups` 0 hits).
+
+**Issues for the curator:**
+
+1. **Keep the reframed `high_grade_lbcl` vs `dlbcl` subtyping target (`n=212`, 39/173) rather than BioGAPs's default `disease_binary` (`n=227`, 212/15)?**
+
+   * **Problem:**
+     - BioGAPs's default `disease_binary` has only 15 reactive lymph-node controls (6.6%, 5 per fold), exhibits massive raw-UMI library-size confounding (`libsize_auroc = 0.763`), and asks a question routine H&E pathology already settles[^1].
+     - The alternative BioGAPs column `lymphomap_archetype` (`FMAC`/`LN`/`TEX`) is an unsupervised NMF/clustering TME label that is forbidden as a supervised target[^2].
+     - Subtyping aggressive high-grade/double-hit LBCL (39) vs standard DLBCL (173) eliminates library-size confounding (`libsize_auroc = 0.458`), clears minority-count warnings (13 per fold), and addresses a real clinical oncology decision.
+   * **Experiments:**
+
+     | Evaluation (IID 3-fold CV, ROC AUC) | Linear | RandomForest | LightGBM | Shuffled / Dummy |
+     |---|---|---|---|---|
+     | Full-gene `BIO-WIDE` Stage-B (top-2k inside fold) | 0.603 | — | 0.641 | 0.494 / 0.510 |
+     | Official `probe task` (2,000 random genes, 3 splits) | 0.593 | 0.590 | 0.564 | 0.500 (dummy) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `high_grade_lbcl` vs `dlbcl` (`n=212`) (implemented) | Ships 39 aggressive LBCL vs 173 DLBCL with `log1p`-CPM | Zero library-size leak (`0.458`); 13 minority/fold; real clinical subtyping question; 0 hidden groups | Moderate signal (~0.60-0.64 AUC); no hospital site key for site grouping |
+     | B | BioGAPs default `disease_binary` (`n=227`, 212/15) | Contrasts all LBCL vs 15 reactive lymph nodes | Matches BioGAPs primary column | Only 5 controls/fold; H&E already distinguishes lymphoma from reactive nodes |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **SEL-7** / **LEAK-14** (Must): H&E/IHC pathology settles lymphoma vs reactive node and raw UMI depth confounds controls.
+   [^2]: **SEL-4** (Must): unsupervised clustering archetypes derived from the input expression matrix cannot be supervised targets.
+
 ## Reference
 
 @article{li2025lymphomap,

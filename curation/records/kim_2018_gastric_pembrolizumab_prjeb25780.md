@@ -50,6 +50,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Updated `BIO-TP5` Tier 2 (`N_min=13 < 15`, `Too Small`)**: ~4.3 positives/test fold in 3-fold CV falls below `probe task`'s `few_minority < 5` threshold -> do NOT ship standalone unless explicitly requested by curators; include in pooled R1 LOCO; (2) MUST strip `recist_raw` (`LEAK-10`) and constant metadata/ID cols; (3) zero global z-score leak verified (`100%` integer raw counts, `frac_z_like=0.0`). Open CC-BY-4.0 Zenodo download.
 - Priority: gap 0, use case + (real oncology decision), source + (*Nature Medicine* + CC-BY-4.0 Zenodo), shape - (Tier 2: only 13 responders -> 4.3/fold standalone), risk - (high standalone variance; pooled R1 LOCO preferred).
 
+## Review
+
+**Outcome:** not added; below standalone minority-class floor (Too Small standalone; reserved for pooled multi-cohort R1 LOCO). Pre-treatment gastric cancer pembrolizumab cohort holds 13 responders across 45 patients.
+
+**Main points:** Confirm reserving for pooled multi-cohort R1 LOCO rather than adding standalone?
+
+**Record judgment:** valid pre-treatment gastric RNA-seq cohort (N=45, 13 responders / 32 non-responders, zero leaks), parked as Tier 2 because 3-fold CV yields ~4.3 responders per test fold.
+
+**Issues for the curator:**
+
+1. **Leave out as standalone and reserve for pooled 16-cohort R1 LOCO?**
+
+   * **Problem:**
+     - Only 13 responders exist across 45 patients, falling just below the 15-minority Tier-1 standalone threshold (~4.3 responders per test fold)[^1].
+     - Keeping all 45 patients intact as one held-out gastric-cancer trial fold in pooled R1 LOCO avoids fragmenting the 13 responders.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out standalone / reserve for pooled LOCO (implemented) | keeps record `TBD -> 2nd Tier` without standalone folder | respects >= 5 minority/fold stability floor | omits gastric cancer from standalone R1 |
+     | B | Add standalone | builds 45-row standalone folder | adds gastric cancer standalone | 4 responders per fold yields high metric variance |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): biomedical Tier-1 standalone floor requires N >= 40 and N_min >= 15.
+
 ## Reference
 
 @article{kim2018gastric,

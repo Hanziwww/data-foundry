@@ -46,6 +46,33 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Omitted protein biomarkers (`USE-4`/`USE-6`)**: the published DELFI-Pro model combines fragmentomics with serum `CA125` and `HE4`, which are absent from the harmonized fragmentomics Parquet (fragmentome-only benchmark — state clearly in `fit_reason` and `README`); (2) **Region prevalence shift (`Selection Bias`, `BIO-CC`)**: `US` (`35.7%` cancer) vs `Europe` (`19.7%` cancer) — drop `collection_site`, `disease_state`, `tissue_of_origin`, `patient_id`, `sample_id` (`LEAK-10`, `LEAK-33`).
 - Priority: gap 0, use case + (benign adnexal-mass controls, published ML model), source + (*Cancer Discovery*, reproducible GitHub), shape + (`589 x 985`, 0% NaN, compact), risk 0 (CA125/HE4 omitted, site prevalence shift).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/delfi_ovarian_cancer_cfdna_2024/dataset.py` (589 unique patients x 985 DELFI fragmentomic features); the AI recommends shipping it.
+
+**Main points:** Keep fragmentome-only DELFI features without CA125 and HE4?
+
+**Record judgment:** valid. Multi-continent ovarian cancer triage cohort including 252 benign adnexal-mass controls with clean multi-family signal (Stage B ROC-AUC 0.737 linear, 0.772 LightGBM vs 0.52–0.53 shuffled, zero warnings).
+
+**Issues for the curator:**
+
+1. **Ship the fragmentome-only matrix without CA125 and HE4 protein biomarkers?**
+
+   * **Problem:**
+     - The published DELFI-Pro classifier combines plasma cfDNA fragmentomics with serum CA125 and HE4 protein measurements, which are not shipped in the harmonized Parquet[^1].
+     - Cancer prevalence differs between the US (35.7%) and European (19.7%) cohorts and controls mix benign adnexal masses (252) with healthy women (203)[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship 589-patient fragmentome-only table (implemented) | evaluates cfDNA fragmentomics cleanly with `collection_site` dropped | 589 unique patients; 252 benign adnexal controls; strong signal above chance without proteins | omits CA125/HE4; regional prevalence shift |
+     | B | Hold at 2nd Tier until CA125/HE4 are joined from source repo | defers shipping to add two protein columns | closer to multimodal DELFI-Pro paper | delays clean liquid-biopsy benchmark; proteins not needed for fragmentome signal |
+
+   * **Recommendation:** A, with `fit="approximate"` noting fragmentome-only scope. **Decision:** A or B?
+
+   [^1]: **USE-4** / **USE-6**: when key clinical covariates are absent from the tabular deposit, document the omission honestly in `fit_reason`.
+   [^2]: **USE-8** / **BIO-CC**: mixed benign + healthy controls and site prevalence shift warrant `fit="approximate"`.
+
 ## Reference
 
 @article{medina2024early,

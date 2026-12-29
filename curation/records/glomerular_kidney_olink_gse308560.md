@@ -49,6 +49,40 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **CRITICAL 100% center & batch confounding (`LEAK-14`, `LEAK-15`, `Class-dependent Recording`)**: `meta_center_name == 'AJH'` contains **38/38 Controls and 0 disease cases**, while `SNUH/DSM/BRM/KNU/SSV` contain **194/194 disease cases and 0 Controls** (`chi2_p=3.15e-43`); `batch_1` contains all 38 Controls while `batch_2` has 0 Controls (`p=1.18e-05`) -> dropping `Control` (`AJH`) to form a **4-class biopsy-confirmed subtype benchmark (`N=194`: IgAN 78, MCD 63, FSGS 28, MN 25)** eliminates the 100% center confound completely! (2) **CRITICAL 100% missingness-as-label leak (`LEAK-10`, `LEAK-13`)**: `clin_proteinuria_upcr` is 100% NaN in Controls and 0% NaN in all 194 disease cases -> MUST drop `clin_proteinuria_upcr` (if 5-class) and ALWAYS drop `outcome_disease_binary`, `meta_cohort`, `meta_center_name`, `batch_id`, `meta_bridgesample`; (3) zero global z-score leak (`frac_z_like=0.004`, median mean 0.33, std 1.07). Open public GEO download.
 - Priority: gap + (multiclass classification is thin: 21/201), use case + (non-invasive biopsy-sparing glomerular subtype diagnosis under 4-class framing), source + (*Clinical Kidney Journal* + GEO), shape 0 (N=194–232, 5,414 proteins), risk - (severe 100% AJH control-center confound and 100% `clin_proteinuria_upcr` missingness leak in the raw 5-class framing).
 
+## Review
+
+**Outcome:** added. Biopsy-confirmed 4-class glomerular kidney disease plasma Olink Explore HT cohort after dropping 38 site-confounded controls and leaking UPCR; recommended to ship.
+
+**Main points:** Confirm the 4-class biopsy-confirmed reformulation (dropping AJH-exclusive controls) and the IID split fallback.
+
+**Record fields that disagree with the definition:**
+
+- `required_split`: record `Grouped (NON-IID)`, definition `IID`.
+
+**Record judgment:** valid after critical leak remediation. Official 4-class task probe beats dummy on 100% of splits with zero flags (RF beats LightGBM by +0.280, single-feature macro AUC 0.706).
+
+**Issues for the curator:**
+
+1. **Confirm dropping the 38 AJH-exclusive controls to make this a 4-class biopsy-confirmed glomerular subtype task?**
+
+   * **Problem:**
+     - In the raw release, hospital `AJH` holds all 38 healthy controls and zero disease cases while the other 5 centers hold all 194 disease cases and zero controls (chi2 p = 3.15e-43)[^1].
+     - Clinical covariate `clin_proteinuria_upcr` is 100% missing in controls and 0% missing in disease cases, creating a trivial missingness-as-label leak[^2].
+     - Grouping the remaining 194 patients by the 5 imbalanced disease centers (SNUH 63.4%; KNU lacks MCD; SSV lacks MN) fails 7/60 CV folds with missing classes, requiring stratified IID CV with `center` kept as a non-feature[^3].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | 4-class disease subtype, IID with `center` non-feature (implemented) | drops 38 AJH controls and UPCR; classifies IgAN, MCD, FSGS, MN (N=194) | eliminates 100% site and missingness leaks; realistic non-invasive biopsy differential diagnosis; zero probe flags | drops healthy controls and cannot hold out whole centers |
+     | B | Keep 5-class raw table | includes AJH controls | matches BioGAPs raw row count | completely confounded by AJH hospital/batch-1 identity |
+     | C | Retire as `No` | excludes dataset | avoids non-grouped multi-center evaluation | loses a clean 5,414-protein (5,420-feature) Explore HT multiclass benchmark |
+
+   * **Recommendation:** A. **Decision:** A, B, or C?
+
+   [^1]: **LEAK-14** and **LEAK-15** (Must): perfect site/batch confounding with a class must be eliminated.
+   [^2]: **LEAK-10** and **LEAK-13** (Must): class-conditional 100% missingness shortcuts must be removed.
+   [^3]: **SPLIT-6** (Should) and **TP-8** (Must): grouped folds that drop classes fall back to stratified IID with provenance non-feature.
+
 ## Reference
 
 @article{hong2026glomerular,

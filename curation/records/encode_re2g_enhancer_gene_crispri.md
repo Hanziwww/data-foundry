@@ -49,3 +49,56 @@ type_adapter_id: curation-record-v1
 - ENCODE-rE2G CRISPRi enhancer-gene training set (ENCSR998YDI): Task CH1: CRISPRi-confirmed regulatory effect per element-gene pair from DNase/ATAC, H3K27ac, Hi-C contact, distance; binary, 4.5% positives; 10,356 pairs (471 pos, K562) + 4,378 held-out pairs (190 pos, 8 screens, 5 cell types); tens of features; access: open (ENCODE, unrestricted); the paper's use: Proposal only, no experiments: proposed first-release task; hold-one-chromosome-out in K562 then other cell types; AUPRC (ENCODE-rE2G LR 0.66, extended 0.74, ABC 0.56-0.61); remarks: Rows share elements and genes (grouped); distance confounding. Features already built.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `CH1_ENCSR998YDI` (Track `CH1`, `ch1_encsr998ydi_enhancer_gene.parquet`, `n=10,356` K562 pairs × `48` chromatin/ABC/rE2G features, binary `label` with `471` positives = `4.55%`, `23` chromosomes [all 23 have positives], `2,113` genes, `3,941` elements, `3.78%` overall NaN / `7.26%` max col NaN). **Key resolution:** BioGAPs already joined the K562 epigenomic/3D-contact/ABC/rE2G tracks and verified **zero CRISPR readout leakage** (`EffectSize`, `pValue`, `Significant` strictly absent), resolving the upstream `Needs extensive data wrangling` barrier for Stage 2! **Wrinkles found for Stage 2:** (1) **5 exact duplicate feature pairs** must be deduplicated (`re2g_element_overlap_flag == abc_element_overlap_flag`, `re2g_normalized_dnase_prom == abc_normalized_dhs_prom`, `re2g_3d_contact == abc_hic_contact_pl_scaled_adj`, `re2g_abc_score == abc_score`, `abc_activity_base == abc_normalized_dhs`); (2) **2 constant-when-nonnull columns** (`re2g_is_self_promoter`, `abc_target_gene_is_expressed` = `1.0` when present, `7.3%` NaN) act as pure missingness indicators and must be dropped (`CLEAN-5`); (3) `screen_id` (`Gasperini2019`: `5,299` rows, `6.79%` pos; `Nasser2021`: `3,751`, `2.35%`; `Schraivogel2020`: `1,306`, `1.76%`), `reference`, coordinates (`chromStart`/`chromEnd`/`startTSS`/`endTSS`), `pair_id`, `element_id`, `gene_id` must be excluded from `X`; (4) `CH1_GASPERINI_2019_K562` (`gasperini_2019_k562_crispri_e2g`) shares `44,786` physical BED-interval overlapping rows with `CH1_ENCSR998YDI`'s `Gasperini2019` subset (`PROV-6` cross-dataset overlap note); (5) group by `chrom` (hold-one-chromosome-out / locus-disjoint `[L-EXP.kind]`) and evaluate `average_precision` (`MET-9`/`BIO-MET`, ENCODE-rE2G primary criterion at `4.55%` positives).
+
+## Review
+
+**Outcome:** added. The BioGAPs Tier-A harmonization supplies all 40 deduplicated K562 epigenomic, Hi-C, and ABC/rE2G features with zero CRISPRi readout leakage, resolving the earlier wrangling barrier; the AI recommends shipping it (subject to resolving portfolio overlap with `gasperini_2019_k562_crispri_e2g`).
+
+**Main points:** Keep alongside `gasperini_2019_k562_crispri_e2g` despite overlapping Gasperini K562 rows (issue 1), and confirm `average_precision` (AUPRC) as the objective metric (issue 2)?
+
+**Record judgment:** upgrades cleanly from `TBD -> 2nd Tier` (`Needs extensive data wrangling`) once the pre-joined epigenomic table is verified.
+
+**Issues for the curator:**
+
+1. **Keep alongside `gasperini_2019_k562_crispri_e2g` despite partial Gasperini K562 overlap?**
+
+   * **Problem:**
+     - The harmonized ENCODE-rE2G table contains 5,299 filtered K562 pairs from Gasperini 2019 alongside 3,751 Nasser 2021 and 1,306 Schraivogel 2020 pairs.
+     - Those Gasperini K562 pairs physically overlap BED intervals in the standalone 78,378-row `gasperini_2019_k562_crispri_e2g` at-scale screen[^1].
+   * **Experiments:** Chromosome-blocked probe performance on the two K562 screens differs strongly in feature richness and task difficulty:
+
+     | Dataset | Rows | Features | Pos rate | Best AUPRC (dummy) | Best ROC AUC | IID vs grouped gap |
+     |---|---|---|---|---|---|---|
+     | `encode_re2g_enhancer_gene_crispri` | 10,356 | 40 | 4.55% | 0.708 linear (0.045) | 0.949 linear | +0.016 |
+     | `gasperini_2019_k562_crispri_e2g` | 78,378 | 29 | 0.85% | 0.156 linear (0.009) | 0.864 LightGBM | +0.011 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep both (implemented) | Ships ENCSR998YDI (40 rich histone/CTCF/DHS tracks, 3 harmonized screens) alongside full Gasperini at-scale (78k pairs) | Preserves the canonical ENCODE-rE2G training benchmark and the 7.6x larger at-scale screen | Partial locus overlap across the Gasperini K562 subset |
+     | B | Keep ENCSR998YDI only | Drops standalone `gasperini_2019_k562_crispri_e2g` | Zero overlap; richer 40-feature chromatin panel and higher positive density | Loses the 78k-row genome-wide at-scale screen |
+     | C | Keep Gasperini at-scale only | Drops ENCSR998YDI | Zero overlap; 7.6x larger sample size across 10,494 genes | Loses H3K27ac/H3K4me1/H3K27me3/CTCF tracks and Nasser/Schraivogel K562 pairs |
+
+   * **Recommendation:** A (or B if strict zero K562 locus overlap is preferred across the portfolio). **Decision:** A, B, or C?
+
+   [^1]: **PROV-6** (Should): avoid shipping near-duplicate subsets of the same source without documenting distinct scope and letting the curator select portfolio coverage.
+
+2. **Keep `average_precision` (AUPRC) as the declared metric?**
+
+   * **Problem:**
+     - The definition declares `average_precision` (AUPRC) from the ENCODE-rE2G benchmark at 4.55% positive prevalence rather than the binary fallback `roc_auc`[^1][^2].
+   * **Background:** Gschwind et al. (2023/2026) and the EngreitzLab CRISPR comparison benchmark evaluate enhancer-gene predictors primarily by precision-recall area (AUPRC), where linear models reach 0.708 and LightGBM reaches 0.703 against 0.542 for single-feature `abc_score` and 0.045 for dummy.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `average_precision` (implemented) | Uses `Metric.source("average_precision", ...)` | Matches ENCODE-rE2G literature; cleanly separates full models (0.708) from single-feature `abc_score` (0.542) | Sensitive to base-rate variation across chromosome folds |
+     | B | `roc_auc` | Switches to binary fallback | Invariant to fold prevalence | Compresses full models (0.949) closer to single-feature `abc_score` (0.919) |
+
+   * **Recommendation:** A, matching the source benchmark and top-hit prioritization under 4.55% prevalence. **Decision:** A or B?
+
+   **Notes for the AI:** on B, switch `metric` to `Metric.fallback(reason=...)` in `datasets/_dev/biogaps/encode_re2g_enhancer_gene_crispri/dataset.py` and re-run `dataset check`.
+
+   [^1]: **MET-9** (Should): class imbalance alone does not replace `roc_auc` with `average_precision` without a source criterion and top-ranked rare-hit use case.
+   [^2]: **BIO-MET** (Should): declare `average_precision` when both the source benchmark evaluates AUPRC as its primary criterion and the task prioritizes rare positive hits (<5% prevalence).

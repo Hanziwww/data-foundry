@@ -47,6 +47,35 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **CRITICAL TRIAL-ENRICHMENT WRINKLE (`Selection Bias`, `LEAK-13`)**: GEO `overall_design` explicitly states the `AMLCG-1999` arm consists of *"additional 41 patients **with resistant disease**"* — verified in Parquet as **`30/35` (`85.7%`) 12-month mortality** (`3` censored) vs **`55/200` (`27.5%`)** (`2` censored) in unselected `AMLCG-2008`! `study` MUST be dropped from `X` (`LEAK-13` outcome-selected trial indicator), and pooling a resistant-disease cohort with an unselected cohort yields `fit='approximate'` (`Selection Bias` — document `AMLCG-2008`-only sensitivity in `## Review`!); (2) **Strict `BIO-CENS` hygiene (`LEAK-10`, `LEAK-23`, `LEAK-24`, `LEAK-41`, `CLEAN-15`)**: drop `5` (`2.08%`) early-censored rows (`os_12m_event` NaN; calendar enrollment dates are not in GEO for Step 0, but `2.08%` total censoring minimizes `LEAK-24`/`SPLIT-9` distortion) and strip ALL survival/follow-up columns (`os_days`, `os_event`, `efs_days`, `efs_event`, `rfs_days`, `rfs_event`, `os_24m_event`, `censoring_status_os_12m`, `censoring_status_os_24m`); (3) **Literal `'NA'` strings**: convert `'NA'` (`8` rows each) in `eln2017` and `mrc_risk` to proper NaN; (4) **Ultra-wide `80,984` PSI cols** (`13.49%` NaN -> `BIO-WIDE` float32 protocol) with native time-to-event survival framing noted.
 - Priority: gap 0, use case 0 (strong AML prognosis + low 2.1% censoring, weakened by resistant-trial enrichment), source + (*Leukemia*, GEO), shape 0 (`n=235`, 81k PSI cols), risk - (AMLCG-1999 resistant-disease enrichment).
 
+## Review
+
+**Outcome:** added. Built `datasets/_dev/biogaps/amlcg_splicing_psi_gse146173/dataset.py` (235 adult AML patients x 80,995 features: 80,984 LeafCutter PSI junctions + 11 cleaned baseline clinical/mutation predictors, 12-month fixed-horizon OS projection); the AI recommends reviewing the AMLCG-1999 resistant-disease trial enrichment.
+
+**Main points:** Keep the pooled 235-patient cohort without `study`, or restrict strictly to unselected AMLCG-2008 (`n=200`)?
+
+**Record judgment:** valid 2nd Tier survival projection (only 2.08% early censoring dropped; baseline clinical + mutation risk achieves 3-fold ROC-AUC 0.712 linear / 0.712 LightGBM, while high-dimensional 81k PSI challenges feature integration without overfitting).
+
+**Issues for the curator:**
+
+1. **Keep the pooled cohort (`n=235`, `study` dropped) or restrict to unselected `AMLCG-2008` (`n=200`)?**
+
+   * **Problem:**
+     - GEO design metadata reveals that `AMLCG-1999` (`n=35` uncensored) specifically enrolled patients with resistant disease, yielding 85.7% 12-month mortality versus 27.5% in unselected `AMLCG-2008` (`n=200`)[^1].
+     - Dropping `study` prevents direct leakage of trial enrollment selection, but pooling a resistant-disease cohort with an unselected trial still creates selection bias and mixture shift[^1][^2].
+     - Unsupervised top-2k numeric variance filtering alone drops categorical clinical risk scores (`eln2017`, `mrc_risk`) and yields ~0.51 AUROC, whereas baseline clinical + mutation covariates alone achieve 0.712 AUROC (confirming real prognostic signal and genuine multimodal difficulty)[^3].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship pooled 235-patient cohort with `study` dropped (implemented) | retains full uncensored GSE146173 cohort (85 deaths / 150 alive) without trial ID | matches published GSE146173 cohort; low 2.08% censoring attrition; larger event count (85) | mixes 35 resistant-enriched trial patients into unselected AML cohort |
+     | B | Restrict strictly to unselected `AMLCG-2008` (`n=200`, 55 deaths) | drops the 35 resistant-disease `AMLCG-1999` patients | clean homogeneous first-line AML prognostic cohort | reduces sample size to 200 and deaths to 55 (~18/test fold) |
+
+   * **Recommendation:** B if prioritizing homogeneous clinical cohort validity, or A (as implemented) under `fit="approximate"` to preserve full GSE146173 coverage. **Decision:** A or B?
+
+   [^1]: **LEAK-13** / **Selection Bias**: pooling an outcome-enriched resistant-disease trial (`AMLCG-1999`) with an unselected trial introduces selection bias if kept and direct leakage if `study` is exposed.
+   [^2]: **BIO-CENS** / **LEAK-23**: dropping 5 early-censored rows (2.08%) avoids coding unknown survival outcomes as alive; native time-to-event survival is deferred to future survival support.
+   [^3]: **TP-2**: verified prognostic signal (0.712 AUROC from baseline clinical/genomic predictors across linear and tree models).
+
 ## Reference
 
 @article{bamopoulos2020clinical,
