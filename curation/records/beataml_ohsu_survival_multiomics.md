@@ -47,6 +47,35 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Wave-dependent administrative censoring (`BIO-CENS` Step 0, `LEAK-24`)**: `Waves1+2` has 9.7% NA (30/350 early censored; 43.7% 12m mortality if naively dropped) whereas `Waves3+4` has 29.0% NA (36/176 early censored; 55.2% mortality) and `Both` has 33.3% NA (80.0% mortality, `chi2_p=3.33e-08`); `center_id` NA varies 3.5% (Center 1) to 45.5% (Center 7, `p=2.47e-13`) -> MUST drop `cohort` wave label from `X` and evaluate censoring bias in `## Review`; (2) strip `OS`, `OS.time`, `os_36m_event`, `censoring_status_os_12m`, `censoring_status_os_36m`, `modality_present_*`, constant col `non_aml_mdsmpn_specific_dx_at_acquisition`, and IDs (`LEAK-10`, `LEAK-41`, `CLEAN-5`); (3) 15 patients have `age_at_diagnosis < 18` (two at 0.0) despite BioGAPs calling this an "adult AML" cohort; (4) zero global z-scoring (`frac_z_like=0.0`, median gene mean 4.78); wide-omics `BIO-WIDE` memory protocol for 22,837 RNA features; secondary mutation block (508 × 3,294) documented separately for Stage 2. Open public download via cBioPortal (ODbL).
 - Priority: gap 0, use case + (real oncology prognosis decision), source + (landmark BeatAML 2.0 multi-center study), shape + (451 labeled multi-center patients with 8 centers and zero z-score leakage), risk - (16.6% censoring attrition and wave-dependent censoring shift).
 
+## Review
+
+**Outcome:** added. Multi-center BeatAML 2.0 acute myeloid leukemia 12-month survival cohort (Clinical + 22,837 RNA-seq genes, grouped across 8 recruiting hospitals) with strong verified signal; recommended to ship.
+
+**Main points:** Confirm 8-hospital grouped CV despite imbalanced center sizes (Center 1 = 54.5%) and 16.6% censoring attrition.
+
+**Record judgment:** valid multi-center clinical multi-omics cohort. Stage-A scan found zero leaks and zero global z-scoring; Stage-B probes confirmed strong cross-hospital signal (Linear AUROC 0.742 vs 0.457 shuffled; LightGBM 0.762 vs 0.459).
+
+**Issues for the curator:**
+
+1. **Keep 8-hospital grouped CV (`center_id`) despite Center 1 holding 54.5% of labeled patients?**
+
+   * **Problem:**
+     - Center 1 contributes 246 of 451 labeled patients (54.5%), causing 8 of 60 grouped test folds to hold only tiny recruiting hospitals (smallest 6 patients / 2 deaths)[^1].
+     - Features cluster strongly by recruiting hospital (57.6% same-hospital nearest neighbors vs 33.9% chance), so random IID CV would leak hospital batch and case-mix shortcuts[^2].
+     - Dropping 90 early-censored/missing patients (16.6% attrition) shows higher missingness in Waves 3-4 (29.0% vs 9.7%), mitigated by dropping the `cohort` wave indicator[^3].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Grouped 3-fold CV on 8 hospitals (implemented) | holds whole `center_id` hospitals out; drops `cohort` wave flag | eliminates 57.6% hospital clustering shortcut; strong 0.762 LightGBM signal | Center 1 dominance creates unequal fold sizes (6-407 test rows) |
+     | B | Stratified random IID CV with `center_id` non-feature | balances 150 test rows per fold | uniform fold sizes | leaks strong hospital batch/site clustering across folds |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): overall cohort has 215 deaths across 8 hospitals, with minority-count warning accepted to preserve hospital boundaries.
+   [^2]: **SPLIT-6** (Must): real hospital clustering in features requires holding hospitals out intact.
+   [^3]: **LEAK-24** (Must): wave-dependent censoring shift mitigated by dropping `cohort` and documenting native survival gap.
+
 ## Reference
 
 @article{bottomly2022beataml,

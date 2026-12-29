@@ -45,6 +45,37 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_CGGA_GLIOMA` (N=1,018 unique glioma patients, 3 blocks: primary RNA `mo1_cgga_glioma.parquet` 1,018 × 23,271 genes, `mo1_cgga_meth.parquet` 151 × 27,578, `mo1_cgga_mut.parquet` 286 × 8,945; zero global z-score leak `frac_z_like=0.0`). BioGAPs primary task is fixed-horizon 12-month survival (`os_12m_event`: 257 deceased / 697 alive / 64 `<NA>` [6.29% = 16 early censored + 48 missing -> N=954 labeled, 26.9% pos], passing `BIO-CENS` cleanly under 15%). Measured wrinkles for Stage 2: (1) `mo1_cgga_meth.parquet` has 151 rows of which **only 26 overlap** the 1,018 RNA patients (125 unlinked); (2) `prs_type` mixes Primary (651, 17.1% 12m mort), Recurrent (333, 41.6%), and Secondary (30, 72.4%, `chi2_p=3.13e-21`, clinical-moment heterogeneity to document/check); (3) 2 sequencing cohorts (`mRNAseq_693` & `mRNAseq_325`, balanced `p=0.116`, too few groups for repeated group CV -> `[L-PLACE.random]` with cross-batch transfer check); (4) strip `OS`, `OS.time`, `os_36m_event`, `censoring_status_*`, `modality_present_*`, IDs (`LEAK-10`, `LEAK-41`). Auxiliary Meth/Mut blocks documented separately for Stage 2.
 
+## Review
+
+**Outcome:** added. Chinese Glioma Genome Atlas 12-month survival cohort (Clinical + 23,271 RNA-seq genes, N=954, low 6.3% censoring attrition) with strong verified signal; recommended to ship.
+
+**Main points:** Confirm retaining `prs_type` (Primary/Recurrent/Secondary) in the binary 12-month survival cohort.
+
+**Record fields that disagree with the definition:**
+
+- `problem_type`: record `Multiclass Classification`, definition `Binary Classification`.
+
+**Record judgment:** valid neuro-oncology cohort. Stage-A scan found zero leaks and zero global z-scoring; Stage-B probes confirmed strong signal (Linear AUROC 0.748 vs 0.448 shuffled; LightGBM 0.797 vs 0.443).
+
+**Issues for the curator:**
+
+1. **Retain all glioma presentation types (`prs_type`: Primary, Recurrent, Secondary) or restrict to Primary gliomas?**
+
+   * **Problem:**
+     - `prs_type` mixes Primary (613 labeled, 17.1% 12-month mortality), Recurrent (308, 41.6%), and Secondary (29, 72.4%) gliomas (chi2 p = 3.13e-21)[^1].
+     - Presentation status is clinically known before surgery/resection and reflects the real neuro-oncology surgical population, while restricting to Primary alone would drop 36% of patients.
+   * **Background:** Auxiliary CGGA methylation (`mo1_cgga_meth.parquet`) links to only 26/151 RNA patients and is excluded from the primary table; literal `'None'` strings in 5 clinical columns were converted to missing.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep all presentations with `prs_type` feature (implemented) | N=954 patients across Primary/Recurrent/Secondary | full sample size; matches real surgical neuro-oncology referrals; LightGBM AUROC 0.797 | baseline hazard varies strongly across presentation strata |
+     | B | Restrict strictly to Primary gliomas | drops 341 Recurrent/Secondary/NA rows (`n=613`) | homogeneous newly diagnosed cohort | loses 36% of cohort and drops 12-month deaths from 257 to 105 |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **USE-5** (Should): heterogeneous baseline clinical strata that are known at prediction time are retained when realistic and surfaced for sign-off.
+
 ## Reference
 
 @article{zhao2021cgga,

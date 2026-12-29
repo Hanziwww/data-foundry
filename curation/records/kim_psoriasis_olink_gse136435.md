@@ -46,6 +46,44 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) drop plate metadata columns `batch_id`, `meta_plate_inf`, `meta_plate_cvd` from `X` (`LEAK-33`); (2) keep `meta_treatment_arm` (`Tofacitinib` 138 / `Etanercept` 129, balanced `p=0.798`) as a legitimate known-at-baseline treatment assignment feature; (3) preserve natural 5.60% protein missingness without imputation (`CLEAN-22`: 23 patients lack CVD panel and 7 lack INF panel, causing Plate 6 to have 14.7% NaN vs 2.2%–5.7% on Plates 1–5; verify no class-conditional missingness artifact — measured 7.37% NaN in non-responders vs 4.73% in responders); (4) zero global z-score leak verified (`frac_z_like=0.0`, median NPX mean 4.99, std 0.88). Open public GEO download.
 - Priority: gap 0, use case + (prospective RCT treatment-response decision), source + (Phase 3 RCT on GEO + *JID* paper), shape + (267 patients, 88 minority, 6 balanced plates, zero z-score leak), risk 0 (clean baseline structure).
 
+## Review
+
+**Outcome:** added; recommended `No` (Unpredictable). Day-1 baseline serum Olink proteins show no predictive signal for Week-12 PASI75 when the two randomized drug arms are pooled; recommended not to ship.
+
+**Main points:** Retire as unpredictable under zero baseline signal, or keep pooled/single-arm?
+
+**Record judgment:** valid source, unpredictable baseline task. Official task probe flags `no_signal` and `unstable` (LightGBM AUROC 0.506, beats dummy on 43% of splits; cross-plate group probe 0.434-0.488).
+
+**Issues for the curator:**
+
+1. **Retire the Day-1 baseline psoriasis task as unpredictable?**
+
+   * **Problem:**
+     - Official task probes flag no predictive signal above chance on the pooled Day-1 cohort across all model families[^1].
+     - Baseline protein associations are negatively correlated between the Tofacitinib JAK-inhibitor and Etanercept anti-TNF arms (r = -0.276), cancelling pooled signal.
+     - The original study predicted Week-12 response primarily from Week-4 on-treatment protein changes rather than Day-1 baseline alone[^2].
+   * **Experiments:**
+
+     | Evaluation slice | Split | Model | Mean ROC AUC | Shuffled / Note |
+     |---|---|---|---|---|
+     | Pooled Day-1 (N=267) | Plate-grouped 3-fold (official) | LightGBM (best) | 0.506 | beats dummy 43%; flags `no_signal`, `unstable` |
+     | Pooled Day-1 (N=267) | Stratified 10x3-fold | L2 Logistic (C=0.01) | 0.505 | shuffled 0.510 |
+     | Tofacitinib arm only (n=138) | Plate-grouped 3-fold | L2 (C=0.1) / RF | 0.563 / 0.471 | weak linear only; RF below chance |
+     | Etanercept arm only (n=129) | Stratified 10x3-fold | L2 Logistic (C=0.01) | 0.507 | shuffled 0.488 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Retire as `No` (`Unpredictable`) | excludes the unlearnable baseline task from the benchmark | avoids grading models on noise; matches negative-signal policy | drops a prospective Phase 3 trial dataset |
+     | B | Keep pooled Day-1 cohort (implemented) | ships N=267 across 6 plates as defined | preserves prospective RCT structure | every model family scores near 0.50 random noise |
+     | C | Restrict to Tofacitinib arm (`n=138`) | drops Etanercept arm to remove opposing drug effects | raises random-CV L2 to 0.598 | plate-grouped RF still drops to 0.471 and N falls to 138 |
+
+   * **Recommendation:** A. **Decision:** A, B, or C?
+
+   [^1]: **TP-1** and **TP-2** (Must): a benchmark task must carry genuine learnable signal above dummy and shuffled controls.
+   [^2]: **LEAK-10** (Must): Week-4 on-treatment measurements cannot be added to a Day-1 pre-treatment benchmark.
+
 ## Reference
 
 @article{tomalin2020psoriasis,

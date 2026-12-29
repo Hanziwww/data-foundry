@@ -51,6 +51,32 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_GIDE_2019_PRJEB23709` (N=41 strictly pre-treatment `timepoint='pre'` melanoma patients; 23,765 HGNC raw counts, 0% missing, zero z-score leak `frac_z_like=0.0`, library-size `p>0.11`; `responder`: 19 pos / 22 neg). Passes updated `BIO-TP5` **Tier 1** (`N=41 >= 40, N_min=19 >= 15`, ~6.3 positives/test fold in 3-fold CV -> standalone Stage-2 eligible with `splits_test_minority_few` warning + multi-family `TP-2` verification, AND participates inside pooled 16-cohort R1 RNA-seq LOCO `N=1,210` over 17,367 shared HGNC genes). Strip direct leak `recist_raw` (`LEAK-10`) in `_clean()`.
 
+## Review
+
+**Outcome:** added. Strictly pre-treatment metastatic melanoma ICB cohort (N=41, 19 responders) showing the strongest transcriptomic response signal in R1; curator weighs small sample size.
+
+**Main points:** Keep small-N Tier-1 melanoma cohort (N=41, Linear AUROC 0.776, LightGBM 0.717) standalone or reserve for pooled R1 LOCO?
+
+**Record judgment:** valid small-N oncology cohort. Clears Tier-1 floor (N=41 >= 40, N_min=19 >= 15, 6-7 responders/fold) with zero leaks and strong signal across both Linear (0.776 vs 0.446 shuffled) and LightGBM (0.717).
+
+**Issues for the curator:**
+
+1. **Keep `gide_melanoma_checkpoint_response` standalone at N=41 or defer to pooled R1 LOCO?**
+
+   * **Problem:**
+     - Strictly pre-treatment biopsy filtering leaves 41 patients (19 responders, 22 non-responders; 6-7 responders per test fold), near the biomedical standalone minimum[^1].
+     - Both regularized linear (AUROC 0.776) and LightGBM (0.717) strongly beat shuffled labels (0.446), confirming genuine biological signal.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep standalone (implemented) | ships N=41 with accepted small-minority warning | strong verified signal across two model families; canonical melanoma ICB cohort | small test folds (13-14 patients) increase variance |
+     | B | Reserve for pooled R1 LOCO only | retires standalone definition | evaluates all 41 patients as one intact held-out clinical trial | removes standalone melanoma anti-PD-1/CTLA-4 cohort |
+
+   * **Recommendation:** A as 2nd-tier standalone (or B if strict N >= 100 is preferred). **Decision:** A or B?
+
+   [^1]: **TP-5** (Should): meets updated biomedical Tier-1 standalone floor (N >= 40, N_min >= 15).
+
 ## Reference
 
 @article{gide2019melanoma,

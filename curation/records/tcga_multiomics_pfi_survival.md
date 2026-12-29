@@ -46,6 +46,34 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_TCGA_GDC_CDR` (N=11,160 patients across 33 cancer types & 722 `tss` tissue source sites; 6 core blocks: clinical `11,160 × 59`, RNA `10,471 × 19,938`, CNA `11,048 × 59,284`, Meth27K `10,879 × 27,578`, Mut `10,098 × 18,952`, RPPA `7,806 × 487`, plus 20 full 450K methylation shards `17.4 GiB`). Primary target `pfi_12m_event`: 2,029 progressed / 7,285 event-free / 1,846 `<NA>` (16.54% = 1,593 early censored + 253 missing incl. all 200 TCGA-LAML). Four critical measured wrinkles for Stage 2: (1) **`BIO-CENS` Step 0 administrative censoring jump (`LEAK-24`)**: in `initial_pathologic_dx_year == 2013` (n=886), early censoring jumps to **27.4%** (vs 16.6%–20.9% in 2009–2012) and apparent 12m PFI rate spikes to **27.7%** (vs 18.5%–22.0%) -> evaluate `<= 2012` Step 0 cutoff and flag >15% attrition (`fit='approximate'`); (2) **Modality-presence confounding (`LEAK-13`)**: `modality_present_rna` (`p=1.38e-57`), `meth` (`p=1.29e-32`), `mut` (`p=2.33e-14`), `rppa` (`p=1.10e-07`) strongly predict `pfi_12m_event` via cancer type -> MUST drop all `modality_present_*`, `aliquot_id_*`, `n_core_modalities_present`, `all_5_core_modalities_present`, all `OS/DSS/DFI/PFI` & `censoring_status_*`; (3) drop all-NaN `gdc_gender` (`CLEAN-5`) and duplicate `birth_days_to`; (4) group on 722 `tss` sites (`[L-PLACE.groups]`), ship aligned Clinical + RNA primary block in `dataset.py`, and document extra blocks + 20 450K shards separately for Stage 2.
 
+## Review
+
+**Outcome:** added. Pan-cancer TCGA 12-month progression-free interval cohort (Clinical + 19,570 active RNA-seq genes, N=8,004 across 564 hospitals) with mandatory Step 0 cutoff and strong cross-hospital signal; recommended to ship.
+
+**Main points:** Confirm Step 0 administrative cutoff (`<= 2012`) and shipping primary Clinical + RNA-seq while documenting auxiliary blocks and 17.4 GiB 450K methylation shards separately.
+
+**Record judgment:** valid flagship pan-cancer multi-hospital benchmark. Stage-A scan found zero leaks and zero global z-scoring; Stage-B probes confirmed strong unseen-hospital signal across 564 sites (Linear AUROC 0.663 vs 0.475 shuffled; LightGBM 0.768 vs 0.491).
+
+**Issues for the curator:**
+
+1. **Confirm the Step 0 cutoff (`initial_pathologic_dx_year <= 2012`) and primary Clinical + RNA-seq scope?**
+
+   * **Problem:**
+     - Diagnosis year `2013` (n=886) jumps to 27.4% early censoring and a 27.7% apparent 12-month progression rate versus 18.5%-22.0% in 2009-2012, requiring an administrative cutoff before dropping `<NA>` targets[^1].
+     - Auxiliary CNA, 27K methylation, mutation, RPPA, and 20 full 450K methylation shards (17.4 GiB) have cancer-confounded presence rates (`p <= 1.1e-07`) and exceed single-table tabular memory budgets[^2].
+   * **Background:** TCGA tissue source site codes were prefixed (`TSS_`) so real NCI hospital code `NA` is not misread as missing; 564 sites show 31x feature clustering (18.9% same-site nearest neighbors vs 0.6% chance), confirming the need for `tss`-grouped CV.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | `dx_year <= 2012` + primary Clinical + RNA, `tss`-grouped (implemented) | N=8,004 across 564 unseen hospitals and 19,594 features (19,570 active genes + 24 clinical) | removes 2013 censoring distortion and modality-presence confounding; strong 0.768 LightGBM signal | omits auxiliary CNA/Meth/Mut/RPPA blocks (documented separately) |
+     | B | Keep 2013 enrollments without Step 0 cutoff | retains ~640 extra patients | slightly larger N | injects 27.4% administrative right-censoring bias |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **LEAK-24** (Must): administrative follow-up cutoff must precede dropping early-censored targets.
+   [^2]: **LEAK-13** (Must): cancer-confounded `modality_present_*` indicators are stripped.
+
 ## Reference
 
 @article{liu2018tcgacdr,

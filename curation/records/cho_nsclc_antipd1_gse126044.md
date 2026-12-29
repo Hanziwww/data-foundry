@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 - Metric: paper reports exploratory differential expression without a fixed clinical threshold (MET-6), fallback `roc_auc` (MET-1, MET-8).
 - Risks documented: (1) fails `TP-5` Must / `BIO-TP5` Tier 3 standalone (`N=16 < 25, N_min=5 < 8`, 1.7 positives/fold); (2) strip `recist_raw` (`LEAK-10`) inside pooled R1 LOCO; (3) zero global z-score leak verified (`100%` integer raw counts, `frac_z_like=0.0`). Excluded from standalone Stage 2 curation.
 
+## Review
+
+**Outcome:** not added; too small for standalone supervised splitting (Too Small). Pre-treatment NSCLC anti-PD-1 cohort holds only 16 patients and 5 responders.
+
+**Main points:** Confirm `No` standalone (held-out pooled R1 LOCO fold only)?
+
+**Record judgment:** rejected standalone (N=16 < 25, 5 responders < 8).
+
+**Issues for the curator:**
+
+1. **Confirm `No` standalone due to N=16 and only 5 responders?**
+
+   * **Problem:**
+     - Sixteen patients and 5 responders yield just 1-2 positive rows per 3-fold test split, far below the hard standalone floor[^1].
+     - The cohort is preserved strictly as an external held-out trial fold inside pooled R1 LOCO.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out as `No` standalone (implemented) | keeps record rejected (`Too Small`) | prevents 1-positive fold noise | none found |
+     | B | Add standalone | builds 16-row folder | none found | mathematically uninformative 5-row test splits |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-5** (Must): hard Tier-3 floor excludes N < 25 or N_min < 8 from standalone curation.
+
 ## Reference
 
 @article{cho2020nsclc,

@@ -47,6 +47,41 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **CRITICAL direct leak column (`LEAK-10`)**: MUST strip `recist_raw` (`PD/SD/CR/PR`) and constant metadata cols (`cohort_id`, `cancer_type`, `therapy_class`, `platform`, `strand_protocol`, `expression_unit`, `timepoint`, IDs); (2) zero global z-score leak verified (`frac_z_like=0.0`, median mean 28.52, std 1.25; library-size `p>0.11`; note mild `LEAK-30` upper-quartile per-sample normalization); (3) `BIO-WIDE` memory protocol for 43,790 genes; 13 minority/test fold in 3-fold CV (cleanly above `TP-5` and `splits_test_minority_few`). Open CC-BY-4.0 Nature ESM download.
 - Priority: gap 0, use case + (real oncology treatment-selection decision), source + (*Nature Medicine* CC-BY-4.0), shape + (N=172, 39 responders, 0% NA, zero z-score leak), risk - (no per-trial column in parquet and wide p=43,790; also overlaps pooled ICB meta-cohorts).
 
+## Review
+
+**Outcome:** added; recommended `No` (Unpredictable) standalone, reserve for pooled multi-cohort R1 LOCO. Bulk pre-treatment RNA-seq alone shows near-chance signal for nivolumab response in clear-cell RCC.
+
+**Main points:** Retire standalone for weak/near-null bulk RNA-seq signal, or keep as a hard realistic oncology benchmark?
+
+**Record judgment:** valid pre-treatment clinical trial data (CheckMate 009/010/025, N=172, zero leaks), but bulk RNA-seq probes score near chance across linear and tree models (matching Braun et al. 2020's biological finding in ccRCC).
+
+**Issues for the curator:**
+
+1. **Retire standalone for weak bulk RNA-seq predictive signal or keep as a hard oncology cohort?**
+
+   * **Problem:**
+     - Full-matrix L2 logistic regression (AUROC 0.447-0.466), top-2k-variance Linear (0.473), and top-2k-variance LightGBM (0.478) all score near or below chance on the 172 ccRCC patients[^1].
+     - Only top-500-variance Random Forest edges marginally above chance (AUROC 0.521 +/- 0.094, beating 0.5 on 67% of splits), reflecting the known weak predictive power of bulk immune transcripts in ccRCC.
+   * **Experiments:**
+
+     | Model family | Feature subset | Splits | Mean ROC AUC | Shuffled / Note |
+     |---|---|---|---|---|
+     | Full-matrix L2 (C=0.001..0.1) | 43,790 genes | 15 | 0.456-0.466 | beats 0.5 on 27-40% of splits |
+     | Regularized Linear | Top-2k train var | 6 | 0.473 | shuffled 0.502 |
+     | LightGBM | Top-2k train var | 6 | 0.478 | shuffled 0.389 |
+     | Random Forest | Top-500 train var | 15 | 0.521 +/- 0.094 | beats 0.5 on 67% of splits |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Retire standalone / reserve for pooled R1 LOCO | sets standalone verdict to `No` (`Unpredictable`) | avoids noisy near-null standalone evaluation | removes second-largest R1 ICB trial cohort from standalone list |
+     | B | Keep standalone (implemented) | ships N=172 CheckMate ccRCC cohort | preserves authentic negative/hard clinical genomics benchmark | model rankings are noisy near 0.50 |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **TP-1** and **TP-2** (Must): benchmark datasets should demonstrate reliable learnability above chance across models.
+
 ## Reference
 
 @article{braun2020rcc,

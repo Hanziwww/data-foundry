@@ -46,6 +46,32 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `PR2_CPTAC_PDC_GDC` (N=1,028 primary tumors across 10 CPTAC-2/3 cancer cohorts & 189 TMT plexes; 4 blocks rebuilt from NCI PDC CC-BY-4.0 + GDC open tier: RNA `60,669` [1,027 non-null] + CNA `60,603` [1,013 non-null] -> TMT Proteome `15,094` [36.0% NaN] + Phosphoproteome `126,662` [83.3% NaN]; zero global z-score leak `frac_z_like=0.0`). Non-standard cross-modality 141,756-target regression (`BIO-MULTI`): full structured specification noted separately for Stage 2, plus optional clearly labeled representative single-target biomarker projection (e.g., `ERBB2`/`EGFR` abundance from RNA+CNA, ~100% observed, grouped by `cohort` `[L-EXP.kind]`).
 
+## Review
+
+**Outcome:** added. Clearly labeled single-target oncology biomarker projection (`ERBB2`/HER2 TMT protein abundance from primary RNA-seq, N=1,027 across 10 cancer cohorts); full 141,756-target proteogenomics task documented separately.
+
+**Main points:** Confirm shipping the single-target `ERBB2` cross-lineage projection while keeping the full multi-output task documented as non-standard.
+
+**Record judgment:** valid single-target cross-modality projection. Stage-A scan found zero leaks and zero z-scoring; Stage-B probes confirmed strong unseen-cohort regression signal (LightGBM RMSE 1.177 vs 1.277 shuffled; Linear 1.299 vs 1.493).
+
+**Issues for the curator:**
+
+1. **Ship the single-target `ERBB2` RNA-to-protein projection (`N=1,027`, 10 cancer cohorts) or wait for multi-output framework support?**
+
+   * **Problem:**
+     - Native CPTAC proteogenomics predicts 15,094 proteins and 126,662 phosphosites (36%-83% missing) from RNA + CNA, exceeding single-target tabular interfaces[^1].
+     - Projecting onto clinically actionable `ERBB2` (HER2, 0% missing) preserves genuine cross-modality cross-cancer generalization (`cohort`-grouped) in v2 today.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Ship single-target `ERBB2` projection (implemented) | N=1,027 x 57,616 RNA features grouped by 10 cancer cohorts | immediate verified cross-modality regression benchmark (LightGBM RMSE 1.177 vs 1.277 shuffled) | represents 1 biomarker out of 141,756 native proteogenomic targets |
+     | B | Park until multi-output support exists | keeps record as `TBD -> 2nd Tier` without v2 folder | avoids single-target simplification | excludes CPTAC proteogenomics from current tabular benchmarks |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **USE-5** (Should): representative single-target projections of multi-output benchmarks are clearly labeled as `fit="approximate"` projections.
+
 ## Reference
 
 @article{yang2020cptac,

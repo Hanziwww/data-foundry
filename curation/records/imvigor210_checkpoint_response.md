@@ -47,6 +47,32 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_IMVIGOR210` (N=298 strictly pre-treatment `timepoint='pre'` urothelial carcinoma patients; 31,099 HGNC raw counts, 0% missing, zero z-score leak `frac_z_like=0.0`, library-size `p>0.11`; `responder`: 68 pos / 230 neg, 22.8% pos; CC-BY-3.0 `IMvigor210CoreBiologies`). Largest standalone cohort in R1, firmly passing updated `BIO-TP5` **Tier 1** (`N=298, N_min=68`, ~22.7 positives/fold) and anchor cohort of pooled 16-cohort R1 RNA-seq LOCO (`N=1,210`). Stage 2 cleaning notes: strip direct leak `recist_raw` (`LEAK-10`), drop **5,115 (16.4%) zero-variance genes** (`CLEAN-5`, leaving 25,984 genes), and apply `BIO-WIDE` memory protocol.
 
+## Review
+
+**Outcome:** added. Largest pre-treatment immunotherapy RNA-seq anchor cohort (N=298 urothelial carcinoma, atezolizumab) with zero leaks and confirmed signal; recommended to ship.
+
+**Main points:** Confirm preserving the 175 sparse rare-gene tie groups and single-cohort random split.
+
+**Record judgment:** valid anchor cohort. Stage-A full-column scan found zero leaks and zero z-scoring; Stage-B probes confirmed real signal (LightGBM AUROC 0.616 vs 0.525 shuffled; Linear 0.584).
+
+**Issues for the curator:**
+
+1. **Preserve the 175 sparse rare-gene count-tie groups as distinct biological features?**
+
+   * **Problem:**
+     - Across N=298 tumors, 175 groups of distinct low-expression lncRNA/LOC genes coincide numerically because they share raw count 1 in the same single patient and 0 elsewhere[^1].
+     - Dropping one gene from each pair would arbitrarily discard distinct HGNC symbols based on sample-size sparsity.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Preserve all active HGNC genes (implemented) | keeps 25,984 non-constant genes and accepts `dataset_duplicate_columns` | faithful to assay without arbitrary gene deletion | 554 sparse columns are numerically identical in this sample |
+     | B | Deduplicate identical gene columns | drops 554 coincident rare-gene columns | silences duplicate-column check | arbitrarily discards biological gene identities |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **CLEAN-22** (Should): distinct biological features are preserved rather than silently pruned by ad-hoc filters.
+
 ## Reference
 
 @article{mariathasan2018imvigor210,

@@ -52,6 +52,33 @@ type_adapter_id: curation-record-v1
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_METABRIC_CBIOPORTAL` (N=1,980 unique breast cancer patients, 3 blocks: primary RNA `mo1_metabric.parquet` 1,980 × 20,384 genes + clinical, `mo1_metabric_cna.parquet` 1,980 × 22,542, `mo1_metabric_mut.parquet` 1,866 × 175; ODbL attribution notice verified, EV-4; zero global z-score leak `med_mean=6.17`). BioGAPs primary task is fixed-horizon 12-month progression-free interval (`pfi_12m_event`: 89 progressed / 1,868 event-free / 23 `<NA>` [1.16% = 22 early censored + 1 missing -> N=1,957 labeled, 4.55% pos], cleanly below 15% `BIO-CENS` threshold; `os_12m_event` has only 30 positives). Measured wrinkles for Stage 2: (1) 5 site cohorts (`tss`: `METABRIC_COHORT_1..5`, sizes 763/521/288/238/170, balanced `p=0.585`) support true site-grouped evaluation `[L-PLACE.groups]`; (2) drop constant cols (`sex`, `cancer_type`, `sample_type`, `type`), strip all survival/time/censoring columns (`LEAK-10`, `LEAK-41`), normalize typo `er_ihc='Positve'` -> `'Positive'`; (3) flag RNA-derived molecular cluster columns (`intclust`, `claudin_subtype`, `threegene`) to avoid collinearity/circularity with the 20,384 expression features; (4) added missing `SPLIT-34` collection tags (`Clinical Study`, `Samples: Over Time`, `Time: Lost`, `Target: Varying Delay`) to resolve `0 collection types` ahead of Wave 2.
 
+## Review
+
+**Outcome:** added. Multi-center METABRIC breast cancer 12-month progression-free interval cohort (Clinical + 20,384 genes, 5-site leave-one-site-out, 1.16% censoring attrition); recommended to ship.
+
+**Main points:** Confirm leave-one-site-out across the 5 METABRIC cohorts and dropping RNA-derived molecular cluster labels.
+
+**Record judgment:** valid landmark multi-center oncology cohort. Stage-A scan found zero leaks and zero global z-scoring; Stage-B probes confirmed strong leave-one-site-out signal (Linear AUROC 0.691 vs 0.466 shuffled; LightGBM 0.679 vs 0.500).
+
+**Issues for the curator:**
+
+1. **Keep RNA-derived molecular cluster labels (`intclust`, `claudin_subtype`, `threegene`) dropped?**
+
+   * **Problem:**
+     - `intclust`, `claudin_subtype`, and `threegene` are post-hoc transcriptomic/integrative clustering labels derived from the same gene expression matrix shipped in `X`[^1].
+     - Dropping them prevents circularity and collinearity with the 20,384 gene expression features while keeping routine pathology (ER/PR/HER2, grade, stage, lymph nodes, tumor size, NPI).
+   * **Background:** Five balanced recruiting cohorts (`METABRIC_COHORT_1..5`, chi2 p=0.585, 8-32 progression events each) support clean leave-one-site-out evaluation; typo `er_ihc='Positve'` was fixed and `her2_snp6='UNDEF'` set to missing.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Drop RNA-derived clusters (implemented) | uses 20,384 genes plus routine baseline pathology | avoids derived-cluster circularity; forces models to learn from raw expression + clinical inputs | omits published IntClust summaries |
+     | B | Keep `intclust`, `claudin_subtype`, `threegene` | adds 3 molecular cluster labels as features | aligns with clinical-only METABRIC benchmarks | leaks whole-cohort unsupervised clustering derived from the same RNA matrix |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **SEL-4** and **LEAK-30** (Should): post-hoc cohort-derived cluster labels built from the shipped omics matrix are omitted.
+
 ## Reference
 
 @article{curtis2012metabric,
