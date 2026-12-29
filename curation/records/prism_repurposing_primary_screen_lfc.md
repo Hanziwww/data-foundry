@@ -45,6 +45,43 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **`CLEAN-24`/`BIO-MOL`**: ship `Smiles(column="SMILES")` and drop `178` precomputed `ecfp4_*`/`rdkit_*` columns (0 salt dots, 0 InChIKey-14 duplicates verified); (2) **Drop `2` constant cols (`has_mut_block`, `has_cna_block` = `1.0`) and remaining `has_*_block` missingness flags** (`CLEAN-5`/`CLEAN-22`); (3) **Group by `patient_id`** (`554` groups, `1,781` same-patient multi-line pairs; `LEAK-17`); (4) `50.3%` proteomics missingness stays un-imputed (`CLEAN-2`); (5) note sibling relationship to `prism_repurposing_drug_sensitivity`; open CC BY 4.0.
 - Priority: gap 0, use case 0 (approximate cell lines), source + (Nature Cancer 2020 + DepMap CC BY 4.0), shape + (110,226 pairs, 554 patients × 200 drugs, multi-omics + SMILES), risk - (bipartite grouping, sibling overlap with PRISM secondary, 2 constant cols, 50% proteomics NaN).
 
+## Review
+
+**Outcome:** added. Built at `datasets/_dev/biogaps/prism_repurposing_primary_screen_lfc/dataset.py` (110,226 pairs, 303 features including canonical SMILES and 300 DepMap multi-omics covariates, grouped by donor `patient_id`); task probe reveals a `one_feature` drug-potency main effect under patient-only grouping that warrants curator review alongside its PRISM secondary sibling.
+
+**Main points:** Confirm `patient_id` grouping despite the dominant single-drug potency main effect (`one_feature` flag), and decide whether to ship both PRISM primary and PRISM secondary or consolidate into one PRISM benchmark.
+
+**Issues for the curator:**
+
+1. **Keep `patient_id`-grouped PRISM primary (`one_feature` flag) or switch to `scaffold_id` grouping / within-drug correlation?**
+
+   * **Problem:**
+     - Under `patient_id` grouping across 200 shared drugs (554 patients, 563 cell lines, 1,781 same-patient pairs), any continuous drug descriptor identifying the 200 drugs achieves RMSE 1.214 on its own by predicting each drug's mean killing potency[^1].
+     - Adding 300 tumor multi-omics features reduces pooled RMSE only from 1.214 to 1.194 (`one_feature` flag), while group probe confirms a huge +0.193 IID-vs-patient R^2 gap[^2].
+   * **Experiments:**
+
+     | Model | Patient-Grouped RMSE (log_fold_change) |
+     |---|---|
+     | Dummy | 1.733 |
+     | Linear | 2.199 |
+     | Selected linear | 1.215 |
+     | Single feature (SMILES MolLogP / MaxAbsEStateIndex) | 1.214 |
+     | LightGBM | 1.200 |
+     | Random Forest | 1.194 |
+
+     Probed with `--max-rows 25000` (leak `--max-rows 15000`) on 1,709 encoded features (302 tabular + 1,407 SMILES): group probe split gap is +0.193 (best across patients Random Forest R^2 0.504).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep `patient_id`-grouped RMSE (implemented) | Holds out 554 donor patients across 200 primary-screen drugs | Closes all 1,781 same-patient leaks and matches CTRPv2 and PRISM secondary | Pooled RMSE is dominated by drug-mean potency (`one_feature` flag); overlaps `prism_repurposing_drug_sensitivity` (same study) |
+     | B | Score within-drug ranking (`mean_group_pearsonr` on drug) or group by `scaffold_id` | Evaluates tumor-biomarker ranking within each drug or holds out 179 scaffolds | Cancels the drug-mean main effect directly | Changes the target evaluation axis relative to CTRPv2 |
+
+   * **Recommendation:** A for BioGAPs parity across the three drug screens, or B (within-drug ranking / consolidating with PRISM secondary) when prioritizing tumor-biomarker sensitivity over drug-mean potency. **Decision:** A or B?
+
+   [^1]: **TP-4**: on bipartite patient-by-drug tables under patient grouping, pooled RMSE rewards predicting each drug's baseline toxicity, so a single drug-identifying descriptor can approach full-model pooled RMSE.
+   [^2]: **LEAK-17** and **PROV-7**: grouping on `patient_id` closes 1,781 same-patient cell-line duplicates; PRISM primary (single-dose LFC) and PRISM secondary (8-point AUC) derive from the same Corsello 2020 study.
+
 ## Reference
 
 @article{corsello2020discovering,

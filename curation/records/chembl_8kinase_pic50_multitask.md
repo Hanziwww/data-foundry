@@ -47,6 +47,43 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Multi-target sparse wide matrix (`BIO-MULTI`)**: Data Foundry v2 expects a single target column — the full 8-kinase multi-target specification is preserved separately, while a single-target projection can target a canonical kinase (e.g., `pic50_jak2` [`n=4,059`] or `pic50_egfr` [`n=3,434`], dropping the other 7 targets and missing rows per `CLEAN-15`/`CLEAN-18`) OR a long-format `(SMILES, kinase_id)` table; (2) **`CLEAN-24`/`BIO-MOL`**: MUST ship `Smiles(column="SMILES")` and drop all `1,092` precomputed ECFP4/RDKit descriptors; (3) `PROV-6` overlap with `chembl36_kinase_bioactivity`; open CC BY-SA 3.0.
 - Priority: gap 0, use case + (kinase potency prediction), source + (EMBL-EBI ChEMBL), shape + (23,261 compounds, 9,143 scaffolds), risk - (multi-target wide sparsity, overlap with `chembl36_kinase_bioactivity`) -> 2nd Tier priority 2.
 
+## Review
+
+**Outcome:** added. Built as a canonical single-kinase projection (`pic50_jak2`, n=4,059) at `datasets/_dev/biogaps/chembl_8kinase_pic50_multitask/dataset.py` with canonical SMILES and scaffold splits; the AI recommends keeping it in 2nd Tier pending reconciliation with `chembl36_kinase_bioactivity`.
+
+**Main points:** Keep the single-kinase JAK2 projection or consolidate into the broader 507-kinase ChEMBL 36 record?
+
+**Issues for the curator:**
+
+1. **Keep the JAK2 single-target projection or defer to `chembl36_kinase_bioactivity`?**
+
+   * **Problem:**
+     - The raw BioGAPs table is an 8-kinase sparse multi-target regression matrix (82.6%-91.6% missing per kinase), so Data Foundry v2 ships its most populated single kinase (`pic50_jak2`, n=4,059)[^1].
+     - Upstream `chembl36_kinase_bioactivity` covers 507 human kinases from ChEMBL 36 in long format, overlapping these eight targets[^2].
+   * **Experiments:**
+
+     | Model | Scaffold RMSE (pIC50) |
+     |---|---|
+     | Dummy | 1.150 |
+     | Linear | 1.117 |
+     | Single feature | 1.097 |
+     | Selected linear | 0.858 |
+     | Random Forest | 0.773 |
+     | LightGBM | 0.725 |
+
+     Group probe shows a large +0.095 IID-vs-scaffold R^2 gap (best across groups LightGBM R^2 0.602), confirming scaffold grouping is load-bearing; task probe reports zero flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep JAK2 canonical projection (implemented) | Ships 4,059 canonical SMILES predicting JAK2 pIC50 with scaffold splits | Clean single-target benchmark with strong signal (+0.60 skill) and 0.095 scaffold-split gap; full 8-kinase spec preserved separately | Drops 7 sibling kinases and overlaps `chembl36_kinase_bioactivity` |
+     | B | Consolidate into `chembl36_kinase_bioactivity` | Leaves out this 8-kinase cut in favor of the 507-kinase ChEMBL 36 release | Broader pan-kinome coverage without duplicating ChEMBL kinase records | Requires building the full ChEMBL 36 long-format table |
+
+   * **Recommendation:** A for BioGAPs parity in 2nd Tier, or B when deduplicating ChEMBL kinase cuts in TabArena. **Decision:** A or B?
+
+   [^1]: **CLEAN-15** and **CLEAN-18**: projecting a sparse multi-target table to one target drops rows missing that target and drops sibling targets.
+   [^2]: **PROV-6**: overlapping ChEMBL bioactivity extracts are deduplicated at curator review.
+
 ## Reference
 
 @article{zdrazil2024chembl,

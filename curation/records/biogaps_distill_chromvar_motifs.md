@@ -47,6 +47,31 @@ type_adapter_id: curation-record-v1
 - Metric: teacher fidelity (Pearson/Spearman per motif) inside BioGAPs distillation track only; not a standalone supervised Data Foundry task.
 - Risks for /add-dataset: rejected under `SEL-5` & `BIO-DISTILL`; strictly isolated as a non-standard distillation specification.
 
+## Review
+
+**Outcome:** not added; excluded from Data Foundry v2 supervised definitions as a deterministic formula distillation teacher without independent biological ground truth, while its full multi-target distillation specification is preserved in `datasets/_dev/biogaps/_nonstandard_genomics_chem.md`.
+
+**Main points:** Confirm excluding `CHROMVAR` as a formula-derived distillation teacher rather than creating a supervised definition.
+
+**Issues for the curator:**
+
+1. **Confirm excluding `biogaps_distill_chromvar_motifs` as a deterministic formula distillation teacher?**
+
+   * **Problem:**
+     - Every target column (`500` fold-calibrated `chromvar_dev_*` and `chromvar_z_*` columns across `250` JASPAR 2024 motifs, including `52` zero-variance columns) is a deterministic GC-bias-corrected formula computed directly from the input ATAC-seq peak matrices with zero independent ChIP-seq ground truth[^1].
+     - Re-targeting the underlying TCGA ATAC (`403` patients) or BMMC Multiome (`69,249` cells) cohorts to observed cell-type or cancer-type labels would duplicate already-curated `MO1`/`SC1` records and violate BioGAPs teacher isolation[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep excluded as `No` (implemented) | leaves `CHROMVAR` strictly in the non-standard distillation specification | enforces formula-target exclusion, teacher isolation, and zero duplication with `MO1`/`SC1` | no standalone Data Foundry v2 container |
+     | B | Build a single-motif distillation projection | trains on one deterministic `chromVAR` motif score | exposes a distillation task in v2 | violates the deterministic formula-target rule |
+
+   * **Recommendation:** A, keeping `biogaps_distill_chromvar_motifs` excluded as `No`. **Decision:** A or B?
+
+   [^1]: **SEL-5**: deterministic analytical formulas computed directly from the input matrix are excluded as supervised benchmark targets.
+   [^2]: **PROV-6** and BioGAPs anti-circularity isolation: underlying observed ATAC cohorts already ship in `MO1`/`SC1`, and teacher scores stay strictly isolated from observed tasks.
+
 ## Reference
 
 @article{schep2017chromvar,

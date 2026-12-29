@@ -1,0 +1,486 @@
+---
+report_format: data-foundry-report-v2
+unique_name: proteingym_v13_indels_dms
+container_format: 2
+checksum: v2:0f86dcb6df57cfedcba059565be641811994b437067b502db9400be6955cd8db
+build: null
+build_stale: false
+data:
+  n_rows: 32447
+  n_features: 75
+  dtypes:
+    category: 3
+    float32: 73
+    string: 1
+  n_test_dataset_rows: null
+task:
+  target: dms_score_bin
+  problem_type: binary_classification
+  metric: roc_auc
+  metric_origin: fallback
+  scoring_columns: null
+  split_regime: grouped_non_iid
+  stratify_on: dms_score_bin
+  time_on: null
+  group_on: uniprot_id
+  group_labels: per_sample
+  group_time_on: null
+  grouping:
+    prediction_unit: row
+    aggregation: null
+    context: none
+    n_groups: 64
+    test_groups_per_fold:
+      min: 11
+      max: 27
+splits:
+  n_repeats: 3
+  n_folds: 3
+  random_state: 4267
+  time_horizon: null
+  time_horizon_unit: null
+  time_gap: null
+  time_gap_unit: null
+  reason: 'Whole proteins (`uniprot_id`, 64 unique proteins across 66 assays, 21-22
+    unseen proteins per test fold,
+
+    leaf `L-FAMILY.key`) are held out so both dual-assay proteins (`CAPSD_AAV2S` at
+    21.57% of rows and
+
+    `S22A1_HUMAN`) stay strictly on one side of every split.'
+  n_train:
+    min: 12547
+    max: 27808
+  n_test:
+    min: 4639
+    max: 19900
+bundle_checks:
+  ok: true
+  errors: []
+  warnings: []
+  infos:
+  - dataset_conflicting_duplicate_rows
+  accepted:
+    dataset_duplicate_rows: All 583 exact duplicate rows (1.8%) occur strictly within
+      the same `uniprot_id` group (0.0% cross-fold exact copies verified across 97,341
+      test rows in `probe leak`), driven chiefly by 427 identical `S22A1_HUMAN` indels
+      assayed separately for abundance and activity.
+    groups_test_groups_few: 64 unique proteins across 66 assays yield 11-27 unseen
+      proteins per fold; `probe group` confirms a +0.358 IID-vs-grouped gap (0.930
+      IID vs 0.572 grouped) and genuine cross-protein learnability (LightGBM 0.576
+      pooled ROC AUC on 100% of splits; 0.711 mean per-protein AUROC).
+    groups_largest_share_high: '`CAPSD_AAV2S` holds 21.6% of rows (7,000/32,447) across
+      two Sinai 2021 AAV2 capsid indel libraries; keeping both assays inside one protein
+      group prevents cross-assay protein leakage.'
+decisions:
+- Grouped by uniprot_id (64 proteins) rather than dms_id (66 assays)
+- Dropped continuous dms_score and broad taxon metadata
+---
+
+# proteingym_v13_indels_dms
+
+> Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
+
+Binary classification of `dms_score_bin`, scored with `roc_auc` on grouped splits by `uniprot_id`. 32,447 rows and 75 features. Source: Other (2023).
+
+Not built yet. The current definition gives checksum `v2:0f86dcb6df57cfedcba059565be641811994b437067b502db9400be6955cd8db`.
+
+## In brief
+
+**Question.** Does an in-frame insertion or deletion in an unseen protein preserve versus disrupt experimental protein fitness in ProteinGym v1.3?
+
+**Use case.** A protein-engineering or variant-interpretation team predicts whether a candidate insertion or deletion in an unassayed protein preserves functional fitness from indel-segment, flanking-window, and global-composition descriptors.
+
+**One row.** One experimentally assayed in-frame protein insertion or deletion from ProteinGym v1.3 Indels (32,447 variants across 66 assays, 64 unique proteins, and 4 taxonomic domains).
+
+**Predicted.** ProteinGym's assay-binarized fitness preservation label (`dms_score_bin`: `Yes` fit = 38.29%, `No` impaired = 61.71%).
+
+**Known at prediction time.** 75 sequence-derived indel descriptors: indel coordinates and length changes, inserted/deleted segment biophysical summaries, global amino-acid composition deltas, and 8-residue flanking-window profiles.
+
+**What the test data stands for.** Grouped by unique protein (`uniprot_id`, 64 proteins across 1 repeat of 3 folds, 21-22 unseen proteins per fold), keeping dual assays of the same protein strictly on one side.
+
+**Our changes to the source.** Shipped `dms_score_bin` as binary classification, strictly dropped continuous `dms_score` (target leak) plus assay, taxonomy, selection-protocol, and redundant identifier columns; decoded `is_pure_insertion`/`is_pure_deletion` to `No`/`Yes` categoricals and grouped on `uniprot_id` rather than `dms_id`.
+
+> **Use case fit: approximate (a stand-in with a known gap).** Tabular segment and flank descriptors omit 3D structure and evolutionary MSA signals exploited by protein language models, and two proteins (`S22A1_HUMAN`, `CAPSD_AAV2S`) contribute two distinct assays with differing fitness criteria.
+
+## Files in this folder
+
+| file | what it is |
+|---|---|
+| [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
+| [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
+
+- The curation record, with the triage decision, its sources and the review: [`curation/records/proteingym_v13_indels_dms.md`](../../../../curation/records/proteingym_v13_indels_dms.md)
+- The original source: <https://doi.org/10.48550/arXiv.2312.01241>
+- The collection this folder belongs to: [`biogaps/CHANGELOG.md`](../CHANGELOG.md)
+
+## Rebuild
+
+`dataset.py` reads its raw files from `local-data-warehouse/proteingym_v13_indels_dms/`. To get them:
+
+```text
+Harmonized BioGAPs Tier-A Parquet (`seq_proteingym_indels_dms.parquet`, 1.93 MB, SHA-256
+`d7720b29712d...`), built from ProteinGym v1.3 Indels (`DMS_ProteinGym_indels.zip`, CC BY 4.0). Link
+zero-copy into `local-data-warehouse/proteingym_v13_indels_dms/` via
+`_biogaps_utils.ensure_warehouse_link()`.
+```
+
+Then, from the repository root:
+
+```bash
+.venv/bin/python -m data_foundry.curation.cli dataset check datasets/_dev/biogaps/proteingym_v13_indels_dms   # pipeline and checks, no UUID; rewrites this page
+.venv/bin/python -m data_foundry.curation.cli dataset build datasets/_dev/biogaps/proteingym_v13_indels_dms   # also saves the container and records its UUID
+```
+
+Only curators run `build`, when the dataset ships.
+
+## Dataset and task
+
+| field | value |
+|---|---|
+| source | Other: https://doi.org/10.48550/arXiv.2312.01241 |
+| year | 2023 |
+| domain | biology & life sciences |
+| license | CC BY 4.0 |
+| data_tags | Non-IID, Grouped, UnseenGroup |
+| reference | notin2023proteingym |
+| rows x columns | 32,447 x 77 |
+| task.target | dms_score_bin |
+| task.problem_type | binary_classification |
+| task.metric | roc_auc |
+| task.split_regime | grouped_non_iid |
+| task.stratify_on | dms_score_bin |
+| task.group_on | uniprot_id |
+| task.group_labels | per_sample |
+
+**Metric**
+
+| field | value |
+|---|---|
+| name | `roc_auc` (standard; takes proba; higher is better) |
+| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
+| definition | area under the ROC curve |
+| reason | Notin et al. (2023, ProteinGym v1.3) report multiple criteria (Spearman on continuous scores; AUROC and MCC on binarized fitness labels) without fixing one binary metric (MET-5, MET-8); the binary fallback `roc_auc` is declared. |
+
+<details>
+<summary>Feature types: 3 categorical, 0 string, 0 datetime</summary>
+
+- categorical (3): `is_pure_insertion`, `is_pure_deletion`, `dms_score_bin`
+- string (0): none
+- datetime (0): none
+
+</details>
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@inproceedings{notin2023proteingym,
+  title={ProteinGym: Large-Scale Benchmarks for Protein Fitness Prediction and Design},
+  author={Notin, Pascal and Kollasch, Aaron W and Ritter, Daniel and others},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS) Datasets and Benchmarks},
+  year={2023},
+  doi={10.48550/arXiv.2312.01241}
+}
+```
+
+</details>
+
+## Sample rows
+
+The first 5 of 32,447 rows of the final frame (random rows: the frame is shuffled); 12 of 77 columns, the target first. Cells are cut at 40 characters.
+
+| dms_score_bin | uniprot_id | indel_start_pos | rel_indel_pos | wt_seq_len | mut_seq_len | indel_len_delta | abs_indel_len | del_seg_len | ins_seg_len | is_pure_insertion | is_pure_deletion |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| No | CAPSD_AAV2S | 560 | 0.761905 | 735 | 735 | 0 | 0 | 22 | 22 | No | No |
+| Yes | KCNJ2_MOUSE | 37 | 0.0864486 | 428 | 428 | 0 | 0 | 1 | 1 | No | No |
+| No | CAPSD_AAV2S | 560 | 0.761905 | 735 | 735 | 0 | 0 | 19 | 19 | No | No |
+| No | B1LPA6_ECOSM | 1 | 0.00259067 | 386 | 378 | -8 | 8 | 95 | 87 | No | No |
+| Yes | HIS7_YEAST | 37 | 0.168182 | 220 | 219 | -1 | 1 | 19 | 18 | No | No |
+
+## Curation notes
+
+We start from BioGAPs Tier-A `SEQ_PROTEINGYM_INDELS_DMS` (32,447 protein insertion/deletion variants across
+66 DMS assays and 64 unique `uniprot_id` proteins spanning Human, Eukaryote, Prokaryote, and Virus x 75
+raw numeric features + 7 metadata columns + 2 targets: `dms_score` and `dms_score_bin`, 12,423 positives =
+38.29%, 0% missing values).
+
+- Task type & target leak fix: ships `dms_score_bin` decoded to `No`/`Yes` as `binary_classification`
+  (fixing a BioGAPs registry bug that labeled binary `dms_score_bin` as `continuous_regression`).
+  Continuous `dms_score` is STRICTLY DROPPED (`LEAK-10`) because `dms_score_bin` is derived from it.
+- Dropped identifiers and assay metadata: `variant_id`, `dms_id`, `gene_symbol` (1-to-1 with `uniprot_id`),
+  `selection_type` (4 assay protocols), `gene_pos_key`, and `taxon` (4 broad taxonomic buckets whose
+  positive rates vary from 31.6% in Virus to 47.2% in Eukaryote across these 64 assayed proteins; kept
+  strictly sequence/biophysical features only).
+- Grouping on `uniprot_id` (64 proteins), NOT `dms_id` (66 assays): two proteins have two assays each
+  (`CAPSD_AAV2S`: designed + library indels, 7,000 rows = 21.57%; `S22A1_HUMAN`: abundance + activity
+  indels, 920 rows). Grouping by `uniprot_id` guarantees zero cross-fold variant leakage (`LEAK-17`).
+- Duplicate feature rows (Anomaly): 726 duplicate feature rows (2.24%, with 143 conflicting binary labels =
+  0.44%) occur strictly within the same protein group (0 cross-fold copies!), driven primarily by 427
+  identical `S22A1_HUMAN` indels assayed for both abundance and transport activity plus multi-residue
+  indels sharing identical segment summary statistics. All experimental assay rows are retained.
+- Open review topics: binary `dms_score_bin` (`roc_auc`) vs continuous `dms_score` (`mean_group_pearsonr`,
+  `MET-18`), keeping/dropping `taxon`, and zero-shot pLM comparison (`SEL-12`) are surfaced in review.
+- Time basis: UnseenGroup: ProteinGym v1.3 Indels is a curated experimental DMS catalogue with no temporal release split here; holding out whole proteins (`uniprot_id`, 64 unique proteins across 66 assays) tests generalization to unmeasured proteins while keeping multi-assay proteins on one side of every fold.
+
+## Splits
+
+Repeated 3-fold cross-validation keeping each group of `uniprot_id` whole (shuffled group k-fold, a new draw per repeat), stratified on `dms_score_bin`: 3 repeat(s) x 3 folds, 9 splits, the repeats set by the 32,447 rows (SPLIT-33).
+
+Whole proteins (`uniprot_id`, 64 unique proteins across 66 assays, 21-22 unseen proteins per test fold,
+leaf `L-FAMILY.key`) are held out so both dual-assay proteins (`CAPSD_AAV2S` at 21.57% of rows and
+`S22A1_HUMAN`) stay strictly on one side of every split.
+
+3 repeat(s) x 3 fold(s) with seed 4267; train 12,547 to 27,808 rows, test 4,639 to 19,900 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+| repeat | fold | n_train | n_test |
+|---|---|---|---|
+| 0 | 0 | 22184 | 10263 |
+| 0 | 1 | 26630 | 5817 |
+| 0 | 2 | 16080 | 16367 |
+| 1 | 0 | 21040 | 11407 |
+| 1 | 1 | 25741 | 6706 |
+| 1 | 2 | 18113 | 14334 |
+| 2 | 0 | 12547 | 19900 |
+| 2 | 1 | 27808 | 4639 |
+| 2 | 2 | 24539 | 7908 |
+
+## Group structure
+
+One group is one unique protein (`uniprot_id`, 64 proteins across 66 assays). Grouping on protein rather than assay keeps dual-assay proteins (`CAPSD_AAV2S` and `S22A1_HUMAN`) strictly together.
+
+| field | value |
+|---|---|
+| group column | `uniprot_id` |
+| labels | per_sample |
+| order inside a group | none |
+| prediction unit | row |
+| known about a group when predicting | none |
+
+| statistic | value |
+|---|---|
+| groups | 64 |
+| rows per group (min / median / max) | 47 / 154.0 / 7,000 |
+| largest group | 21.6% of the rows |
+| test groups per fold | 11 to 27 |
+| groups of two or more rows with a single label | 0.0% |
+| nearest neighbour in the same group | 99.2% of the rows (chance: 9.9%) |
+| label variance explained by the group | 0.13 (shuffled groups: 0.00) |
+
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
+
+## Decisions
+
+### 1. Grouped by uniprot_id (64 proteins) rather than dms_id (66 assays)
+
+`CAPSD_AAV2S` and `S22A1_HUMAN` each appear in two assays (427 exact shared indels across S22A1 abundance and activity); grouping by `uniprot_id` yields zero cross-fold copies.
+
+| uniprot_id | dms_id | selection_type | rows | pos_rate |
+|---|---|---|---|---|
+| CAPSD_AAV2S | CAPSD_AAV2S_Sinai_2021_designed_indels | OrganismalFitness | 3500 | 0.528 |
+| CAPSD_AAV2S | CAPSD_AAV2S_Sinai_2021_library_indels | OrganismalFitness | 3500 | 0.108 |
+| S22A1_HUMAN | S22A1_HUMAN_Yee_2023_abundance_indels | Expression | 430 | 0.24186 |
+| S22A1_HUMAN | S22A1_HUMAN_Yee_2023_activity_indels | Activity | 490 | 0.353061 |
+
+### 2. Dropped continuous dms_score and broad taxon metadata
+
+Continuous `dms_score` directly determines `dms_score_bin` (LEAK-10), while `taxon` carries assay-composition differences across the 4 taxonomic domains.
+
+| taxon | rows | positives | pos_rate |
+|---|---|---|---|
+| Eukaryote | 9358 | 4420 | 0.472323 |
+| Human | 6944 | 2408 | 0.346774 |
+| Prokaryote | 8429 | 3155 | 0.374303 |
+| Virus | 7716 | 2440 | 0.316226 |
+
+## Bundle checks
+
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
+
+- **info** `dataset_conflicting_duplicate_rows`: 143 row(s) (0.4%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+
+Accepted on purpose:
+
+- `dataset_duplicate_rows`: All 583 exact duplicate rows (1.8%) occur strictly within the same `uniprot_id` group (0.0% cross-fold exact copies verified across 97,341 test rows in `probe leak`), driven chiefly by 427 identical `S22A1_HUMAN` indels assayed separately for abundance and activity.
+- `groups_test_groups_few`: 64 unique proteins across 66 assays yield 11-27 unseen proteins per fold; `probe group` confirms a +0.358 IID-vs-grouped gap (0.930 IID vs 0.572 grouped) and genuine cross-protein learnability (LightGBM 0.576 pooled ROC AUC on 100% of splits; 0.711 mean per-protein AUROC).
+- `groups_largest_share_high`: `CAPSD_AAV2S` holds 21.6% of rows (7,000/32,447) across two Sinai 2021 AAV2 capsid indel libraries; keeping both assays inside one protein group prevents cross-assay protein leakage.
+
+## Data checks
+
+### Feature summary
+
+<details>
+<summary>Show the table (77 rows)</summary>
+
+| index | dtype | n_missing | pct_missing | n_unique | examples |
+|---|---|---|---|---|---|
+| dms_score_bin | category | 0 | 0 | 2 | No, Yes |
+| is_pure_insertion | category | 0 | 0 | 2 | No, Yes |
+| is_pure_deletion | category | 0 | 0 | 2 | No, Yes |
+| indel_start_pos | float32 | 0 | 0 | 569 | 560.0, 1.0, 672.0, 106.0, 96.0, 30.0, 181.0, 2.0, 36.0, 37.0 |
+| rel_indel_pos | float32 | 0 | 0 | 3315 | 0.7619, 0.0026, 0.8727, 0.4818, 0.4364, 0.0139, 0.1364, 0.8227, 0.7633, 0.1636 |
+| wt_seq_len | float32 | 0 | 0 | 39 | 735.0, 428.0, 220.0, 286.0, 386.0, 770.0, 72.0, 553.0, 69.0, 65.0 |
+| mut_seq_len | float32 | 0 | 0 | 127 | 287.0, 219.0, 428.0, 735.0, 736.0, 552.0, 72.0, 771.0, 385.0, 384.0 |
+| indel_len_delta | float32 | 0 | 0 | 55 | 1.0, -1.0, 0.0, -2.0, 8.0, 2.0, -3.0, 3.0, -6.0, -4.0 |
+| abs_indel_len | float32 | 0 | 0 | 40 | 1.0, 0.0, 2.0, 3.0, 8.0, 6.0, 4.0, 5.0, 7.0, 9.0 |
+| del_seg_len | float32 | 0 | 0 | 81 | 0.0, 1.0, 29.0, 95.0, 28.0, 27.0, 26.0, 42.0, 18.0, 30.0 |
+| ins_seg_len | float32 | 0 | 0 | 93 | 1.0, 0.0, 29.0, 26.0, 94.0, 25.0, 27.0, 28.0, 93.0, 17.0 |
+| seg_hydro_mean | float32 | 0 | 0 | 4972 | -0.4, 1.8, -0.1716, -3.5, 3.8, -0.8, 0.2048, -0.7, 4.2, -3.9 |
+| seg_mw_sum | float32 | 0 | 0 | 8330 | 75.07, 89.09, 12645.0195, 131.17, 147.13, 5252.7002, 105.09, 117.15, 119.12, 14… |
+| seg_vol_sum | float32 | 0 | 0 | 7870 | 60.1, 88.6, 13485.5996, 166.7, 138.4, 5469.2998, 89.0, 140.0, 116.1, 168.6 |
+| seg_charge_net | float32 | 0 | 0 | 80 | 0.0, -0.5, 1.0, -1.0, -3.0, -4.0, -5.0, -2.7, 3.0, -2.0 |
+| seg_helix_mean | float32 | 0 | 0 | 4923 | 0.57, 1.42, 1.1195, 1.08, 1.21, 1.51, 1.0436, 1.06, 0.77, 0.98 |
+| seg_sheet_mean | float32 | 0 | 0 | 5254 | 0.75, 0.83, 0.998, 1.19, 1.3, 0.93, 1.0314, 0.37, 1.7, 0.74 |
+| seg_turn_mean | float32 | 0 | 0 | 5339 | 1.56, 0.66, 0.8573, 0.96, 0.95, 0.6, 0.59, 0.74, 0.9274, 1.43 |
+| seg_arom_cnt | float32 | 0 | 0 | 12 | 0.0, 1.0, 7.0, 2.0, 3.0, 4.0, 6.0, 5.0, 8.0, 10.0 |
+| seg_pro_cnt | float32 | 0 | 0 | 8 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0 |
+| seg_gly_cnt | float32 | 0 | 0 | 14 | 0.0, 2.0, 1.0, 6.0, 3.0, 4.0, 5.0, 7.0, 8.0, 9.0 |
+| seg_cys_cnt | float32 | 0 | 0 | 7 | 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 |
+| global_hydro_delta | float32 | 0 | 0 | 9009 | -0.0118, -0.0013, -0.0021, -0.001, 0.015, 0.0136, -0.0024, -0.0052, -0.0153, 0.… |
+| global_charge_delta | float32 | 0 | 0 | 203 | 0.0, 1.0, -1.0, -2.0, 0.1, 2.0, -3.0, -4.0, -0.9, -0.1 |
+| global_mw_delta | float32 | 0 | 0 | 12051 | 75.07, 89.09, -131.17, 131.17, 885.91, -147.13, -89.09, -75.07, -117.15, -105.09 |
+| delta_aa_frac_A | float32 | 0 | 0 | 783 | 0.0, -0.0004, -0.0001, -0.0041, 0.0001, 0.0005, -0.0001, -0.0086, 0.0051, -0.00… |
+| wt_aa_frac_A | float32 | 0 | 0 | 55 | 0.0599, 0.0631, 0.1091, 0.1014, 0.0984, 0.0818, 0.0796, 0.0769, 0.0694, 0.0556 |
+| delta_aa_frac_C | float32 | 0 | 0 | 256 | 0.0, 0.0, 0.0001, 0.0, 0.0001, 0.0, -0.0045, 0.0, -0.0015, 0.0 |
+| wt_aa_frac_C | float32 | 0 | 0 | 13 | 0.0, 0.0068, 0.0304, 0.0182, 0.0105, 0.0104, 0.0234, 0.0289, 0.0254, 0.0631 |
+| delta_aa_frac_D | float32 | 0 | 0 | 573 | 0.0, -0.0002, 0.0002, -0.0001, 0.0001, 0.0048, -0.0001, -0.0013, -0.0043, 0.0002 |
+| wt_aa_frac_D | float32 | 0 | 0 | 55 | 0.0599, 0.0561, 0.05, 0.0559, 0.0389, 0.0649, 0.0362, 0.0, 0.0455, 0.0417 |
+| delta_aa_frac_E | float32 | 0 | 0 | 669 | 0.0, -0.0002, 0.0004, -0.0042, -0.0001, 0.0001, -0.0002, -0.0088, -0.0014, -0.0… |
+| wt_aa_frac_E | float32 | 0 | 0 | 58 | 0.0463, 0.0748, 0.0818, 0.0699, 0.0751, 0.1195, 0.0398, 0.0909, 0.1111, 0.0763 |
+| delta_aa_frac_F | float32 | 0 | 0 | 501 | 0.0, -0.0001, 0.0002, -0.0001, 0.0001, 0.0, 0.0047, -0.0044, -0.0001, -0.0003 |
+| wt_aa_frac_F | float32 | 0 | 0 | 50 | 0.0435, 0.0364, 0.0537, 0.035, 0.0285, 0.0273, 0.0, 0.0524, 0.0417, 0.0154 |
+| delta_aa_frac_G | float32 | 0 | 0 | 709 | 0.0, -0.0003, 0.0004, -0.0001, 0.0001, -0.0001, -0.0042, 0.0049, 0.0041, 0.0001 |
+| wt_aa_frac_G | float32 | 0 | 0 | 55 | 0.083, 0.0537, 0.0773, 0.0734, 0.0466, 0.0494, 0.0796, 0.0, 0.0833, 0.0585 |
+| delta_aa_frac_H | float32 | 0 | 0 | 440 | 0.0, -0.0001, 0.0002, 0.0, 0.0, 0.0, 0.0048, -0.0001, -0.0043, -0.0002 |
+| wt_aa_frac_H | float32 | 0 | 0 | 34 | 0.0245, 0.0257, 0.0545, 0.0245, 0.0389, 0.0, 0.0325, 0.0127, 0.0278, 0.0154 |
+| delta_aa_frac_I | float32 | 0 | 0 | 639 | 0.0, -0.0002, 0.0, 0.0001, 0.0003, -0.0042, 0.0, 0.0049, -0.0002, -0.0088 |
+| wt_aa_frac_I | float32 | 0 | 0 | 54 | 0.0272, 0.0724, 0.0727, 0.0594, 0.057, 0.0312, 0.0579, 0.0139, 0.0204, 0.0 |
+| delta_aa_frac_K | float32 | 0 | 0 | 624 | 0.0, -0.0001, 0.0002, -0.0001, 0.0001, -0.0001, -0.0043, 0.0048, -0.0001, -0.002 |
+| wt_aa_frac_K | float32 | 0 | 0 | 55 | 0.0463, 0.0545, 0.0385, 0.0514, 0.044, 0.0532, 0.0307, 0.0417, 0.0, 0.0509 |
+| delta_aa_frac_L | float32 | 0 | 0 | 593 | 0.0, -0.0004, -0.0001, 0.0004, 0.0003, -0.0001, 0.005, -0.0042, -0.0087, 0.0014 |
+| wt_aa_frac_L | float32 | 0 | 0 | 54 | 0.0694, 0.0909, 0.0771, 0.1154, 0.1295, 0.0727, 0.1501, 0.0972, 0.0814, 0.1304 |
+| delta_aa_frac_M | float32 | 0 | 0 | 401 | 0.0, -0.0001, 0.0001, 0.0, 0.0001, 0.0, -0.0012, 0.0, 0.0001, 0.0046 |
+| wt_aa_frac_M | float32 | 0 | 0 | 43 | 0.015, 0.0182, 0.0257, 0.035, 0.0207, 0.0312, 0.0, 0.0325, 0.0423, 0.0278 |
+| delta_aa_frac_N | float32 | 0 | 0 | 530 | 0.0, -0.0001, 0.0001, -0.0001, 0.0001, 0.0047, -0.0001, -0.0016, -0.0044, 0.0001 |
+| wt_aa_frac_N | float32 | 0 | 0 | 51 | 0.068, 0.0421, 0.0273, 0.028, 0.0389, 0.0403, 0.0307, 0.0, 0.0423, 0.0417 |
+| delta_aa_frac_P | float32 | 0 | 0 | 449 | 0.0, -0.0002, 0.0001, -0.0001, 0.0001, -0.0001, -0.0044, 0.0047, 0.0018, -0.0002 |
+| wt_aa_frac_P | float32 | 0 | 0 | 50 | 0.0789, 0.0327, 0.0318, 0.049, 0.0389, 0.0455, 0.0, 0.0542, 0.0139, 0.0417 |
+| delta_aa_frac_Q | float32 | 0 | 0 | 543 | 0.0, -0.0001, 0.0001, -0.0001, 0.0001, -0.0001, -0.0044, 0.0047, -0.001, 0.0001 |
+| wt_aa_frac_Q | float32 | 0 | 0 | 51 | 0.0558, 0.0257, 0.0318, 0.0315, 0.057, 0.0468, 0.0325, 0.0, 0.0278, 0.0462 |
+| delta_aa_frac_R | float32 | 0 | 0 | 580 | 0.0, -0.0002, 0.0002, -0.0001, 0.0001, -0.0001, -0.0044, 0.0025, -0.0014, 0.0001 |
+| wt_aa_frac_R | float32 | 0 | 0 | 59 | 0.0476, 0.0537, 0.0455, 0.0664, 0.0544, 0.0481, 0.0416, 0.0139, 0.0909, 0.0662 |
+| delta_aa_frac_S | float32 | 0 | 0 | 576 | 0.0, -0.0002, 0.0003, -0.0001, 0.0001, 0.0049, -0.0001, -0.0043, 0.0066, 0.0001 |
+| wt_aa_frac_S | float32 | 0 | 0 | 57 | 0.0803, 0.0682, 0.0794, 0.0559, 0.0674, 0.0455, 0.0633, 0.0417, 0.0967, 0.0931 |
+| delta_aa_frac_T | float32 | 0 | 0 | 528 | 0.0, -0.0002, -0.0014, 0.0002, -0.0015, 0.0048, 0.0001, -0.0001, -0.0027, -0.00… |
+| wt_aa_frac_T | float32 | 0 | 0 | 54 | 0.0721, 0.05, 0.0514, 0.0699, 0.0596, 0.0649, 0.0524, 0.0417, 0.056, 0.087 |
+| delta_aa_frac_V | float32 | 0 | 0 | 653 | 0.0, -0.0002, 0.0003, -0.0001, 0.0001, -0.0042, -0.0001, -0.0013, -0.0088, 0.00… |
+
+(17 more rows not shown)
+
+</details>
+
+### Target distribution
+
+| dms_score_bin | count | pct |
+|---|---|---|
+| No | 20024 | 61.71 |
+| Yes | 12423 | 38.29 |
+
+### Numeric features
+
+<details>
+<summary>Show the table (73 rows)</summary>
+
+| index | count | mean | std | min | max |
+|---|---|---|---|---|---|
+| indel_start_pos | 32447 | 237.856 | 244.269 | 1 | 714 |
+| rel_indel_pos | 32447 | 0.518671 | 0.316663 | 0.00180832 | 1.02564 |
+| wt_seq_len | 32447 | 392.58 | 258.966 | 37 | 770 |
+| mut_seq_len | 32447 | 391.995 | 258.465 | 36 | 771 |
+| indel_len_delta | 32447 | -0.584214 | 5.95184 | -39 | 15 |
+| abs_indel_len | 32447 | 2.76136 | 5.30475 | 0 | 39 |
+| del_seg_len | 32447 | 19.2047 | 27.7403 | 0 | 95 |
+| ins_seg_len | 32447 | 18.6205 | 26.7805 | 0 | 95 |
+| seg_hydro_mean | 32447 | -0.312077 | 1.89698 | -4.5 | 4.5 |
+| seg_mw_sum | 32447 | 2628.07 | 3682.17 | 75.07 | 12988.2 |
+| seg_vol_sum | 32447 | 2719.88 | 3904.06 | 60.1 | 13741.4 |
+| seg_charge_net | 32447 | -1.09233 | 2.19998 | -17 | 7.3 |
+| seg_helix_mean | 32447 | 1.02146 | 0.239932 | 0.57 | 1.51 |
+| seg_sheet_mean | 32447 | 0.954194 | 0.233582 | 0.37 | 1.7 |
+| seg_turn_mean | 32447 | 0.994227 | 0.2916 | 0.47 | 1.56 |
+| seg_arom_cnt | 32447 | 1.67017 | 2.37526 | 0 | 11 |
+| seg_pro_cnt | 32447 | 0.59346 | 0.829597 | 0 | 7 |
+| seg_gly_cnt | 32447 | 1.25438 | 1.64521 | 0 | 13 |
+| seg_cys_cnt | 32447 | 0.150368 | 0.464792 | 0 | 6 |
+| global_hydro_delta | 32447 | -0.00305654 | 0.039706 | -0.285567 | 0.197785 |
+| global_charge_delta | 32447 | -0.233156 | 1.93529 | -15 | 21.6 |
+| global_mw_delta | 32447 | -84.1 | 748.777 | -4985.41 | 2234.53 |
+| delta_aa_frac_A | 32447 | 0.000930804 | 0.00644291 | -0.025641 | 0.0496064 |
+| wt_aa_frac_A | 32447 | 0.0793437 | 0.0260335 | 0 | 0.179487 |
+| delta_aa_frac_C | 32447 | 0.000276312 | 0.00129871 | -0.0178571 | 0.0183479 |
+| wt_aa_frac_C | 32447 | 0.0126455 | 0.01125 | 0 | 0.0630631 |
+| delta_aa_frac_D | 32447 | 9.60731e-05 | 0.00242112 | -0.027027 | 0.0239671 |
+| wt_aa_frac_D | 32447 | 0.0539394 | 0.0185132 | 0 | 0.150943 |
+| delta_aa_frac_E | 32447 | -0.000275627 | 0.00342722 | -0.025 | 0.0248705 |
+| wt_aa_frac_E | 32447 | 0.0748454 | 0.0273248 | 0.025 | 0.173913 |
+| delta_aa_frac_F | 32447 | 0.000303396 | 0.00250818 | -0.025641 | 0.0251219 |
+| wt_aa_frac_F | 32447 | 0.0379297 | 0.0141554 | 0 | 0.09375 |
+| delta_aa_frac_G | 32447 | 0.00144861 | 0.00535808 | -0.0262763 | 0.0257539 |
+| wt_aa_frac_G | 32447 | 0.0664434 | 0.0217714 | 0 | 0.166667 |
+| delta_aa_frac_H | 32447 | -0.000793268 | 0.00305999 | -0.025641 | 0.0142619 |
+| wt_aa_frac_H | 32447 | 0.0283027 | 0.0150667 | 0 | 0.0819672 |
+| delta_aa_frac_I | 32447 | 0.000230242 | 0.00337258 | -0.025641 | 0.034389 |
+| wt_aa_frac_I | 32447 | 0.0501562 | 0.0232229 | 0 | 0.136364 |
+| delta_aa_frac_K | 32447 | 0.000193716 | 0.00427394 | -0.025 | 0.0588609 |
+| wt_aa_frac_K | 32447 | 0.0551127 | 0.0269975 | 0 | 0.2 |
+| delta_aa_frac_L | 32447 | -0.00280625 | 0.00846186 | -0.0514087 | 0.0191827 |
+| wt_aa_frac_L | 32447 | 0.0923765 | 0.0297004 | 0.015625 | 0.206897 |
+| delta_aa_frac_M | 32447 | 0.000327692 | 0.00176715 | -0.025641 | 0.0161167 |
+| wt_aa_frac_M | 32447 | 0.0236227 | 0.0123693 | 0 | 0.0909091 |
+| delta_aa_frac_N | 32447 | 0.000504876 | 0.00314735 | -0.0262763 | 0.0262441 |
+| wt_aa_frac_N | 32447 | 0.0436717 | 0.0178599 | 0 | 0.0882353 |
+| delta_aa_frac_P | 32447 | 0.000180956 | 0.00229325 | -0.027027 | 0.0229679 |
+| wt_aa_frac_P | 32447 | 0.0483472 | 0.0235478 | 0 | 0.116279 |
+| delta_aa_frac_Q | 32447 | -0.000152421 | 0.00269762 | -0.025641 | 0.0339143 |
+| wt_aa_frac_Q | 32447 | 0.0436313 | 0.0187929 | 0 | 0.148936 |
+| delta_aa_frac_R | 32447 | -0.000670227 | 0.00316608 | -0.027027 | 0.032171 |
+| wt_aa_frac_R | 32447 | 0.0529185 | 0.018828 | 0 | 0.146341 |
+| delta_aa_frac_S | 32447 | 9.45093e-05 | 0.00302093 | -0.0262763 | 0.0242655 |
+| wt_aa_frac_S | 32447 | 0.0674487 | 0.019919 | 0 | 0.205128 |
+| delta_aa_frac_T | 32447 | -0.000404119 | 0.0028031 | -0.025641 | 0.0184932 |
+| wt_aa_frac_T | 32447 | 0.0611303 | 0.018247 | 0 | 0.196429 |
+| delta_aa_frac_V | 32447 | -3.7773e-05 | 0.00316757 | -0.027027 | 0.0239857 |
+| wt_aa_frac_V | 32447 | 0.0649916 | 0.0209055 | 0 | 0.145455 |
+| delta_aa_frac_W | 32447 | 0.000193864 | 0.0011674 | -0.0262763 | 0.0157611 |
+| wt_aa_frac_W | 32447 | 0.014289 | 0.0107443 | 0 | 0.0697674 |
+
+(13 more rows not shown)
+
+</details>
+
+### Categorical features
+
+<details>
+<summary>Show the table (11 rows)</summary>
+
+| column | rank | value | count | pct |
+|---|---|---|---|---|
+| dms_score_bin | 1 | No | 20024 | 61.71 |
+| dms_score_bin | 2 | Yes | 12423 | 38.29 |
+| is_pure_deletion | 1 | No | 27003 | 83.22 |
+| is_pure_deletion | 2 | Yes | 5444 | 16.78 |
+| is_pure_insertion | 1 | No | 23088 | 71.16 |
+| is_pure_insertion | 2 | Yes | 9359 | 28.84 |
+| uniprot_id | 1 | CAPSD_AAV2S | 7000 | 21.57 |
+| uniprot_id | 2 | KCNJ2_MOUSE | 3500 | 10.79 |
+| uniprot_id | 3 | HIS7_YEAST | 3500 | 10.79 |
+| uniprot_id | 4 | BLAT_ECOLX | 3500 | 10.79 |
+| uniprot_id | 5 | B1LPA6_ECOSM | 3074 | 9.47 |
+
+</details>
+
+## Build
+
+Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.

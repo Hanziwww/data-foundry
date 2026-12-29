@@ -45,6 +45,41 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) **Zero CRISPR readout leakage verified** (`EffectSize`, `pValue`, `Significant` absent); (2) **5 exact duplicate feature pairs** must be deduplicated in `_clean()` (`re2g_element_overlap_flag == abc_element_overlap_flag`, `re2g_normalized_dnase_prom == abc_normalized_dhs_prom`, `re2g_3d_contact == abc_hic_contact_pl_scaled_adj`, `re2g_abc_score == abc_score`, `abc_activity_base == abc_normalized_dhs`); (3) **`abc_target_gene_is_expressed` is constant `1.0` when non-null** (`14.2%` NaN -> drop as pure missingness indicator, `CLEAN-5`); (4) drop `pair_id`, `dataset_id`, `cell_type`, `screen_id`, `reference`, `chromStart`, `chromEnd`, `startTSS`, `endTSS`, `element_id`, `gene_id`, `gene_ensembl_id` (`LEAK-33`); (5) check whether unsupervised biophysical `abc_score` alone matches GBDTs (`TP-4`; univariate `|r|=0.270`, unlikely trivial); (6) natural `10.3%` NaN (unmapped ABC/rE2G rows) has `|r| < 0.05` with `label`; open GEO download via BioGAPs warehouse.
 - Priority: gap 0, use case + (direct regulatory-genomics prioritization), source + (Cell 2019 + GEO), shape + (78,378 rows, 23 chromosome groups), risk - (BED overlap with ENCSR998YDI, 5 duplicate columns).
 
+## Review
+
+**Outcome:** added. Clean 78,378-pair K562 genome-wide CRISPRi enhancer-gene screen across 23 chromosomes with 29 deduplicated features, zero task-probe flags, and strong cross-chromosome signal; the AI recommends shipping it.
+
+**Main points:** Confirm keeping alongside `encode_re2g_enhancer_gene_crispri` despite partial Gasperini K562 subset overlap (issue 1)?
+
+**Record judgment:** valid `TBD -> Yes`.
+
+**Issues for the curator:**
+
+1. **Keep the full 78,378-pair at-scale screen alongside `encode_re2g_enhancer_gene_crispri`?**
+
+   * **Problem:**
+     - `encode_re2g_enhancer_gene_crispri` incorporates a 5,299-row filtered subset of Gasperini 2019 K562 pairs that physically overlap loci in this 78,378-row at-scale screen[^1].
+     - The two tables differ substantially in size (78,378 vs 10,356 pairs), gene coverage (10,494 vs 2,113 genes), positive prevalence (0.85% vs 4.55%), and feature set (29 vs 40 features).
+   * **Experiments:** Official chromosome-blocked probes confirm clean learnability with zero flags and zero cross-fold copies:
+
+     | Family | AUPRC | ROC AUC | vs Dummy AUPRC | Notes |
+     |---|---|---|---|---|
+     | Dummy | 0.0087 | 0.500 | +0.000 | 0.85% positive rate |
+     | Single feature (`tss_distance`/`abc_score`) | 0.0901 | 0.816 | +0.081 | Beats dummy |
+     | LightGBM | 0.1405 | 0.864 | +0.132 | Best ROC AUC; IID-grouped gap +0.011 |
+     | Linear | 0.1556 | 0.864 | +0.147 | Best AUPRC; beats dummy on 100% of splits |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep standalone (implemented) | Ships the full 78,378-pair at-scale screen | Largest single genome-wide CRISPRi screen (10,494 genes); zero task-probe flags | Overlaps the 5,299-row Gasperini subset in `encode_re2g_enhancer_gene_crispri` |
+     | B | Drop in favor of ENCSR998YDI | Retires this record as overlapping | Zero K562 overlap across CH1 datasets | Discards 7.6x more pairs and 8,381 additional target genes |
+
+   * **Recommendation:** A, keeping the full at-scale screen (7.6x larger and cleaner task spread with zero flags). **Decision:** A or B?
+
+   [^1]: **PROV-6** (Should): document partial overlap between sibling screens from the same publication so curators can balance coverage against redundancy.
+
 ## Reference
 
 @article{gasperini2019genome,
