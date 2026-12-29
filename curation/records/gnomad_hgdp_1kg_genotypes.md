@@ -61,3 +61,47 @@ type_adapter_id: curation-record-v1
 - coords_1k: multi-target regression; 3309 x 806; domain genomics. This dataset contains genotypes from chromosome chr22 for a subset of samples from the 1000 Genomes Project and HGDP. For this specific dataset, 1000 SNPs at random positions were selected from the original sequences and missing values where introduced with a probability of 0%. The task is to predict the geographical coordinates (latitude, longitude) of each sample based on the gen; access: open (CC0); the paper's use: TabBioMed task #89: 70/15/15 fixed split or source split (paper default for n > 500; not stated per dataset); primary metric MSE (multi-target); 21-23 models default + HPO (per-dataset scores in the repo, not extracted); related records: `biogeographical_ancestry_prediction` ('Yes'); remarks: Genotypes of chr22 (chrX for sexcheck) for 1000 Genomes + HGDP individuals; SNP subsets chosen by the benchmark; several tasks are the same individuals with different SNP subsets or targets (continental, subpopulation, coordinates, PCA, sex) - one source.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `GERMLINE_1KGP_HGDP_ANCESTRY` (Track `GERMLINE_GENOTYPES`, `germline_1kgp_hgdp_ancestry.parquet`, `n=4,091` samples [`3,166` 1KGP + `925` HGDP across `78` populations] × `23,086` GRCh38 autosomal SNPs [`int8` dosages `0/1/2`, `0%` NaN, `0` zero-variance, selected via target-agnostic physical-distance thinning], plus `snp_metadata.parquet`). **Key wrinkles found for Stage 2:** (1) **Kinship clustering (`LEAK-17`/`SPLIT-24`)**: The `4,091` individuals belong to **`2,666` unique `family_id` kinship clusters** (Union-Find over 1kGP 3,202 pedigree ∪ gnomAD v3.1.2 `kin >= 0.0442`) — upstream screening listed `Random (IID)`, but Stage 2 MUST group by `family_id` (`Non-IID (Grouped)`, `[L-EXP.item]`/`[L-EXP.kind]`) so relatives never straddle train/test folds! (2) **Target NaN wrinkle**: `superpopulation_5way` (`AFR` 986, `EAS` 816, `SAS` 782, `EUR` 771, `AMR` 549) has **`187` NaNs** (`is_shared_superpop_5way == 0`: HGDP `MID` 157 and `OCE` 30), whereas 7-way `superpopulation` has `0` NaNs (including `MID` 157, `OCE` 30 — note `MID`/`OCE` exist 100% in HGDP, not 1KGP!). Stage 2 must drop `sample_id`, `family_id`, `pedigree_family_id`, `cohort`, `population`, `sex`, `superpopulation` (or `superpopulation_5way`), and `is_shared_superpop_5way` from `X` (`LEAK-10`/`LEAK-33`), and either drop the `187` NaNs on `superpopulation_5way` (`n=3,904`) or target 7-way `superpopulation` (`n=4,091`, flagging HGDP-only `MID`/`OCE` in `## Review`). (3) Wide matrix `p=23,086 > 20,000` -> apply `BIO-WIDE` two-stage probe protocol; metric `log_loss` (`MET-11`, matching `biogeographical_ancestry_prediction`).
+
+## Review
+
+**Outcome:** added. Built at `datasets/_dev/biogaps/gnomad_hgdp_1kg_genotypes/dataset.py` targeting 5-way shared continental ancestry (`superpopulation_5way`, n=3,904 x 23,086 SNPs) grouped strictly by `family_id` kinship clusters; probes flag 5-way continental ancestry as near-solved (`log_loss` 0.048 for linear), so the AI surfaces harder finer-granularity targets for curator review.
+
+**Main points:** Confirm `family_id` kinship grouping over IID, and decide whether to keep 5-way continental ancestry (near-solved) or switch to 7-way superpopulation or fine-grained subpopulation classification.
+
+**Record fields that disagree with the definition:**
+
+- `required_split`: record `Random (IID)`, definition `Grouped (NON-IID)`.
+
+**Issues for the curator:**
+
+1. **Keep 5-way shared continental ancestry (`solved` flag) or switch to 7-way `superpopulation` or finer `population` classes?**
+
+   * **Problem:**
+     - Dropping 187 HGDP-only individuals (`MID` 157, `OCE` 30) removes cohort-exclusive classes, but five continental superpopulations are nearly linearly separable from 23,086 autosomal SNPs[^1].
+     - Official task probe (2,000 random SNPs, seed 0) flags `solved` with linear `log_loss` 0.048 (skill 0.970) versus dummy 1.594, while full-matrix Stage-B linear reaches 0.041[^2].
+   * **Experiments:**
+
+     | Evaluation | Model | Kinship-Grouped Log Loss |
+     |---|---|---|
+     | Task probe (2,000 of 23,086 SNPs, seed 0) | Dummy | 1.594 |
+     | Task probe (2,000 of 23,086 SNPs, seed 0) | Single SNP | 1.377 |
+     | Task probe (2,000 of 23,086 SNPs, seed 0) | Random Forest | 0.461 |
+     | Task probe (2,000 of 23,086 SNPs, seed 0) | Selected linear | 0.114 |
+     | Task probe (2,000 of 23,086 SNPs, seed 0) | LightGBM | 0.085 |
+     | Task probe (2,000 of 23,086 SNPs, seed 0) | Linear | 0.048 |
+     | Full-matrix Stage B (top-2,000 train-var of 23,086) | Linear (shuffled 4.503) | 0.041 |
+     | Full-matrix Stage B (top-2,000 train-var of 23,086) | LightGBM (shuffled 1.610) | 0.165 |
+
+     Full 23,086-SNP Stage-A scan confirms zero all-NaN, zero constant, zero high-eta^2 single-SNP leaks, and zero global scaling; group probe confirms linear accuracy 0.999 across kinship clusters.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep 5-way `superpopulation_5way` (implemented) | Ships 3,904 individuals across 5 balanced superpopulations grouped by 2,507 kinship clusters | Zero cohort-exclusive classes; strong family spread (Linear 0.048 vs RF 0.461); exact BioGAPs primary target | Triggers `solved` flag because continental ancestry is nearly linearly separable at 23k SNPs |
+     | B | Switch target to 7-way `superpopulation` (n=4,091) | Retains all 4,091 individuals including `MID` (157) and `OCE` (30) | Drops zero rows and matches upstream screening count | `MID` and `OCE` occur 100% in HGDP (0% in 1KGP), confounding cohort batch with class |
+     | C | Switch target to fine-grained `population` | Predicts 26+ subpopulation labels instead of 5 broad continents | Substantially harder benchmark with more headroom beyond linear models | Rare HGDP populations (<15 samples) require pooling or dropping under minimum-class rules |
+
+   * **Recommendation:** C if TabArena prioritizes non-saturated ancestry headroom, or A if preserving BioGAPs's primary 5-way cohort-unconfounded task. **Decision:** A, B, or C?
+
+   [^1]: **CLEAN-15** and **LEAK-14**: dropping the 187 HGDP-only rows (`is_shared_superpop_5way == 0`) eliminates two classes that occur exclusively in one sequencing cohort.
+   [^2]: **TP-3**: tasks where default untuned models nearly saturate the metric (`solved` flag) require curator review on whether sufficient headroom remains.

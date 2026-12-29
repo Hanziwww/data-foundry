@@ -9,6 +9,7 @@ decision_markers:
 - Needs extensive data wrangling
 tags:
 - AI-Filled (Verify)
+- Expanding Science Catalogue
 collections:
 - ChemPile
 - BioGAPs
@@ -46,3 +47,40 @@ type_adapter_id: curation-record-v1
 - Notes: SIDER 4.1, Kuhn et al. 2016 (NAR 44:D1075), labels mined from package inserts, via MoleculeNet. Features: SMILES string only, so a container keeps the string and adds computed descriptors, as the apistox record does. No record ('sider' greps only match 'consider').
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_SIDER_MULTITASK` (Track `COMPOUND_DESCRIPTORS`, MoleculeNet `sider.csv.gz` [SIDER 4, Kuhn et al. 2016], `n=1,337` unique marketed drugs × `1,092` precomputed features [`1,024` ECFP4 + `68` RDKit] alongside `canonical_smiles`, `inchikey`, `scaffold_id`; **`27` binary SOC adverse-reaction targets `target_*`**, values `{0.0, 1.0}` with `2–17` NaNs per target and positive rates ranging from `1.50%` [`target_product_issues`] to `93.31%` [`target_skin_and_subcutaneous_tissue_disorders`]; `0` salt dots, `0` InChIKey-14 duplicates, `895` Murcko scaffolds). **BioGAPs registry wrinkle:** `biogaps_master_registry.csv` mislabels `COMP_SIDER_MULTITASK` as `multi_target_regression` when all 27 targets are strictly **binary multi-label classification**! Under `BIO-MULTI` & `BIO-MOL`, the full 27-target multi-label specification is preserved separately (and a single canonical balanced clinical projection such as `target_hepatobiliary_disorders` [`53.69%` pos, `n=1,328`] or `target_cardiac_disorders` [`70.02%` pos, `n=1,324`] with `Smiles(column="SMILES")` per `CLEAN-24`, scaffold grouping per `SPLIT-31`). Note OnSIDES (2025) remains the larger newer FDA-label sibling documented above.
+
+## Review
+
+**Outcome:** added. Built as a canonical single-organ-class binary projection (`hepatobiliary_disorders`, n=1,328) from SIDER 4 at `datasets/_dev/biogaps/onsides_adverse_drug_events/dataset.py`; the AI recommends keeping it in 2nd Tier pending a decision on OnSIDES 2025.
+
+**Main points:** Keep this SIDER 4 hepatobiliary projection or rebuild from the newer, larger OnSIDES (2025) database?
+
+**Issues for the curator:**
+
+1. **Keep the SIDER 4 hepatobiliary projection or replace with OnSIDES (2025)?**
+
+   * **Problem:**
+     - BioGAPs ships SIDER 4 (1,337 marketed drugs across 27 binary MedDRA organ classes), mislabeled as regression in the BioGAPs registry; this projection selects the balanced `hepatobiliary_disorders` target (53.7% positive, n=1,328)[^1].
+     - The reconciled upstream record also points to OnSIDES (2025, 4,097 drug ingredients from 51,460 regulatory labels), a larger newer source whose labels come from a PubMedBERT extractor[^2].
+   * **Experiments:**
+
+     | Model | Scaffold ROC-AUC |
+     |---|---|
+     | Dummy | 0.500 |
+     | Single feature | 0.580 |
+     | Selected linear | 0.615 |
+     | Linear | 0.631 |
+     | LightGBM | 0.702 |
+     | Random Forest | 0.713 |
+
+     Group probe split gap is -0.002 (best across groups Random Forest 0.711); task probe reports zero flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep SIDER 4 hepatobiliary projection (implemented) | Ships 1,328 canonical SMILES with scaffold splits and ROC-AUC | Verified 0-error build with clear non-linear signal (+0.082 trees over linear) and BioGAPs parity | Small (1,328 drugs); projects 27 organ classes onto one; older 2015 drug labels |
+     | B | Rebuild from OnSIDES (2025) | Builds a separate multi-table RxNorm/MedDRA extraction from OnSIDES | Three times as many drugs and current global labels | Requires 7-table wrangling and relies on PubMedBERT-extracted labels |
+
+   * **Recommendation:** A for BioGAPs 2nd-Tier parity; B if a curator prioritizes current regulatory label coverage. **Decision:** A or B?
+
+   [^1]: **CLEAN-15** and **CLEAN-18**: projecting a 27-label binary table to one target drops the 9 missing rows and omits the 26 sibling SOC labels.
+   [^2]: **PROV-4**: SIDER 4 and OnSIDES are distinct sources covering adverse drug reactions; curators decide whether SIDER stays or is superseded.

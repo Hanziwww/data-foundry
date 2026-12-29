@@ -46,6 +46,31 @@ type_adapter_id: curation-record-v1
 - Metric: per-pathway teacher fidelity inside BioGAPs distillation track only.
 - Risks for /add-dataset: rejected under `SEL-5`, `PROV-6`, & `BIO-DISTILL`; strictly isolated as a non-standard distillation specification.
 
+## Review
+
+**Outcome:** not added; excluded from Data Foundry v2 supervised definitions as a deterministic pathway-enrichment formula teacher whose underlying observed clinical response cohorts are already curated in Track `R1`, with the full distillation specification preserved in `datasets/_dev/biogaps/_nonstandard_genomics_chem.md`.
+
+**Main points:** Confirm excluding `GSVA_SSGSEA` as a deterministic formula teacher and duplicate of Track `R1`.
+
+**Issues for the curator:**
+
+1. **Confirm excluding `biogaps_distill_gsva_ssgsea_pathways` as a deterministic formula teacher duplicating Track `R1`?**
+
+   * **Problem:**
+     - Predicting `gsva_*` or `ssgsea_*` scores across 50 MSigDB Hallmark and 4 ICB gene sets directly from the 17,384-gene RNA-seq matrix targets a deterministic rank/KS enrichment formula rather than an observed biological outcome[^1].
+     - Re-targeting the 14 pooled ICB RNA-seq cohorts (`1,034` patients) or cross-platform NanoString cohort (`1,099` patients) to clinical `responder` duplicates the observed `R1` immunotherapy benchmarks already curated in Data Foundry[^2].
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep excluded as `No` (implemented) | keeps GSVA/ssGSEA strictly in the isolated distillation specification | upholds formula-target exclusion, teacher isolation, and zero duplication with Track `R1` | no standalone v2 container for cross-platform pathway distillation |
+     | B | Build a single-pathway cross-platform distillation task | predicts one Hallmark GSVA score from reduced NanoString genes | tests cross-platform pathway approximation | target remains an analytical formula rather than an independent observed endpoint |
+
+   * **Recommendation:** A, keeping `biogaps_distill_gsva_ssgsea_pathways` excluded as `No`. **Decision:** A or B?
+
+   [^1]: **SEL-5**: deterministic formulas computed from the input features are excluded from supervised benchmark tasks.
+   [^2]: **PROV-6** and BioGAPs anti-circularity isolation: the observed clinical `responder` cohorts already ship in Track `R1`, and analytical teacher scores stay isolated from observed tasks.
+
 ## Reference
 
 @article{hanzelmann2013gsva,
