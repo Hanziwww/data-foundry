@@ -50,6 +50,36 @@ type_adapter_id: curation-record-v1
 - Metric: N/A (rejected; fallback would be `roc_auc`).
 - Risks for /add-dataset: irremovable `LEAK-14`/`LEAK-15` assay+study confounding (`10x 3' v3` 78/0 vs `10x 5'` 0/10; 93% controls in control-only studies), library-size leak (`libsize_auroc=0.683`), pooled unrelated pathologies (`SEL-3`/`USE-2`), and `Too Small` (only 16 total cases; 5 cases in unconfounded studies, failing `BIO-TP5` Tier 3).
 
+## Review
+
+**Outcome:** not added; rejected (`No`). Direct inspection of BioGAPs `SC2_HCA_KIDNEY_ATLAS` (133 donors: 16 diseased / 117 normal across 12 studies) confirmed fatal study and 10x chemistry confounding alongside a heterogeneous three-pathology target, leaving only 13 donors (5 cases / 8 controls) in mixed studies.
+
+**Main points:** Confirm leaving out this kidney pseudobulk atlas as rejected (`No`).
+
+**Record judgment:** reject. Near-total class-by-study and class-by-assay separation plus unrelated pooled pathologies and only 5 mixed-study cases violate validity and minimum sample-size floors.
+
+**Issues for the curator:**
+
+1. **Confirm rejecting `hca_kidney_atlas_donor_pseudobulk` without building a Stage-2 definition?**
+
+   * **Problem:**
+     - Nine of twelve studies are 100% single-class (109/117 controls sit in seven control-only studies and 11/16 cases sit in two disease-only studies), while `10x 3' v3` holds 78 controls / 0 disease and `10x 5'` holds 10 disease / 0 controls[^1].
+     - The binary target pools three unrelated conditions (8 transplant injury, 6 renal cell carcinoma, 2 ANCA vasculitis) with no single clinical decision[^2].
+     - Restricting to the three mixed studies leaves only 13 donors (5 cases / 8 controls), failing standalone minimum-size floors[^3].
+   * **Background:** Raw integer UMI pseudobulk sums also exhibit strong library-size confounding (`libsize_auroc = 0.683`), and dedicated single-pathology kidney cohorts (`gse112927_kidney_allograft_loss`, `gse175718_kidney_rejection_type`) already exist in the records.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Leave out as `No` (implemented) | Keeps `suggestion: No` with no `dataset.py` | Avoids severe assay/study leakage and an underpowered composite target | None found |
+     | B | Add a 13-donor mixed-study subset | Ships a tiny 5-case table | Avoids single-class studies | Only 1-2 cases per test fold, violating minimum-size standards |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **LEAK-14** / **LEAK-15** (Must): class-dependent recording or batch confounding where platform/site predicts class membership rather than biology.
+   [^2]: **SEL-3** / **USE-2** (Must): a benchmark target must represent a coherent real-world decision rather than an artificial union of unrelated labels.
+   [^3]: **TP-5** (Must): a test fold must hold enough minority units to measure performance reliably (BioGAPs Tier-3 floor rejects `N_min < 8`).
+
 ## Reference
 
 @article{hkca2026integrated,

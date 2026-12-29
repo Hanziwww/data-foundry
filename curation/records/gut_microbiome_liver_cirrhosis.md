@@ -49,3 +49,37 @@ type_adapter_id: curation-record-v1
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: the same samples and target (`gut_cirrhosis_metaml`; PROV-6). The curator keeps one, or both as distinct tasks.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `MICROBIOME_CIRRHOSIS_QINN_2014` (Bioconductor `curatedMetagenomicData` v3 `2021-03-31.QinN_2014.relative_abundance.rda`, `237 x 1,092`: 123 cirrhosis / 114 controls, 237/237 unique subjects, 1,081 unreduced MetaPhlAn3 species proportions in [0, 1] summing strictly to 1.0 per sample, `zero_global_clr_leakage=True`). Direct artifact inspection confirms: (1) 427/1,081 (39.5%) species columns are all-zero/constant within this cohort (retained in BioGAPs for cross-study alignment; drop under `CLEAN-5` in standalone Stage 2); (2) `study_condition` (`cirrhosis`/`control`) is a 100% direct copy of `disease_label` (`LEAK-10`) and must be dropped alongside IDs and constant metadata (`study_name`, `country=CHN`, `sequencing_platform=IlluminaHiSeq`); (3) demographic selection bias from hospital case-control recruitment (`age_years` alone AUROC = 0.698, cirrhosis mean 50.0 vs control 42.6; `bmi` AUROC = 0.610; `Selection Bias`, `BIO-CC`), alongside known medication/decompensation confounding (lactulose, rifaximin, antibiotics); (4) `PROV-6` processing-variant overlap with `gut_cirrhosis_metaml` (MetAML strain markers) and larger compilations (`gmrepo_gut_microbiome_disease`, `meta2db_microbiome_disease_state`). Eligible for standalone Stage 2 under `BIO-TP5` Tier 1 (n=237, 114 minority); CLR/ALR transforms must remain fold-internal (`LEAK-30`).
+
+## Review
+
+**Outcome:** added. Single-cohort Chinese liver cirrhosis stool metagenomics definition (`datasets/_dev/biogaps/gut_microbiome_liver_cirrhosis/dataset.py`, 237 subjects x 657 features, 0 errors, 0 unaccepted warnings); recommended to weigh against its strain-marker sibling `gut_cirrhosis_metaml` and clinical case-control confounding.
+
+**Main points:** Confirm keeping the MetaPhlAn3 species representation over `gut_cirrhosis_metaml` (strain markers) and weigh hospital age/medication confounding.
+
+**Record judgment:** valid `TBD -> 2nd Tier` diagnostic cohort (`probe task` RF ROC AUC 0.944, LightGBM 0.939, Linear 0.849 vs dummy 0.500; zero missing-indicator or hidden-group leaks).
+
+**Issues for the curator:**
+
+1. **Retain `gut_microbiome_liver_cirrhosis` as the canonical Qin et al. 2014 cirrhosis representation despite hospital case-control age and medication confounding?**
+
+   * **Problem:**
+     - This dataset shares the underlying Qin et al. 2014 cohort with `gut_cirrhosis_metaml` (288,347 strain markers), so at most one should ship[^1].
+     - Hospitalized cirrhosis patients are older than healthy controls (`age_years` alone AUROC 0.698; mean 50.0 vs 42.6 yr) and commonly receive lactulose, rifaximin, and antibiotics[^2].
+   * **Experiments:**
+
+     | Probe | Dummy | Linear | RandomForest | LightGBM | Top single feature |
+     |---|---|---|---|---|---|
+     | `probe task` (30 IID splits, ROC AUC) | 0.500 | 0.849 | 0.944 | 0.939 | `sp_Veillonella_parvula` (0.883) |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep species representation as `2nd Tier` (implemented) | Ships 654 active MetaPhlAn3 species + demographics (`n=237`) | Strong reproducible microbial signal (oral-to-gut *Veillonella*/*Streptococcus* translocation); cleaner than 288k strain markers | Case-control age and medication confounding; compact `n=237` |
+     | B | Drop demographics (`age_years`, `bmi`, `sex`) | Restricts inputs strictly to microbial species | Removes direct demographic shortcut | Loses routine clinical covariates known at stool testing |
+     | C | Park / defer in favor of pooled CRC tasks | Leaves out single-cohort cirrhosis | Avoids hospital medication confounding | Loses liver-disease microbiome representation |
+
+   * **Recommendation:** A. **Decision:** A, B, or C?
+
+   [^1]: **PROV-6** (Must): processing variants of the same samples and target require choosing a single canonical entry.
+   [^2]: **USE-8** (Should): case-control recruitment and unrecorded medications must be surfaced as selection bias.

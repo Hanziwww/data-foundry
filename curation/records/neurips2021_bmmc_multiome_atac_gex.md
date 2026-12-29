@@ -47,6 +47,35 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: multi-output target (13,431 genes or 116,490 peaks -> `NON_STANDARD_PROJECTION`, full multi-output cross-modality specification noted for Stage 2); 4.21 GiB sparse matrix must never be densified into RAM (`BIO-WIDE`); strip globally computed `obs` columns (`ATAC_pseudotime_order`, `GEX_pseudotime_order`, `GEX_size_factors`, `ATAC_*` QC summaries when predicting ATAC, `LEAK-10`/`LEAK-30`) and `obsm['ATAC_gene_activity']`; for any single-target projection, predicting `cell_type` from GEX risks `SEL-4`/`LEAK-27` circularity, whereas predicting a single landmark gene's GEX strictly from independent ATAC peaks (or vice versa, donor-blocked) is leak-free.
 - Priority: gap 0, use case 0 (scientific imputation benchmark), source + (NeurIPS 2021 + GEO), shape + (69k cells, 10 donors, 4 sites), risk - (multi-output non-standard, 4.21 GiB sparse, `PROV-6`/`PROV-7` overlap with `neurips2021_bmmc_modality_prediction`).
 
+## Review
+
+**Outcome:** not added; non-standard sparse multi-output cross-modality task (`ATAC <-> GEX`, 69,249 cells x 129,921 sparse features, 3.05 GiB CSR `.h5ad`). Full multi-output specification is documented in the BioGAPs non-standard single-cell report pending native sparse and multi-output support.
+
+**Main points:** Keep deferred as a non-standard sparse multi-output benchmark, and note donor overlap with the CITE-seq sibling (`neurips2021_bmmc_modality_prediction`).
+
+**Record judgment:** valid non-standard candidate (`TBD -> 2nd Tier`). Per-modality `lognorm` and empty `.obsm` are verified leak-free, but densifying 116,490 ATAC peaks (32.3 GiB) or 13,431 GEX genes (3.7 GiB) across 69,249 cells exceeds dense tabular containers without dropping >90% of features.
+
+**Issues for the curator:**
+
+1. **Keep `neurips2021_bmmc_multiome_atac_gex` deferred until sparse/multi-output support rather than shipping a truncated dense projection?**
+
+   * **Problem:**
+     - Both modalities are ultra-wide sparse CSR matrices (`116,490` ATAC peaks and `13,431` GEX genes across `69,249` cells), requiring 3.7-32.3 GiB in dense `float32` format.
+     - Truncating to a small HVG subset or subsampling cells to force a dense tabular frame would discard >90% of measured biological features[^1].
+     - Nine of its ten bone marrow donors (`10886`..`32606`) also appear in the CITE-seq sibling `neurips2021_bmmc_modality_prediction`[^2].
+   * **Background:** Unlike the three CITE-seq atlases (whose 83-224 ADT proteins fit cleanly in <150 MB RAM for a lossless `ADT -> gex_CD74` projection), neither Multiome direction fits in a standard dense Data Foundry v2 table without severe feature pruning.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Defer as non-standard spec (implemented) | Keeps `TBD -> 2nd Tier` with full multi-output `.h5ad` spec documented separately | Zero feature dropping; preserves exact multi-output NeurIPS 2021 benchmark | Not runnable inside dense v2 tabular harness |
+     | B | Add a pruned top-HVG single-gene projection | Ships a dense subset (e.g., 2,000 ATAC peaks -> 1 gene) | Runs in v2 tabular harness | Drops >98% of ATAC peaks contrary to width-preservation norms |
+
+   * **Recommendation:** A. **Decision:** A or B?
+
+   [^1]: **CLEAN-22** (Should): width alone is not a reason to discard measured biological features.
+   [^2]: **PROV-6** / **PROV-7** (Must/Should): overlapping donor cohorts across sibling modalities must be tracked explicitly so evaluations do not treat shared donors as independent benchmarks.
+
 ## Reference
 
 @inproceedings{luecken2021sandbox,

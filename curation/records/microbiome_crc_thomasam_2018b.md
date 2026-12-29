@@ -48,6 +48,38 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: drop direct target copy `study_condition` (`LEAK-10`), IDs (`sample_id`, `subject_id`), and single-study constant columns (`study_name`, `disease_group`, `country`, `sequencing_platform`, `CLEAN-5`); drop 569 within-study all-zero species columns (`CLEAN-5`); keep compositional transforms (CLR/ALR) strictly fold-internal (`LEAK-30`); audit demographic case-control confounding (`age_years` AUROC=0.527, 1 NaN; well matched (mean 58.4 vs 57.8); `bmi` AUROC=0.668, 2 NaN; CRC higher BMI (mean 26.8 vs 24.6)); Small cohort (n=60 < 100; ~9 controls/test fold -> `splits_test_minority_few` warning); `BIO-TP5` Tier 1 standalone eligible (n=60, minority=28, ~9/fold in 3-fold CV).
 - Priority: gap 0 (medical & healthcare and binary not thin), use case 0 (approximate case-control), source + (peer-reviewed paper + Bioconductor curatedMetagenomicData v3), shape - (n=60, 512 active species), risk - (`PROV-6` single-cohort subset of pooled CRC benchmarks, `Selection Bias`).
 
+## Review
+
+**Outcome:** added. Single-study CRC stool species definition for Thomas et al. 2019 (Italy 2) (`datasets/_dev/biogaps/microbiome_crc_thomasam_2018b/dataset.py`, 60 subjects x 515 features, 0 errors, 0 unaccepted warnings); recommended to remain `TBD -> 2nd Tier` (or park) in favor of pooled multi-study CRC benchmarks.
+
+**Main points:** Decide whether to keep this individual CRC cohort as a standalone `2nd Tier` entry or consolidate under pooled multi-study CRC tasks (`microbiome_crc_metacyc_pathways` and `phlame_colorectal_cancer_metagenome`).
+
+**Record judgment:** clean standalone `TBD -> 2nd Tier` definition. Small Italian cohort (`n=60`, 28 controls, ~9/fold accepted under BioGAPs Tier-1 floor).
+
+**Issues for the curator:**
+
+1. **Keep `microbiome_crc_thomasam_2018b` as a standalone single-cohort dataset or retire in favor of the pooled 10-study CRC benchmarks?**
+
+   * **Problem:**
+     - All 60 subjects belong to the exact same cohort pooled inside `microbiome_crc_metacyc_pathways` (functional pathways, `n=1,340`) and `phlame_colorectal_cancer_metagenome` (pooled taxonomic species)[^1].
+     - Single-cohort IID splits cannot evaluate cross-country or cross-hospital microbiome transfer.
+   * **Experiments:**
+
+     | Probe | Dummy | Linear | RandomForest | LightGBM |
+     |---|---|---|---|---|
+     | `probe task` (30 IID splits, ROC AUC) | 0.500 | 0.585 | 0.740 | 0.589 |
+
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep in `2nd Tier` (implemented) | Retains standalone single-cohort definition (`0` check warnings) | Preserves full BioGAPs 1:1 module parity and within-study baseline | Overlaps subjects with pooled CRC benchmarks; cannot test cross-study transfer |
+     | B | Park / mark subset of pooled CRC benchmark | Relies exclusively on pooled multi-study CRC tasks | Eliminates subject overlap and enforces cross-country `UnseenGroup` splits | Drops standalone per-study entry |
+
+   * **Recommendation:** B for core TabArena shipping (keeping A only in `2nd Tier` for BioGAPs parity). **Decision:** A or B?
+
+   [^1]: **PROV-6** (Must): individual cohorts contained inside a pooled multi-study benchmark share subjects and target, so curators decide whether only the pooled release ships.
+
 ## Reference
 
 @article{thomas2019metagenomic_b,
