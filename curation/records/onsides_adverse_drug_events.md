@@ -11,6 +11,7 @@ tags:
 - AI-Filled (Verify)
 collections:
 - ChemPile
+- BioGAPs
 domain: chemistry & material science
 problem_type: Binary Classification
 source_links:
@@ -43,3 +44,5 @@ type_adapter_id: curation-record-v1
 - Why: Predict which organ-class adverse reactions a marketed drug carries | the SIDER task on current labels from four regulators: about three times the drugs of SIDER 4.1 (1,430 drugs, last release 2015), maintained, CC BY 4.0 against SIDER's CC BY-NC-SA
 - Adds: | newer and larger data for the side-effect task the ChemPile-LIFT scouting proposed as sider_adverse_reactions (zotero_04 left SIDER out). Risks: the labels are extracted by a PubMedBERT model over MedDRA string matches (F1 0.85-0.94 on held-out labels), so part of the target is model output; label length and drug ...
 - Notes: SIDER 4.1, Kuhn et al. 2016 (NAR 44:D1075), labels mined from package inserts, via MoleculeNet. Features: SMILES string only, so a container keeps the string and adds computed descriptors, as the apistox record does. No record ('sider' greps only match 'consider').
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_SIDER_MULTITASK` (Track `COMPOUND_DESCRIPTORS`, MoleculeNet `sider.csv.gz` [SIDER 4, Kuhn et al. 2016], `n=1,337` unique marketed drugs × `1,092` precomputed features [`1,024` ECFP4 + `68` RDKit] alongside `canonical_smiles`, `inchikey`, `scaffold_id`; **`27` binary SOC adverse-reaction targets `target_*`**, values `{0.0, 1.0}` with `2–17` NaNs per target and positive rates ranging from `1.50%` [`target_product_issues`] to `93.31%` [`target_skin_and_subcutaneous_tissue_disorders`]; `0` salt dots, `0` InChIKey-14 duplicates, `895` Murcko scaffolds). **BioGAPs registry wrinkle:** `biogaps_master_registry.csv` mislabels `COMP_SIDER_MULTITASK` as `multi_target_regression` when all 27 targets are strictly **binary multi-label classification**! Under `BIO-MULTI` & `BIO-MOL`, the full 27-target multi-label specification is preserved separately (and a single canonical balanced clinical projection such as `target_hepatobiliary_disorders` [`53.69%` pos, `n=1,328`] or `target_cardiac_disorders` [`70.02%` pos, `n=1,324`] with `Smiles(column="SMILES")` per `CLEAN-24`, scaffold grouping per `SPLIT-31`). Note OnSIDES (2025) remains the larger newer FDA-label sibling documented above.

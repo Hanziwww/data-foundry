@@ -11,6 +11,8 @@ tags:
 - 'Samples: Unknown'
 - 'Entities: Recur'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2021'
 domain: medical & healthcare
@@ -39,3 +41,5 @@ type_adapter_id: curation-record-v1
 - Priority: gap 0, use case 0 (written by us), source + (Cell, GEO), shape - (196 donors, a built table), risk - (label moment, derived table, mixed tissues).
 
 **Assessment (AI, 2026-12-01):** a candidate from the screening of the curator's Zotero collection "Data Sources - Domain Benchmarks", not screened yet. Found as better data for `stephenson_covid_donor_level_scrna`: about 196 individuals (171 with COVID-19), 284 samples (counts from memory, not checked).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `SC2_REN_2021_COVID_PBMC` (`sc2_ren_2021_covid_pbmc_donor_summary.parquet`, strictly unsorted fresh/frozen PBMC baseline donors with BALF/sputum removed: `151` unique donors [70 Severe/Critical, 61 Mild/Moderate, 20 Healthy] x `27,969` columns: `27,943` exact integer raw-UMI pseudobulk genes [`19,950` `pb_ENSG*` + `7,993` unmapped gene symbols; 1,421 = 5.1% zero-variance] + `10` `comp_*` proportions summing to 1.0; `libsize_auroc = 0.488`, `n_cells_donor` AUROC = 0.478). **Critical wrinkles audited:** (1) `sampling_phase` reveals **74 / 131 (56.5%) COVID-19 donors were sampled in `convalescence` (recovery)** vs 57 in `progression` (`SEL-7`: past infection/severity already known at blood draw); (2) `outcome_status` (10 `deceased` vs 121 `discharged` + 20 `control`) is a genuine prognostic endpoint in principle, but only 10 deaths across 11 cities/14 batches borders `BIO-TP5` Tier 2/3 and mixes convalescent survivors with progression patients; (3) severe assay & city confounding on `disease_binary` (`LEAK-14`/`LEAK-15`, `Class-dependent Recording`): `shortcut_meta_assay == "10X 3'"` is **22 COVID / 0 controls**, and 6 of 11 cities (`Harbin` 12, `Shenzhen` 13, `Zhuhai` 12, `Shandong` 5, `Hefei` 2, `Guangzhou` 1) hold **100% COVID / 0 controls**; (4) `sampling_phase`, `outcome_status`, all secondary targets, `n_cells_donor`, and all `shortcut_meta_*` (`age`, `sex`, `centre`, `pool`, `assay`, `sample_prep`) must be stripped in Stage 2 (`LEAK-10`/`LEAK-33`).

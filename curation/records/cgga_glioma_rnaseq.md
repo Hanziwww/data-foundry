@@ -12,6 +12,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Lost'
 - 'Target: Varying Delay'
+collections:
+- BioGAPs
 original_source: Other
 year: '2021'
 domain: medical & healthcare
@@ -40,3 +42,18 @@ type_adapter_id: curation-record-v1
 - Priority: gap + (multiclass), use case 0 (approximate), source + (GPB paper, atlas), shape + (1,018), risk - (target open, terms unchecked).
 
 **Assessment (AI, 2026-12-01):** a candidate from the screening of the curator's Zotero collection "Data Sources - Domain Benchmarks", not screened yet. Found as better data for `gli_85_glioma_expression, glioma_histology_expression`: 1,018 glioma RNA-seq profiles with WHO grade, histology, IDH, 1p/19q and survival (Zhao et al. 2021).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_CGGA_GLIOMA` (N=1,018 unique glioma patients, 3 blocks: primary RNA `mo1_cgga_glioma.parquet` 1,018 × 23,271 genes, `mo1_cgga_meth.parquet` 151 × 27,578, `mo1_cgga_mut.parquet` 286 × 8,945; zero global z-score leak `frac_z_like=0.0`). BioGAPs primary task is fixed-horizon 12-month survival (`os_12m_event`: 257 deceased / 697 alive / 64 `<NA>` [6.29% = 16 early censored + 48 missing -> N=954 labeled, 26.9% pos], passing `BIO-CENS` cleanly under 15%). Measured wrinkles for Stage 2: (1) `mo1_cgga_meth.parquet` has 151 rows of which **only 26 overlap** the 1,018 RNA patients (125 unlinked); (2) `prs_type` mixes Primary (651, 17.1% 12m mort), Recurrent (333, 41.6%), and Secondary (30, 72.4%, `chi2_p=3.13e-21`, clinical-moment heterogeneity to document/check); (3) 2 sequencing cohorts (`mRNAseq_693` & `mRNAseq_325`, balanced `p=0.116`, too few groups for repeated group CV -> `[L-PLACE.random]` with cross-batch transfer check); (4) strip `OS`, `OS.time`, `os_36m_event`, `censoring_status_*`, `modality_present_*`, IDs (`LEAK-10`, `LEAK-41`). Auxiliary Meth/Mut blocks documented separately for Stage 2.
+
+## Reference
+
+@article{zhao2021cgga,
+  title={Chinese Glioma Genome Atlas (CGGA): a comprehensive resource with functional genomic data from Chinese glioma patients},
+  author={Zhao, Zheng and Zhang, Ke-Nan and Wang, Qiangwei and Li, Guanzhang and Zeng, Fan and Zhang, Ying and Wu, Fan and Chai, Ruichao and Wang, Zheng and Zhang, Chuanbao and others},
+  journal={Genomics, Proteomics \& Bioinformatics},
+  volume={19},
+  number={1},
+  pages={1--12},
+  year={2021},
+  doi={10.1016/j.gpb.2020.10.005}
+}

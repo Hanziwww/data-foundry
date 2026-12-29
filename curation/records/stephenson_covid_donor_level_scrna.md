@@ -12,6 +12,8 @@ tags:
 - Clinical Study
 - 'Samples: Over Time'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2021'
 domain: medical & healthcare
@@ -41,3 +43,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Stephenson 2021 COVID-19 single-cell multi-omics: SC2: severity; 130 patients, 3 centres; access: open (processed); raw EGA; the paper's use: Proposal only, no experiments: SC2 cohort; remarks: Data portal link not given in proposal.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `SC2_STEPHENSON_2021` (`sc2_stephenson_2021_donor_summary.parquet`, CELLxGENE collection `ddfad306-714d-4cc0-9985-d9072820c530`, `120` unique UK baseline donors across 3 centres [`Ncl` 62, `Cambridge` 47, `Sanger` 11] x `24,302` columns: `24,245` exact integer raw-UMI Ensembl pseudobulk genes `pb_ENSG*` [59 zero-variance] + `46` `comp_*` cell-type proportions summing to 1.0). **Critical wrinkles audited:** (1) `disease_binary` (86 COVID vs 34 non-COVID) pools **6 ex-vivo `LPS_90mins`-stimulated healthy PBMC samples** (laboratory perturbation, not clinical patients!) alongside 23 `Healthy` and 5 `Non_covid` (`USE-7`/`CLEAN-11`: `LPS_90mins` rows must be dropped in clinical Stage 2 framing, leaving n=114 [86 vs 28] or `covid_vs_healthy_binary` n=109 [86 vs 23]); (2) `shortcut_meta_centre == "Sanger"` holds **11 COVID / 0 controls (100% COVID)** (`Class-dependent Recording`, `Selection Bias`), so naive 3-centre LOGO fails on Sanger (`splits_test_single_class`); (3) strong library-size / cell-count shift on raw summed UMIs (`libsize_auroc = 0.676`, `n_cells_donor` AUROC = 0.692 — per-donor `log1p`-CPM normalization required to neutralize cell-count confounding); (4) `covid_severe_binary` (25 severe/critical vs 61 mild/moderate/asymptomatic) reflects contemporaneous severity at sampling (`SEL-7`), and `comp_*` proportions carry `LEAK-27` annotation-circularity caution; drop `shortcut_meta_*`, `n_cells_donor`, and secondary labels.

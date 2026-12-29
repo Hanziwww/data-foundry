@@ -13,6 +13,8 @@ tags:
 - 'Target: Varying Delay'
 - Tiny Data
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2018'
 domain: medical & healthcare
@@ -42,3 +44,18 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - IMvigor210 (atezolizumab, urothelial cancer; IMvigor210CoreBiologies): Task R1: objective response to PD-L1 blockade from pre-treatment RNA-seq (+TMB, clinical); binary; 298 patients with RNA-seq x ~20k genes; access: open (CC BY 3.0 R package); the paper's use: Proposal only, no experiments: R1 cohort; leave-one-cohort-out AUROC/AUPRC; remarks: Package URL from memory, not in the proposal; verify. SD rule for responder must be fixed.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_IMVIGOR210` (N=298 strictly pre-treatment `timepoint='pre'` urothelial carcinoma patients; 31,099 HGNC raw counts, 0% missing, zero z-score leak `frac_z_like=0.0`, library-size `p>0.11`; `responder`: 68 pos / 230 neg, 22.8% pos; CC-BY-3.0 `IMvigor210CoreBiologies`). Largest standalone cohort in R1, firmly passing updated `BIO-TP5` **Tier 1** (`N=298, N_min=68`, ~22.7 positives/fold) and anchor cohort of pooled 16-cohort R1 RNA-seq LOCO (`N=1,210`). Stage 2 cleaning notes: strip direct leak `recist_raw` (`LEAK-10`), drop **5,115 (16.4%) zero-variance genes** (`CLEAN-5`, leaving 25,984 genes), and apply `BIO-WIDE` memory protocol.
+
+## Reference
+
+@article{mariathasan2018imvigor210,
+  title={TGF{\beta} attenuates tumour response to PD-L1 blockade by contributing to exclusion of T cells},
+  author={Mariathasan, Sanjeev and Turley, Shannon J and Nickles, Dorothee and Castiglioni, Alessandra and Yuen, Kobe and Wang, Yulei and Kadel III, Edward E and Koeppen, Hartmut and Astarita, Jillian L and Cubas, Rafael and others},
+  journal={Nature},
+  volume={554},
+  number={7693},
+  pages={544--548},
+  year={2018},
+  doi={10.1038/nature25501}
+}

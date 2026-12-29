@@ -15,6 +15,7 @@ tags:
 - Clinical Study
 collections:
 - TabBench-Bio
+- BioGAPs
 original_source: Other
 year: '2013'
 domain: medical & healthcare
@@ -47,3 +48,5 @@ type_adapter_id: curation-record-v1
 - as published: 689 x 30,000 (of 485,577 probes; 30,000 complete probes picked by probe-ID hash); target: disease state (354 RA / 335 normal).
 - Why: Rheumatoid arthritis vs control from peripheral-blood leukocyte 450K methylation beta values
 - Notes: Liu et al. 2013.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME1_LIU_RA_GSE42861` (`689 x 485,577` full Illumina 450K beta probes, float32, `1.150 GiB`, `0.00%` NaN, beta in `[0.0, 0.9983]`, SHA-256 `00d5b9fdb84f...`; `354` RA / `335` healthy controls, 51.4% pos). Improves on TabBench-Bio's arbitrary 30k hash subset by shipping all `485,577` probes (`CLEAN-22`). Covariates confirm tight case-control matching on `age_years` (mean 51.1 RA vs 52.8 ctrl) and `sex` (71.5% F vs 71.3% F), with modest smoking shift (`current`: 31.4% RA vs 26.6% ctrl; 2 nulls in controls). **Upstream critiques fully confirmed:** (1) **`Class-dependent Recording` (`LEAK-15`/`LEAK-39`)**: Liu et al. 2013 reported case/control imbalance by assay run date, and the BioGAPs Parquet does **not** retain BeadChip barcode or IDAT `scan_date` metadata (so batch-grouped splits cannot be built from the Parquet alone without revisiting GEO IDATs); (2) **`Selection Bias` & `USE-8`/`USE-2` (`BIO-CC`)**: healthy population controls rather than non-RA inflammatory arthritis, and ACPA+ serology already defines cases; (3) whole-cohort processed normalization (`LEAK-30`, IDAT rebuild per `PROV-13` preferred). Ultra-wide (`485,577` cols -> `BIO-WIDE`).

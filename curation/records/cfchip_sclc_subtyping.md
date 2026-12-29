@@ -12,6 +12,8 @@ tags:
 - 'Time: Lost'
 - 'Entities: Recur'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2024'
 domain: medical & healthcare
@@ -41,3 +43,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Plasma cell-free nucleosome / cfChIP, SCLC subtyping (Zenodo 13766909): Parked: cancer type/subtype from plasma histone ChIP; ~25,000 promoters x 442 samples; access: open (CC BY 4.0); the paper's use: Proposal only, no experiments: parked candidate (strongest histone task found); remarks: Very wide, small n.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `PARKED_CFCHIP_ZENODO_13766909` (`441 x 25,075` H3K4me3 cfChIP-seq promoter profiles, float32, `0.047 GiB`, `0.00%` NaN, `73` zero-variance cols droppable via `CLEAN-5`, SHA-256 `b8deccf9ecaa...`). Directly resolves the upstream blocker that labels were missing from Zenodo: BioGAPs joined per-sample clinical metadata from Fialkoff et al. (JCI 2026, `10.1172/JCI202151`) Supplemental Table 1 onto `GeneCounts.gz` (`226` unique donors: `193` cancer [`93` SCLC, `46` NEC, `40` CRC, `14` NSCLC] vs `33` healthy controls; `392` cancer / `49` control rows = `88.9%` cancer). **TWO CRITICAL NEW WRINKLES DISCOVERED BY INSPECTION:** (1) **1:1 Missingness Confounding (`LEAK-13`/`LEAK-39`)**: `sex == 'unknown'` (`156/441` rows) matches `study_cohort == 'external_control_or_non_sclc'` (`100%` of all `49` controls + `93` CRC + `14` NSCLC), while `F` (`125`) and `M` (`160`) are **`100%` cancer** (0 controls)! `sex` and 100%-null `age_at_diagnosis` MUST be dropped in `_clean()`. (2) **Post-treatment serial draws (`LEAK-17`, `USE-3`, `SEL-7`)**: `timepoint` includes `Post-treatment` (`60`), `Disease-progression` (`39`), `Best-response` (`13`), `Ongoing-response` (`11`), `Natural-History` (`46`), alongside `Pre-treatment` (`116`) and `baseline_or_single` (`156`). Repeat serial draws MUST be grouped by `patient_id` (`SPLIT-24`), and mixing on-/post-treatment cancer draws against untreated healthy controls introduces treatment-signature confounding (`Selection Bias`, `BIO-CC`; consider flagging `Pre-treatment`/`baseline_or_single` sensitivity in `## Review`).

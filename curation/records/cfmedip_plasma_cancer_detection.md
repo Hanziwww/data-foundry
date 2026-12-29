@@ -11,6 +11,8 @@ tags:
 - 'Samples: Unknown'
 - Tiny Data
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2024'
 collection_period: Unknown
@@ -41,3 +43,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - cfMeDIP plasma (GSE275598): ME2: cancer vs non-cancer from cfMeDIP; 93 plasma samples; access: open (GEO); the paper's use: Proposal only, no experiments: candidate set for ME2; remarks: Tiny n, very wide.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME2_GSE275598` (`93 x 756,217` plasma cfMeDIP-seq windows, float32, `0.539 GiB`, `0.00%` NaN, `0` all-NaN, `0` zero-var, values in `[1.0, 18.193]` indicating shifted/1+log-CPM scale, SHA-256 `86e24853ed08...`; `77` pediatric brain tumours vs `16` non-neoplastic controls across `93` unique patients). **MAJOR NEW WRINKLE VERIFIED (`Class-dependent Recording`, `LEAK-14`/`LEAK-39`, `BIO-CC`):** `sequencing_platform` shows a **3.5x control-prevalence shift** across Illumina sequencers — `GPL24676` (NovaSeq 6000) has `52` tumours / `5` controls (`8.8%` ctrl), whereas `GPL34284` (NovaSeq X Plus) has `25` tumours / `11` controls (`30.6%` ctrl)! `sequencing_platform` MUST NOT be used as a feature (`LEAK-33`), and sequencer-driven read-distribution differences inside the `756,217` windows are a serious `LEAK-14` risk requiring explicit probe verification and `## Review` disclosure. Confirms `BIO-TP5` Tier 1 borderline size (`n=93`, `16` controls -> ~5 controls/test fold under 3-fold CV; binary `cancer_status` only, not 14-way subtypes) and extreme dimensionality (`p/N = 8,131` -> `BIO-WIDE` float32 protocol required).

@@ -15,6 +15,8 @@ tags:
 - 'Target: Fixed Delay'
 - 'Entities: Recur'
 - Dated Event Log
+collections:
+- BioGAPs
 original_source: Other
 year: '2011'
 collection_period: 1991-1996
@@ -99,6 +101,8 @@ unseen-country share of a fold's test rows 0.6-4.9% (mean 2.4%); countries held 
 Re-run after the edits: `dataset check` 0 errors, 0 warnings, 1 info (dates unused by the split); leak probe 0.0%
 exact copies across 9 splits; task probe (5 of 9 splits) linear beats the dummy on every split, log loss 0.862 against
 1.069, no flags.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_IST_STROKE_RCT` (19,435 x 37, 466 hospitals, 36 countries, ODC-BY v1.0, primary `death_6m`: 19,285 observed [21.99% pos = 4,241], 150 `<NA>`). Upstream `datasets/_dev/tabarena-v0pt2/international_stroke_trial_outcome/dataset.py` is human-decided (Andrej & Lennart 2026-11-30 / 2026-12-01: 3 ordered classes `dead`/`dependent`/`independent`, `country` kept, `infarct_visible_on_ct` masked when `ct_before_randomisation == 'no'`) and directly reusable. BioGAPs cleanly strips `EXPDD`/`EXPD6`/`EXPD14` and post-randomization forms, and selects binary `death_6m` (which Andrej discussed as Option D — the one endpoint measured uniformly across all 36 countries; secondary `dead_or_dependent_6m`, `death_14d`, `os_time_days`, `os_event` must stay out of X). Do not duplicate in `datasets/_dev/biogaps/` (`PROV-6`); the modern rt-PA successor (`CL2_IST3_STROKE_RCT`) is screened as `ist3_acute_stroke_alteplase_trial`.
 
 ## Review
 

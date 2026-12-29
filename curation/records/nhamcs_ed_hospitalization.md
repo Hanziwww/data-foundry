@@ -7,6 +7,8 @@ suggestion: TBD -> Yes
 priority: 3
 tags:
 - AI-Filled (Verify)
+collections:
+- BioGAPs
 original_source: GOV Website
 domain: medical & healthcare
 problem_type: Binary Classification
@@ -39,3 +41,5 @@ type_adapter_id: curation-record-v1
 - as published: one row per sampled ED visit, roughly 15,000-35,000 visits per survey year (count not checked per year); Raita et al. 2019 (Critical Care 23:64) used 135,470 adult ED visits from 2007-2015 with ...; target: hospitalization (direct admission or transfer; 16.2% in Raita et al.) or critical care (ICU admission or in-hospital death; 2.1%); the files also carry the ...; access: open.
 - Why: A strong federal source in the record's domain (patient flow in a hospital) with a decision-linked target known only after the visit and predictors known at triage; the record itself has no good target and an unknown source.
 - Adds: A traceable, national, multi-year visit-level dataset; a temporal split by survey year is natural. Checks for screening: the survey weights and sampling design, the 2020-2022 pandemic years, and NCHS terms of use (statistical use only, no re-identification).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `EHR_CDC_NHAMCS_ED_CODES` (86,833 x 703, CDC/NCHS NHAMCS ED 2018-2022, primary `admitted_hosp_or_icu` 12.19% pos = 10,584). CRITICAL TRIPLE POST-TRIAGE LEAKAGE WRINKLE (`LEAK-10`, `USE-3`, `USE-4`, `CLEAN-14`): Whereas this upstream screening warned to keep strictly triage-time items, the BioGAPs parquet ships three post-triage blocks that dominate target correlation: (1) `n_ed_meds_given` (`r=0.3303`), `n_ed_rx_classes_given` (`r=0.3272`), and 117 `rx_ed_mcat_*` ED-administered medications (`r` up to 0.2676, given during ED workup); (2) `n_ed_diagnoses` (`r=0.2017`), 300+ `icd10_*` final ED diagnoses (`icd10_N17` AKI `r=0.190`, `icd10_A41` Sepsis `r=0.177`), and diagnosis-derived `injury_flag`; (3) 12 `hx_*` chronic-condition boxes + `tot_chronic_conditions` (`r=0.3011`) — the exact Census-FR chart-abstraction leak removed under `LEAK-10` on shipped sibling `nhamcs_ed_death_after_triage` (Lennart 2026-12-01, Review issue 5 B: within every triage level 1-4, zero-`hx` rate is 22-31 pp lower in admitted vs discharged visits, e.g. Triage 3: 25.0% vs 52.4%). Coding/cleaning wrinkles: `triage_immediacy` mixes ordinal 1..5 (35.6%->1.6% admit) with `0.0` ('no triage', 2,568 rows, 8.7% admit), `7.0` ('no nursing triage', 3,907 rows, 10.3% admit), and 22,248 NaN — MUST be decoded/categorical, never numeric (`CLEAN-14`); clean `temp_f > 107.0` (max 109.9) and `resp_rate > 90` (max 120) per `nhamcs_ed_death_after_triage` (`CLEAN-11`); drop secondary `admitted_icu`, weights (`patwt`, `survey_weight_adjusted`, `cstratm`, `cpsum`), and IDs (`encounter_id`, `hosp_id`, `psu_block`). Stripping all post-triage blocks leaves a clean triage-time ED hospitalization benchmark (~240 RFV + vitals + triage across 5 survey years 2018-2022) ready for Stage 2 build.

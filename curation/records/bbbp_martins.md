@@ -12,6 +12,7 @@ tags:
 - Non-IID (Grouped)
 collections:
 - ChemPile
+- BioGAPs
 original_source: Other
 year: '2012'
 domain: chemistry & material science
@@ -51,3 +52,5 @@ type_adapter_id: curation-record-v1
 - Notes: Two configs of one source: Martins et al. 2012, taken once through MoleculeNet and once through TDC (the blood_brain_barrier_martins_et_al folder holds only transform.py, no meta.yaml). Features: SMILES string only, so a container keeps the string and adds computed descriptors, as the apistox record does. No record.
 
 **Assessment (AI, 2026-10-31):** cleanup flag of the data-scouting run: the same data, once as SMILES and once as a fingerprint build (`tdc_bbb_martins`; PROV-6). The curator keeps one, or both as distinct tasks.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_BBBP_CLINICAL` (Track `COMPOUND_DESCRIPTORS`, MoleculeNet `BBBP.csv`, `n=1,923` unique compounds × `1,092` precomputed features [`1,024` ECFP4 + `68` RDKit] alongside `canonical_smiles`, `inchikey`, `scaffold_id`; binary `p_np`: `1,471` pos [`76.50%`] / `452` neg, `0%` NaN, `0` salt dots, `0` exact SMILES or InChIKey-14 stereoisomer duplicates, `1,103` Murcko scaffolds with `95` acyclic compounds keyed individually as `ACYCLIC::<ik14>`, largest ring scaffold benzene `c1ccccc1` = `126` compounds [`6.55%`, below `10%`]). **Stage 2 curation plan (`CLEAN-24`/`SPLIT-31`/`BIO-MOL`):** Ship canonical `SMILES` via `special_features = (Smiles(column="SMILES"),)`, drop all `1,092` precomputed ECFP4/RDKit columns, group by Bemis-Murcko scaffolds (`scaffold_groups`), and use `roc_auc` (MoleculeNet/TDC criterion, `MET-4`/`MET-8`). Note `B3DB` remains the larger/newer sibling noted in upstream screening.

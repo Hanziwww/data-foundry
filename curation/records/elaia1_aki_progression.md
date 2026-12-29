@@ -7,6 +7,8 @@ suggestion: TBD -> Yes
 priority: 3
 tags:
 - AI-Filled (Verify)
+collections:
+- BioGAPs
 original_source: Other
 year: '2020'
 domain: medical & healthcare
@@ -40,3 +42,5 @@ type_adapter_id: curation-record-v1
 - as published: 6,030 adult inpatients with KDIGO AKI at six hospitals; ELAIA-1_deidentified_data CSV 2.2 MB plus a dictionary (raw file not opened); the RCT Bench copy shows about 25 baseline covariates (hospital, ...; target: Composite of AKI progression to a higher KDIGO stage, dialysis or death within 14 days of AKI detection (binary); access: open.
 - Why: Real EHR data with a clear prediction point (AKI detection), an objective outcome, open under CC0 with a trial paper; found by scanning RCT Bench, linked from the hbiostat page.
 - Adds: Acute kidney injury prognosis, a task with no record. Caveats: the alert arm is a randomized treatment (no effect on the outcome in the paper; keep or drop); 'time_to' runs to discharge or day 14 (the Dryad notes warn); ELAIA-2 (5,060 AKI inpatients on nephrotoxic drugs, Dryad 2023, CC0) is a sibling (PROV-7).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL1_ELAIA1_MULTICENTER_AKI` (6,030 x 58, Dryad DOI 10.5061/dryad.4f4qrfj95, CC0 1.0, primary `aki_progression_dialysis_death_14d` 21.14% pos = 1,275). BioGAPs already stripped all 42 post-randomization care-practice and `time_to` leakage columns. Verified parquet wrinkles for Stage 2: (1) strip component targets `aki_progression_14d`, `dialysis_14d`, `death_14d`, IDs `patient_id`, `cohort`, and redundant numeric `hospital`; (2) `hospital_type` and `hospital_setting` are exact deterministic coarsenings of `hospital_id` across the 6 Yale hospitals (Hosp 1-3 = Urban_Teaching, Hosp 4 = Suburban_Teaching, Hosp 5-6 = Suburban_NonTeaching) — evaluate under `LEAK-33` if grouping by `hospital_id` (`GroupedSplits(kind='leave_one_group_out')`); (3) `alert` is the randomized EHR AKI alert arm with heterogeneous site effect (in non-teaching Hosp 5-6, alert raises event rate from 18.0%/12.0% to 25.7%/20.4% — flag keep-vs-drop in Stage 2 `## Review`, `USE-3`); (4) `age` is NaN iff `age_over_90 == 1.0` (507 rows, HIPAA Safe Harbor); (5) negative `admit_to_rand_hours` (min -10.1) and `aki_to_rand` (min -33.2) reflect pre-admission ED/outpatient labs; `time_from_trial_to_rand` spans 1.3-406 days (r=0.006 with target, enabling temporal split evaluation). Clean high-priority Stage 2 candidate.

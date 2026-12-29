@@ -10,6 +10,8 @@ tags:
 - Two-Regime Zeros
 - Non-IID (Grouped)
 - Many features
+collections:
+- BioGAPs
 original_source: GOV Website
 year: '1996'
 domain: medical & healthcare
@@ -62,6 +64,8 @@ CC (2026-10-20, Andrej): Yes, as a prospective task.
 
 CC (2026-11-27, Andrej): `TBD -> 2nd Tier`, in chat: "Put both to 2nd Tier" (this record and the other zero-inflated
 `Yes` left without a v2 folder).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL3_MEPS_LONGITUDINAL` (23,330 x 63, AHRQ MEPS Panels 23, 24, 26 [baseline years 2018, 2019, 2021], primary binary `target_high_utilizer_y2` 33.98% pos using fixed clinical threshold `visits >= 10 OR totexp >= $10,000` [zero quantile leak]; secondary `target_totexp_y2`, `target_log1p_totexp_y2`). CRITICAL BIOGAPS WRINKLES DISCOVERED (`LEAK-10`, `SPLIT-24`, `MET-16`, `PROV-4`): (1) Round-3 (`*53_y1`) timing leak: BioGAPs includes `empst53_y1`, `rthlth53_y1`, `mnhlth53_y1`, `phyexe53_y1`, which come from Round 3 of the Year-1 panel interviewed in early Year 2 (HC-252 Sec. C 2.1.1 note 2, matching Andrej's rule above to drop Round 3; indeed `rthlth53_y1` correlates stronger with Y2 utilization `r=0.2464` than `rthlth31_y1` `0.2085` and `rthlth42_y1` `0.2229`) — MUST strip all four `*53_y1` columns in Stage 2 `_clean`; (2) post-outcome Year-2 weight `perwt_y2` plus `perwt_y1`, `survey_weight_adjusted`, `varstr`, `varpsu` MUST be excluded (`MET-16`, `LEAK-41`); (3) household grouping (`DUID`) is recoverable via `subject_id[:-3]` (13,653 households across 23,330 persons; 82.9% of multi-person households share identical `faminc_y1`), matching Andrej's household-grouped split; (4) 100% subject overlap (23,330/23,330) with BioGAPs' richer 5-panel EHR timeline module `EHR_MEPS_ICD10_RX_TIMELINES` (`meps_icd10_rx_timelines_utilization`, Panels 23-27, 34,573 persons); (5) 13-16 negative values in `faminc_y1`/`ttlp_y1`/`povlev_y1` reflect valid business loss.
 
 ## Reference
 

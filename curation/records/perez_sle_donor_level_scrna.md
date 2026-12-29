@@ -13,6 +13,8 @@ tags:
 - 'Samples: Unknown'
 - 'Entities: Recur'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2022'
 domain: medical & healthcare
@@ -43,3 +45,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Perez 2022 SLE single-cell cohort (CELLxGENE): Task SC2: disease status from per-donor single-cell summaries; binary; 261 donors, 1.26M cells; access: open (processed, CC BY 4.0); raw dbGaP phs002812; the paper's use: Proposal only, no experiments: SC2 cohort; leave-one-cohort-out, donor-blocked; remarks: Single-cell; donor-level table would be derived (proportions / pseudobulk). Pool/batch confounding.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `SC2_PEREZ_2022_SLE` (`sc2_perez_2022_donor_summary.parquet`, `261` deduplicated unique donors [162 SLE / 99 normal] x `30,194` columns: `30,172` verified exact integer raw-UMI Ensembl pseudobulk genes `pb_ENSG*` [Phase 2 rebuilt from `adata.raw.X`, removing earlier globally z-scored `adata.X` leakage; 4,015 = 13.3% zero-variance] + `11` `comp_*` cell-type proportions summing to 1.0; `libsize_auroc = 0.472`, `n_cells_donor` AUROC = 0.509). **Critical batch confounding uncovered (`LEAK-15`, `Selection Bias`, `Class-dependent Recording`):** `shortcut_meta_pool` (4 processing cohorts) is severely confounded with SLE status — Pool `1.0` holds **38 controls / 0 SLE (100% control)**, Pool `2.0` holds **108 SLE / 12 controls (90% SLE)**, Pool `3.0` holds 19 SLE / 7 controls, Pool `4.0` holds 35 SLE / 42 controls; ancestry also shifts (`Asian`: 83 SLE / 24 control vs `European American`: 75 / 74), and cases are largely diagnosed/treated CLUES patients (`SEL-7`/`BIO-CC`). Even after stripping all `shortcut_meta_*` (`pool`, `library`, `age`, `sex`, `ancestry`), `n_cells_donor`, and secondary labels (`LEAK-10`/`LEAK-33`), Pool 1/2 processing effects remain baked into raw counts; note naive 4-pool LOGO fails because Pool 1 is single-class (`splits_test_single_class`). Stage 2 must evaluate within-pool/batch-aware controls and flag `LEAK-15` prominently in `## Review`.

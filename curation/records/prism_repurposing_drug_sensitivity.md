@@ -11,6 +11,8 @@ tags:
 - Experimental Results
 - 'Samples: No Time Dimension'
 - 'Entities: Recur'
+collections:
+- BioGAPs
 original_source: Other
 year: '2020'
 collection_period: Unknown
@@ -40,3 +42,5 @@ type_adapter_id: curation-record-v1
 - Metric: none found as one ranked criterion (figshare description, readme; the paper not read in full); the fallback `rmse` on the chosen drug's AUC.
 - Risks for /add-dataset: the features are not in this release (DepMap expression, mutation and copy-number files joined by `depmap_id`, a separate download with its own terms); lines failing STR profiling; `MTS010` redo rows against the original compound rows (one compound, two screens); IC50 undefined where the curve stays above 50% (prefer AUC); which drug or mechanism group to ship; a wide shape (hundreds of lines against thousands of genes).
 - Priority: gap 0 (biology & life sciences 13), use case 0 (the paper names discovery, not a decision), source + (Nature Cancer paper, readmes, code), shape 0 (489 cell lines, or 770 for `MTS010`, under 1,000), risk - (the DepMap join).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `PARKED_DRUG_PRISM_SECONDARY_AUC` (Track `PARKED_DRUG_RESPONSE`, Broad PRISM Repurposing 19Q4 Secondary Multi-Dose AUC [Figshare `9393293`, CC BY 4.0] joined to DepMap 24Q4 Multi-Omics [Figshare `27993248`, CC BY 4.0; zero GDSC!], `n=98,552` cell-line × drug pairs = `480` cell lines from **`473` unique `patient_id`** × `232` drugs [`210` Murcko scaffolds], `483` features [100 `expr_*`, 50 `mut_*`, 50 `cna_*`, 50 `prot_*`, 50 `crispr_*`, 5 `has_*_block`, 128 `ecfp4_*`, 50 `rdkit_*`] + `canonical_smiles`; continuous `viability_auc` in `[0.013, 2.493]`, median `0.986`, `6.77%` overall NaN / `47.97%` max col NaN on proteomics). **Key wrinkles found for Stage 2:** (1) **`1,352` same-patient multi-cell-line drug pairs** (`480` cell lines from `473` patients) -> MUST group by `patient_id` (not `depmap_id`) for patient-disjoint evaluation (`LEAK-17`), while documenting bipartite cold-start tradeoff (`patient_id` vs `scaffold_id`, `BIO-MOL`/`SPLIT-3`) in `## Review`; (2) **`2` constant zero-variance columns** (`has_mut_block`, `has_cna_block` = `1.0` everywhere) and remaining `has_*_block` missingness indicators leave under `CLEAN-5`/`CLEAN-22`; (3) **`CLEAN-24`/`BIO-MOL`**: ship `canonical_smiles` via `Smiles(column="SMILES")` and drop the `178` precomputed `ecfp4_*`/`rdkit_*` columns (keeping DepMap multi-omics + tumor `lineage`/`primary_disease` known clinically, while dropping `pair_id`, `screen_source`, `depmap_id`, `cell_line_name`, `drug_id`, `drug_name`, `inchikey`, `scaffold_id`); (4) BioGAPs uses PRISM 19Q4 Secondary (`n=98,552` curated 232-drug slice) vs upstream record's 20Q2 link — note version delta.

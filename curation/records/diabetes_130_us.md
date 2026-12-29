@@ -17,6 +17,8 @@ tags:
 - 'Target: Fixed Delay'
 - 'Entities: Recur'
 - Clinical Study
+collections:
+- BioGAPs
 original_source: UCI
 year: '2014'
 collection_period: 1999-2008
@@ -69,6 +71,8 @@ CC (2026-11-11, Andrej): **Temporal split kept; tags `Time: Inferred` and `Entit
 CC (2026-11-17, Andrej): the declared split (temporal on `time_index`, windows of 5,519 rows, up to 9 windows while training keeps 50% of the rows, no gap) is checked: the split decision tree, walked without the current split, reaches the split it ships (blind split walk, cross-dataset item).
 
 CC (2026-11-20, Andrej): `time_index` (the running encounter number) stays a model input (Review issue 4, A): the hospital holds it from admission, so it exists at the prediction point at discharge (LEAK-10); unlike california_house_prices_2020, labour_inspection_compliance and wine_quality, whose reconstructed order the actor does not hold.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL1_DIABETES_130_HOSPITALS` (69,973 x 51, primary `readmitted_30d` 8.97% pos, UCI 296 / CC BY 4.0). Upstream `datasets/_dev/tabarena-v0pt2/diabetes_130_us/dataset.py` is strictly superior and directly reusable for Stage 2 (keeps all 99,343 non-death/hospice stays of 69,990 patients with Andrej's 2026-11-11 temporal split on `time_index = encounter_id // 6`, full ordinal decoding, and drops constant `glimepiride-pioglitazone`). BioGAPs differences/wrinkles logged for back-port: (1) retains only the older first-stay-only 69,973-row cohort and drops `encounter_id`, losing the recovered 1999-2008 calendar axis (`SPLIT-22`); (2) keeps zero-variance `glimepiride-pioglitazone` (constant `'No'`, `CLEAN-5`), literal `'Missing'` strings in `specialty_group` (33,639 rows, `CLEAN-10`), redundant `age_midpoint`/`age_bracket` and `admission_type`/`admission_type_id` pairs, and secondary target `readmitted_any` (must strip from X). Do not duplicate in `datasets/_dev/biogaps/` (`PROV-4`).
 
 ## Review
 

@@ -15,6 +15,8 @@ tags:
 - 'Target: Varying Delay'
 - 'Entities: Recur'
 - Tiny Data
+collections:
+- BioGAPs
 original_source: Other
 year: '2019'
 collection_period: Unknown
@@ -46,3 +48,18 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Gide 2019 anti-PD-1 / anti-CTLA-4 melanoma (ENA PRJEB23709): R1: response; 120 patients, raw reads; access: open (raw reads on ENA; table must be built); the paper's use: Proposal only, no experiments: R1 cohort; remarks: Raw reads only; expression table would be derived by us.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `R1_GIDE_2019_PRJEB23709` (N=41 strictly pre-treatment `timepoint='pre'` melanoma patients; 23,765 HGNC raw counts, 0% missing, zero z-score leak `frac_z_like=0.0`, library-size `p>0.11`; `responder`: 19 pos / 22 neg). Passes updated `BIO-TP5` **Tier 1** (`N=41 >= 40, N_min=19 >= 15`, ~6.3 positives/test fold in 3-fold CV -> standalone Stage-2 eligible with `splits_test_minority_few` warning + multi-family `TP-2` verification, AND participates inside pooled 16-cohort R1 RNA-seq LOCO `N=1,210` over 17,367 shared HGNC genes). Strip direct leak `recist_raw` (`LEAK-10`) in `_clean()`.
+
+## Reference
+
+@article{gide2019melanoma,
+  title={Distinct immune cell populations define response to anti-PD-1 monotherapy and anti-PD-1/anti-CTLA-4 combined therapy},
+  author={Gide, Tuba N and Quek, Camelia and Menzies, Alexander M and Tasker, Annie T and Shang, Ping and Holst, Jeff and Madore, Jason and Lim, Su Yin and Velickovic, Rebecca and Wongchenko, Matthew and others},
+  journal={Cancer Cell},
+  volume={35},
+  number={2},
+  pages={238--255},
+  year={2019},
+  doi={10.1016/j.ccell.2019.01.003}
+}

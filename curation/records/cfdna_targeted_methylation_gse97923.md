@@ -10,6 +10,8 @@ tags:
 - Clinical Study
 - 'Samples: Unknown'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2020'
 domain: medical & healthcare
@@ -38,3 +40,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - Targeted cfDNA methylation sets (GSE97923, GSE97932): ME2: cancer vs non-cancer; 773 and 654 samples; access: open (GEO); the paper's use: Proposal only, no experiments: candidate sets for ME2; remarks: Two related series, likely one study; GSE112679 named as having lost its labels in 2023; GRAIL CCGA / NHS-Galleri not available.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME2_GSE97923` (`773 x 888` serum ctDNA targeted bisulfite methylation fractions in `[0.0, 1.0]`, `29.87%` NaN, `19` all-NaN cols, `8` zero-variance cols, SHA-256 `7c16afbab9bf...`; companion `ME2_GSE97932` holds `654 x 888`, `25.19%` NaN, `12` all-NaN cols, `13` zero-variance cols). **Upstream critique 100% confirmed by Parquet inspection:** standalone `ME2_GSE97923` contains **`n_classes = 1`** (`773/773` COAD, `positive_rate = 1.0`, `0` non-cancer controls, `0` clinical outcomes -> **unusable standalone** under `SEL-3` / `No Good Target / Scientific Discovery`). Pairing `ME2_GSE97923` + `ME2_GSE97932` (`1,427 x 888`, COAD vs LUNC) still fails `USE-2` (no clinical COAD-vs-LUNC blood-only decision among known cancer patients), confounds the target 1:1 with the separate GEO series (`Class-dependent Recording`, `LEAK-14`/`LEAK-39`), lacks any linked peer-reviewed publication (`PROV-8`), and contains **`12` Excel-date-mangled CpG column names** (`cpg_Oct_65`, `cpg_Oct_66`, `cpg_Nov_62`, `cpg_Jan_24`, `cpg_Apr_07`, `cpg_Jun_11`, etc. -> `PROV-12`). Standalone `ME2_GSE97932` (`cfdna_targeted_methylation_gse97923_duplicate`) is screened as `No` (`Duplicate`, `No Good Target / Scientific Discovery`, `Class-dependent Recording`); neither standalone single-class Parquet can ship in Stage 2.

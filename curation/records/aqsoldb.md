@@ -8,6 +8,8 @@ priority: 3
 tags:
 - AI-Filled (Verify)
 - Non-IID (Grouped)
+collections:
+- BioGAPs
 original_source: Other
 year: '2019'
 domain: chemistry & material science
@@ -43,3 +45,5 @@ type_adapter_id: curation-record-v1
 - as published: 9,982 unique compounds in one table (curated-solubility-dataset.tab, 3.8 MB): identifiers, SMILES, LogS, SD and count of repeated measurements, reliability group G1-G5, 17 RDKit 2D descriptors; ...; target: experimental aqueous solubility LogS (mol/L) at about 25 C; access: open.
 - Why: measured target, the de facto reference set (TDC Solubility_AqSolDB); reliability groups document repeat agreement | The standard curated aqueous solubility set (also TDC Solubility_AqSolDB); real measurements with a direct drug-discovery use. | The standard curated solubility set, documented merge and selection ...
 - Adds: supersedes ESOL (item 76, its dataset G); covers salts and inorganics, unlike SOMAS. Reliability group and SD are not features | Covers ESOL (Delaney 2004, 1,128 compounds; one of its nine sources) at nearly 9x the size. Risks: the descriptors are computed from the structure, and the same compounds appear across the ...
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `COMP_TDC_SOLUBILITY_AQSOLDB` (Track `COMPOUND_DESCRIPTORS`, TDC Harvard Dataverse `4259610` [Sorkun et al. 2019 AqSolDB], `n=9,081` unique compounds × `1,092` precomputed features alongside `canonical_smiles`, `inchikey`, `scaffold_id`; continuous `log_solubility` [logS in mol/L]: range `[-13.172, 2.138]`, p01 `-8.852`, median `-2.642`, p99 `1.066`, SD `2.333`, `0%` NaN, `0` salt dots, `0` InChIKey-14 duplicates, `4,290` Murcko scaffolds, `2,410` acyclic compounds keyed individually as `ACYCLIC::<ik14>`). **Wrinkle check (`SPLIT-31`):** Bare benzene `c1ccccc1` holds **`1,706` compounds (`18.79%`, >10% threshold!)**, which `scaffold_groups()` splits into singletons per `molecules.md`. Note TDC copy drops ~901 duplicate/invalid rows from raw AqSolDB (`9,982`) and omits AqSolDB's reliability-group column (`G1`–`G5`). **Stage 2 plan (`CLEAN-24`/`BIO-MOL`):** Ship `Smiles(column="SMILES")`, drop all `1,092` precomputed ECFP4/RDKit columns, group via `scaffold_groups()`, metric `mae` (TDC ADMET Solubility_AqSolDB benchmark criterion, `MET-4`/`MET-5`, noting `rmse` fallback option for human review).

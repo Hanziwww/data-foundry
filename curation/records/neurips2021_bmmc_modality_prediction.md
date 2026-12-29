@@ -12,6 +12,8 @@ tags:
 - 'Entities: Recur'
 - Multi-target
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2021'
 collection_period: Unknown
@@ -43,3 +45,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - NeurIPS 2021 multimodal single-cell, bone marrow CITE-seq + multiome (GSE194122): Task SC1: 134 surface proteins from per-cell RNA (CITE-seq, 66,175 cells); RNA from ATAC (multiome, 69,249 cells, 13,431 genes, 116,490 ATAC features); multi-output regression; access: open (GEO, no explicit licence); the paper's use: Proposal only, no experiments: SC1, leave-one-donor/site-out, per-protein Pearson; remarks: Cell-level single-cell data, multi-output; 12 or fewer donors, 4 sites.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps to BioGAPs `SC1_GSE194122_CITE` (`sc1_cite.h5ad`, 1.21 GiB CSR sparse, `90,261` cells [66,175 train + 15,066 test + 9,020 iid_holdout] x `14,087` features [13,953 GEX + 134 ADT], 9 unique donors across 4 sites `site1..site4`, `layers=['binarized', 'counts', 'lognorm']`). BioGAPs Phase 2 remediation resolved two raw-file hazards: (1) `X` and `layers['lognorm']` were recomputed strictly per modality (CP10k + `log1p`, max error 4.8e-7), eliminating cross-modality library-size leakage (`LEAK-10`/`LEAK-30`); (2) zero global PCA/SVD/UMAP embeddings remain in `.obsm` (only `ADT_isotype_controls`). Remaining Stage 2 hazards in `.obs`: globally fitted `GEX_pseudotime_order`, `ADT_pseudotime_order`, `GEX_size_factors`, `is_train`, and target-modality summaries (`ADT_total_counts`, `ADT_n_antibodies_by_counts`, `ADT_iso_count`) MUST be stripped (`LEAK-10`/`LEAK-30`). Multi-output GEX->134 ADT prediction is `NON_STANDARD_PROJECTION` (`BIO-MULTI`). Critically, predicting `cell_type` (45 classes) from GEX violates `SEL-4`/`LEAK-27` (annotations derived from clustering the same profiles), whereas a donor-blocked (`UnseenGroup`, 9 donors / 4 sites) single-target cross-modality **GEX -> physically measured surface-protein ADT** regression projection (e.g. `CD14` or `CD8` antibody abundance) avoids `SEL-4` circularity. Shares 9 of 10 donors with sibling `neurips2021_bmmc_multiome_atac_gex` (`SC1_OPENPROBLEMS_BMMC_MULTIOME`, distinct ATAC<->GEX modality task under `PROV-7`; reconcile whether to keep split or merged).

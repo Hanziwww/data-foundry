@@ -110,6 +110,7 @@ collections:
 - MulTaBench
 - RamanBench
 - TabBench-Bio
+- BioGAPs
 - ScoringBench (multivariate)
 - ScoringBench (univariate)
 - ChemPile

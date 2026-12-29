@@ -18,6 +18,7 @@ tags:
 - Dated Event Log
 collections:
 - New (BeyondArena)
+- BioGAPs
 original_source: Other
 year: '2003'
 collection_period: 1989-1994
@@ -89,6 +90,8 @@ CC (2026-10-26, Lennart): verdict ship.
 CC (2026-11-19, Andrej): three half-year windows on the rebuilt entry date with a 60-day gap (Review issue 3, B): the order is rebuilt from file position within each block (survivors' Spearman 1.000 with their entry dates); Kumo-Tabular reads the relation flat, but where windows can be built the split is temporal.
 
 CC (2026-11-23, Andrej): built with ICPSR 2957 V2 parts 9 and 10 in place, so the check and the build ran on the shipped definition instead of a scratch copy: 0 errors and 0 warnings, 8,967 patients and 22 features, the three half-year windows as decided. The restore moves the day-3 physiology into the right row for 4,373 of the 9,105 support2 rows (48%); every row links to exactly one ICPSR patient.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_SUPPORT2_MULTICENTER` (9,105 x 38, UCI 880 `support2`, primary `mort_6m`: 9,105 observed, 46.84% pos). CRITICAL BIOGAPS DATA-CORRUPTION & LEAKAGE WRINKLES (`PROV-13`, `LEAK-10`, `LEAK-30`): Forensic check on the BioGAPs parquet confirms it ships the unrepaired UCI 880 / hbiostat `support2.csv`, where the 14 day-3 physiology columns of 4,373/4,804 Phase II patients belong to OTHER patients — Spearman correlation with `mort_6m` collapses from Phase I (`crea +0.111`, `meanbp -0.143`, `hrt +0.149`, `alb -0.181`, `pafi -0.146`) to ~0 in Phase II (`crea +0.001`, `meanbp -0.001`, `hrt -0.001`, `alb +0.004`, `pafi +0.023`), while internal `alb~bili` stays `-0.254` because the misplaced block moved intact. BioGAPs also retains: (a) all 138 patients who died on study day 3 (`event_time <= 3`), before the day-3 prediction point; (b) all 5 leaking post-day-3 interview fields (`adlp` 95.9% null in <=7d deaths vs 58.2% others; `adls` 50.1% vs 29.4%; `adlsc` globally imputed using `'Pt Death'` status; `edu` 33.0% vs 16.3%; `income` 44.1% vs 31.5%); and (c) impossible values `pafi > 713` (9 rows) and `alb > 6` (4 rows). Upstream `datasets/_dev/tabarena-v0pt2/2_month_survival_rate_prediction/dataset.py` (ICPSR 2957 physiology-restored, temporal split on rebuilt `entry_date`, all 5 interview cols & 138 day-3 deaths removed) MUST be reused; BioGAPs parquet must NOT be shipped unrepaired and is flagged for urgent back-port.
 
 ## Review
 

@@ -1,0 +1,62 @@
+---
+unique_name: microbiome_crc_zellerg_2014
+name: Zeller et al. 2014 French Colorectal Cancer Gut Microbiome (curatedMetagenomicData v3)
+checked_by:
+- AI (UNVERIFIED)
+suggestion: TBD -> 2nd Tier
+priority: 1
+decision_markers:
+- Selection Bias
+tags:
+- AI-Filled (Verify)
+- Clinical Study
+- 'Samples: Over Time'
+- 'Time: Lost'
+- Many features
+- Tiny Data
+collections:
+- BioGAPs
+original_source: Other
+year: '2014'
+collection_period: Unknown
+domain: medical & healthcare
+required_split:
+- Random (IID)
+problem_type: Binary Classification
+original_data_state: One Table
+source_links:
+- https://doi.org/10.15252/msb.20145645
+- https://doi.org/10.18129/B9.bioc.curatedMetagenomicData
+- https://doi.org/10.1038/nmeth.4468
+needs_review:
+- ai_unverified
+type_adapter_id: curation-record-v1
+---
+
+## Comments
+
+**⚠️ AI-FILLED — UNVERIFIED. The suggestion, metadata, and notes below were drafted by an AI assistant from the source's pages, papers, and direct inspection of the BioGAPs Tier-A curated artifacts, NOT from building a final Data Foundry container. A human must verify everything before relying on it.**
+
+**Screening (AI, 2026-12-29):** `TBD -> 2nd Tier`, priority 1: colorectal cancer vs healthy control classification from stool shotgun metagenomic species relative abundances (Zeller et al. 2014, Molecular Systems Biology 10:766, FRA, n=114: 53 CRC / 61 controls, via BioGAPs `MICROBIOME_CRC_ZELLERG_2014` / Bioconductor `curatedMetagenomicData` v3); real non-invasive screening aim (`BIO-CC`), but single-cohort case-control subset (`PROV-6`) of the pooled multi-study CRC cohorts (`phlame_colorectal_cancer_metagenome` and `microbiome_crc_metacyc_pathways`).
+- Source: Zeller et al. 2014, Molecular Systems Biology 10:766 (https://doi.org/10.15252/msb.20145645); uniformly reprocessed into MetaPhlAn3 species-level relative abundances in Bioconductor `curatedMetagenomicData` v3 (`2021-03-31.ZellerG_2014.relative_abundance.rda`, Pasolli et al. 2017 Nat Methods, https://doi.org/10.1038/nmeth.4468, Artistic-2.0). BioGAPs artifact `MICROBIOME_CRC_ZELLERG_2014`: 114 unique subjects (53 CRC / 61 controls, 1 baseline stool sample/subject) x 1,081 MetaPhlAn3 species proportions in [0, 1] summing strictly to 1.0 (`638` detected in-study, `443` = 41.0% all-zero within-cohort columns kept for cross-study schema alignment; `zero_global_clr_leakage=True`), plus 11 metadata/target columns (`age_years`, `sex`, `bmi`, `IlluminaHiSeq`, `FRA`).
+- Use case: a gastroenterologist or screening programme triaging adults for colonoscopy using a non-invasive stool shotgun metagenome (`USE-1`, `BIO-CC`); colonoscopy/histopathology provides independent ground truth, resolving `SEL-7`. Fit approximate: case-control hospital recruitment enriched near 50% CRC (`Selection Bias`, `USE-8`). Collection: patients and controls recruited over time without per-sample collection dates in `curatedMetagenomicData` (`Samples: Over Time`, `Time: Lost`), one row per subject; type `Clinical Study`.
+- Split: leaf `[L-FORCED.random]` (Random · `ForcedIIDFromTemporal`) for standalone within-cohort evaluation because `[CLI.meets]` later patients at the clinic, `[CLI.dated]` no, `[ORDER.order]` no, `[FORCED.groups]` no (single study `ZellerG_2014`, single country `FRA`, 1 sample/subject); open: cross-study deployment (`UnseenGroup` by study) is tested directly in pooled CRC cohorts (`phlame_colorectal_cancer_metagenome`, `microbiome_crc_metacyc_pathways`).
+- Siblings and duplicates: `PROV-6` constituent subset of `phlame_colorectal_cancer_metagenome` (`TBD -> Yes`, MetaPhlAn4 pooled across these same CRC cohorts) and shares 100% (114/114) of its subjects/samples with `microbiome_crc_metacyc_pathways` (HUMAnN3 functional pathway view across all 10 CRC studies, n=1,340); also overlaps multi-disease compilations `gmrepo_gut_microbiome_disease` and `meta2db_microbiome_disease_state`. External collections: BioGAPs, curatedMetagenomicData.
+- Better data: pooled multi-study CRC metagenomic tasks (`phlame_colorectal_cancer_metagenome`, n~1,100; `microbiome_crc_metacyc_pathways`, n=1,340) test true cross-cohort generalization across 8 countries.
+- Papers and pages: Zeller et al. 2014, Molecular Systems Biology 10:766; Pasolli et al. 2017 (`curatedMetagenomicData`); Wirbel et al. 2019 & Thomas et al. 2019 (cross-cohort CRC meta-analyses).
+- Metric: `roc_auc` (fallback `MET-5`/`MET-8`; also primary discrimination score reported across CRC metagenomic meta-analyses). Inputs: none.
+- Risks for /add-dataset: drop direct target copy `study_condition` (`LEAK-10`), IDs (`sample_id`, `subject_id`), and single-study constant columns (`study_name`, `disease_group`, `country`, `sequencing_platform`, `CLEAN-5`); drop 443 within-study all-zero species columns (`CLEAN-5`); keep compositional transforms (CLR/ALR) strictly fold-internal (`LEAK-30`); audit demographic case-control confounding (`age_years` AUROC=0.646, CRC older than controls (mean 66.8 vs 60.6); `bmi` AUROC=0.539, 4 NaN (mean 25.6 vs 24.7)); Classic CRC microbiome pilot (adenoma rows excluded in BioGAPs binary CRC-vs-control view); `BIO-TP5` Tier 1 standalone eligible (n=114, minority=53, ~17/fold in 3-fold CV).
+- Priority: gap 0 (medical & healthcare and binary not thin), use case 0 (approximate case-control), source + (peer-reviewed paper + Bioconductor curatedMetagenomicData v3), shape - (n=114, 638 active species), risk - (`PROV-6` single-cohort subset of pooled CRC benchmarks, `Selection Bias`).
+
+## Reference
+
+@article{zeller2014potential,
+  title={Potential of fecal microbiota for early-stage detection of colorectal cancer},
+  author={Zeller, Georg and Tap, Julien and Voigt, Anita Y and Sunagawa, Shinichi and Kultima, Jens Roat and Costea, Paul I and Amiot, Aur{\'e}lien and B{\"o}hm, J{\"u}rgen and Brunetti, Francesco and Habermann, Nina and others},
+  journal={Molecular Systems Biology},
+  volume={10},
+  number={11},
+  pages={766},
+  year={2014},
+  doi={10.15252/msb.20145645}
+}

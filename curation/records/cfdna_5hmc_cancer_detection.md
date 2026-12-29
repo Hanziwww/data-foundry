@@ -11,6 +11,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Lost'
 - Many features
+collections:
+- BioGAPs
 original_source: Other
 year: '2017'
 domain: medical & healthcare
@@ -40,3 +42,5 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - cfDNA 5hmC-Seal plasma (GSE89570): Task ME2: cancer present / tissue of origin from plasma cfDNA 5hmC; binary or multiclass; 421 individuals, processed matrix; access: open (GEO); the paper's use: Proposal only, no experiments: candidate set for ME2 (leave-one-study-out, AUROC, sens@99% spec); remarks: Counts over genomic regions (thousands to 100k+); collection site likely confounded with label.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs module `ME2_GSE89570` (`412` plasma samples x `19,100` gene-body raw 5hmC read counts, float32, `0.034 GiB`, `0.00%` NaN, `1,420` zero-variance cols droppable under `CLEAN-5`, SHA-256 `c846073d6097...`; `245` cancer [colon 78, stomach 62, thyroid 46, pancreas 34, liver 25] vs `167` non-cancer [96 healthy + 71 benign]; tissue/adjacent samples already stripped and GSM IDs cleanly mapped). **Key wrinkles verified directly from Parquet:** (1) **Severe `Class-dependent Recording` (`LEAK-13`/`LEAK-33`/`LEAK-39`, `BIO-CC`)**: BioGAPs already collapsed hospital labels to `collection_site` (`China` 401 vs `US` 11) because hospital prefixes embedded in `patient_id` are 1:1 confounded with organ/healthy status (`SHZ` 90/90 healthy, `HXG` 34/34 pancreas, `HXJ` 46/46 thyroid, `SHD` 25/25 liver, `MAC` 5/5 US colon, `MAZ` 6/6 US healthy) — `patient_id` MUST be dropped from `X` (`LEAK-33`), and residual hospital-processing batch effects inside the 5hmC counts remain an irremovable risk to disclose in `## Review` (`Selection Bias`, `USE-8` approximate fit). (2) **Unnormalized raw counts**: total library `row_sum` is higher in cancer (median `6.64M` pos vs `5.38M` neg, univariate `row_sum_AUC = 0.576`); per-sample CPM/log1p or fold-safe normalization should be evaluated cleanly without whole-table scaling (`LEAK-31`).

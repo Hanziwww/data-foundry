@@ -7,6 +7,8 @@ suggestion: TBD -> Yes
 priority: 2
 tags:
 - AI-Filled (Verify)
+collections:
+- BioGAPs
 original_source: Other
 year: '2022'
 domain: medical & healthcare
@@ -39,3 +41,5 @@ type_adapter_id: curation-record-v1
 - as published: 6,388 non-cardiac surgical cases (one row per case), Aug 2016 - Jun 2017; clinical_data.csv with about 74 columns: demographics, ASA, emergency flag, department, operation and approach, anaesthesia ...; target: postoperative ICU admission (icu_days > 0) as the destination after surgery; in-hospital death also available; access: open.
 - Why: same decision as post_operative_patient (where to send the patient after the recovery area: ICU, floor, home), with features of the same kind (vital signs, temperature, blood pressure, oxygen saturation, stability during and after the operation) known at the end of surgery
 - Adds: 70 times the patients (6,388 vs 90), recent (2016-2017), a real hospital record instead of a hand-coded table of 8 discretised attributes, open access; INSPIRE (credentialed) scales the same task to about 130,000 operations with ICU admission within 24 hours recorded explicitly. Caveat for screening: some ICU stays ...
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL1_VITALDB_OPEN` (6,090 x 116, primary `icu_admission` 18.06% pos = 1,100; companion end-of-surgery AKI task `CL1_VITALDB_POSTOP_KDIGO_AKI` mapped to `vitaldb_postoperative_kdigo_aki`). Notable task refinement vs upstream screening: BioGAPs deduplicates VitalDB's 6,388 cases to 1 case per unique `subject_id` (6,090 unique patients) and restricts features strictly to pre-operative variables (`dt <= 0` pre-op labs, history, planned operation/anesthesia; all intra-operative fluid/drug/transfusion totals excluded), sharpening the pre-op ICU bed-allocation prediction point (`USE-3`). Verified wrinkles: (1) `icu_admission` strongly tracks planned `optype` (Major resection 50.5%, Transplantation 40.7%, Breast 0.23% — planned protocol ICU stays, `USE-8` approximate fit); (2) 5 rows have `asa == 6.0` (brain-dead organ donor status; 0 hospital deaths); (3) `case_id` has zero rank correlation with `icu_admission` (rho=0.001, p=0.93); (4) strip secondary targets `death_inhosp` (44 deaths), `postop_aki`, and IDs `case_id`, `subject_id`, `cohort`; (5) note CC BY-NC-SA 4.0 / PhysioNet CC BY 4.0 license (`EV-4`). Eligible for Stage 2 build.

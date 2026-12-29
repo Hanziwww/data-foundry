@@ -15,6 +15,8 @@ tags:
 - 'Samples: Over Time'
 - 'Time: Dated'
 - Expanding Science Catalogue
+collections:
+- BioGAPs
 original_source: UCI
 year: '1992'
 collection_period: 1974-1990
@@ -63,6 +65,8 @@ CC (2026-11-13, Andrej): time basis `UnseenGroup` instead of `Timeless`:
 - The split does not change.
 
 CC (2026-11-17, Andrej): the declared split (grouped on `gene_group`, 10x3 folds, `UnseenGroup`) is checked: the split decision tree, walked without the current split, reaches the split it ships (blind split walk, cross-dataset item).
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Mapped to BioGAPs `SEQ_SPLICE_UCI_TABARENA` (Track `SEQ_VARIANTS`, UCI `splice.data`, `n=3,190` primate splice junctions × `272` engineered features [`p00_A`..`p59_T` one-hot + dinucleotides + `has_gt_center`/`has_ag_center`], 3-class `splice_class_id` [`N`: 1,655, `IE`: 768, `EI`: 767], parsed `genbank_locus` [`1,475` unique loci] and `is_human_locus` [`3,042` human / `148` non-human primate]). Audit confirms **`185` exact duplicate 60-bp sequences** (`3,005` unique) including **`1` sequence with conflicting class labels** (`LEAK-19`/`LEAK-20`), matching upstream `splice`'s audit finding (`125` repeated windows / `310` rows). Upstream TabArena v0.2 definition (`datasets/_dev/tabarena-v0pt2/splice/dataset.py`) already curates the raw 60-base sequence table cleanly — **reuse upstream v0.2 directly** without duplicating (`PROV-4`/`PROV-6`). Note BioGAPs also ships `SEQ_SPLICE_JUNCTION_BENCHMARK` (`altssdb_human_splice_junctions`, `n=11,090` modern GRCh38 human alternative splice sites across `6,706` genes) as a contemporary complement.
 
 ## Review
 

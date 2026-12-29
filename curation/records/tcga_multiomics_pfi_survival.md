@@ -11,6 +11,8 @@ tags:
 - 'Samples: Over Time'
 - 'Target: Varying Delay'
 - Many features
+collections:
+- BioGAPs
 original_source: GOV Website
 year: '2018'
 domain: medical & healthcare
@@ -41,3 +43,18 @@ type_adapter_id: curation-record-v1
 
 **Assessment (AI, 2026-12-01):** a candidate from the curator's Zotero collection "Data Sources - Domain Benchmarks" (exported 2026-12-01), not screened yet. Found through item 13: "Bio Stuff pointers" ().
 - TCGA open-tier multi-omics with TCGA-CDR endpoints (PanCanAtlas): Task MO1: progression-free interval from clinical + whichever omics blocks exist; survival; 11,160 patients, 33 types, up to ~100k features; access: open (GDC open tier, no formal licence); the paper's use: Proposal only, no experiments: MO1, patient folds within type + tissue-source-site hold-out, Uno C-index; related records: `tcga_pancancer_tumor_type`, `tcga_coad_molecular_subtype` (TBD -> Yes / (no suggestion line)); remarks: Records use TCGA for other targets (tumour type, subtype); no TCGA survival record found. Block missingness by design.
+
+**BioGAPs Audit Note (AI, 2026-12-29):** Reconciled with BioGAPs `MO1_TCGA_GDC_CDR` (N=11,160 patients across 33 cancer types & 722 `tss` tissue source sites; 6 core blocks: clinical `11,160 × 59`, RNA `10,471 × 19,938`, CNA `11,048 × 59,284`, Meth27K `10,879 × 27,578`, Mut `10,098 × 18,952`, RPPA `7,806 × 487`, plus 20 full 450K methylation shards `17.4 GiB`). Primary target `pfi_12m_event`: 2,029 progressed / 7,285 event-free / 1,846 `<NA>` (16.54% = 1,593 early censored + 253 missing incl. all 200 TCGA-LAML). Four critical measured wrinkles for Stage 2: (1) **`BIO-CENS` Step 0 administrative censoring jump (`LEAK-24`)**: in `initial_pathologic_dx_year == 2013` (n=886), early censoring jumps to **27.4%** (vs 16.6%–20.9% in 2009–2012) and apparent 12m PFI rate spikes to **27.7%** (vs 18.5%–22.0%) -> evaluate `<= 2012` Step 0 cutoff and flag >15% attrition (`fit='approximate'`); (2) **Modality-presence confounding (`LEAK-13`)**: `modality_present_rna` (`p=1.38e-57`), `meth` (`p=1.29e-32`), `mut` (`p=2.33e-14`), `rppa` (`p=1.10e-07`) strongly predict `pfi_12m_event` via cancer type -> MUST drop all `modality_present_*`, `aliquot_id_*`, `n_core_modalities_present`, `all_5_core_modalities_present`, all `OS/DSS/DFI/PFI` & `censoring_status_*`; (3) drop all-NaN `gdc_gender` (`CLEAN-5`) and duplicate `birth_days_to`; (4) group on 722 `tss` sites (`[L-PLACE.groups]`), ship aligned Clinical + RNA primary block in `dataset.py`, and document extra blocks + 20 450K shards separately for Stage 2.
+
+## Reference
+
+@article{liu2018tcgacdr,
+  title={An integrated TCGA pan-cancer clinical data resource to drive high-quality survival outcome analytics},
+  author={Liu, Jianfang and Lichtenberg, Tara and Hoadley, Katherine A and Poisson, Laila M and Lazar, Alexander J and Cherniack, Andrew D and Kovatich, Albert J and Benz, Christopher C and Levine, Douglas A and Lee, Adrian V and others},
+  journal={Cell},
+  volume={173},
+  number={2},
+  pages={400--416},
+  year={2018},
+  doi={10.1016/j.cell.2018.02.052}
+}
