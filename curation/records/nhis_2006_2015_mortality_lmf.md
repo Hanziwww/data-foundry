@@ -48,6 +48,32 @@ type_adapter_id: curation-record-v1
   (4) strip `publicid`, `wtfa_sa`, `sa_wgt_new`, `survey_weight_adjusted`, `strat_p`, `psu_p`, `eligstat`, `mortstat`, `event_time`, `event_indicator`, `mort_10yr`, `censoring_status_*`, `cohort`, `era` (`LEAK-10`, `LEAK-41`, `MET-16`).
 - Priority: gap 0 (medical & healthcare and binary not thin), use case + (prospective 5-year mortality risk stratification), source + (CDC/NCHS NHIS + NDI LMF), shape + (257,318 uncensored adults across 9 complete annual waves, ~50 mixed predictors), risk - (NCHS owner perturbation `PROV-3`, 2015 censoring cut, survey weights/DUA note).
 
+## Review
+
+**Outcome:** added. Large-scale CDC/NCHS NHIS 2006-2014 Sample Adult cohort linked to 5-year NDI mortality (`257,318` adults with `0.00%` censoring, `54` interview features, LightGBM ROC AUC `0.892` vs `age_years` `0.849`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Confirm three annual forward windows (`2012-2014`) without a 5-year outcome-delay gap, and note the natural retirement skip-pattern missingness in `work_loss_days_12m`.
+
+**Record judgment:** valid. Excluding the right-censored 2015 wave (`100%` death rate among non-null rows) yields zero censoring across `257,318` adults; NCHS public-use decedent perturbation is disclosed.
+
+**Issues for the curator:**
+
+1. **Confirm three annual forward windows (`2012`, `2013`, `2014`) without a 5-year outcome-delay gap?**
+
+   * **Problem:**
+     - Enforcing a 5-year outcome-delay gap leaves the newest wave (`2014`) training on only `36.7%` of the cohort (`2006-2009`), below the `50%` training floor[^1].
+     - Without the gap, `2012`, `2013`, and `2014` train on `59.7%`, `72.9%`, and `86.0%` of rows with `2,068` to `2,363` deaths per test window; Probe 13 confirms zero censoring drop (`rate of Yes` slightly rises with cohort aging) and LightGBM scores ROC AUC `0.892` against `0.849` for age alone.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three annual windows, no gap (implemented) | tests 2012, 2013, 2014 on 59.7%-86.0% train | zero censoring across 257,318 adults; three large forward test waves | omits 5-year label maturation lag |
+     | B | Drop earlier waves / add 5-year gap | restricts train to 2006-2009 for 2014 test | strict real-time refit lag | violates 50% training floor and leaves only one test year |
+
+   * **Recommendation:** A, preserving three complete annual waves above the 50% training floor. **Decision:** A or B?
+
+   [^1]: **SPLIT-10** (Should) and **SPLIT-33** (Should): outcome-delay gaps are balanced against keeping >=3 forward windows above the 50% training floor.
+
 ## Reference
 
 @misc{nchs2022nhislmf,

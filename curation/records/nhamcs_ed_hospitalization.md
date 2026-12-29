@@ -7,6 +7,9 @@ suggestion: TBD -> Yes
 priority: 3
 tags:
 - AI-Filled (Verify)
+- Survey
+- 'Samples: Over Time'
+- 'Time: Dated'
 collections:
 - BioGAPs
 original_source: GOV Website
@@ -43,3 +46,29 @@ type_adapter_id: curation-record-v1
 - Adds: A traceable, national, multi-year visit-level dataset; a temporal split by survey year is natural. Checks for screening: the survey weights and sampling design, the 2020-2022 pandemic years, and NCHS terms of use (statistical use only, no re-identification).
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `EHR_CDC_NHAMCS_ED_CODES` (86,833 x 703, CDC/NCHS NHAMCS ED 2018-2022, primary `admitted_hosp_or_icu` 12.19% pos = 10,584). CRITICAL TRIPLE POST-TRIAGE LEAKAGE WRINKLE (`LEAK-10`, `USE-3`, `USE-4`, `CLEAN-14`): Whereas this upstream screening warned to keep strictly triage-time items, the BioGAPs parquet ships three post-triage blocks that dominate target correlation: (1) `n_ed_meds_given` (`r=0.3303`), `n_ed_rx_classes_given` (`r=0.3272`), and 117 `rx_ed_mcat_*` ED-administered medications (`r` up to 0.2676, given during ED workup); (2) `n_ed_diagnoses` (`r=0.2017`), 300+ `icd10_*` final ED diagnoses (`icd10_N17` AKI `r=0.190`, `icd10_A41` Sepsis `r=0.177`), and diagnosis-derived `injury_flag`; (3) 12 `hx_*` chronic-condition boxes + `tot_chronic_conditions` (`r=0.3011`) — the exact Census-FR chart-abstraction leak removed under `LEAK-10` on shipped sibling `nhamcs_ed_death_after_triage` (Lennart 2026-12-01, Review issue 5 B: within every triage level 1-4, zero-`hx` rate is 22-31 pp lower in admitted vs discharged visits, e.g. Triage 3: 25.0% vs 52.4%). Coding/cleaning wrinkles: `triage_immediacy` mixes ordinal 1..5 (35.6%->1.6% admit) with `0.0` ('no triage', 2,568 rows, 8.7% admit), `7.0` ('no nursing triage', 3,907 rows, 10.3% admit), and 22,248 NaN — MUST be decoded/categorical, never numeric (`CLEAN-14`); clean `temp_f > 107.0` (max 109.9) and `resp_rate > 90` (max 120) per `nhamcs_ed_death_after_triage` (`CLEAN-11`); drop secondary `admitted_icu`, weights (`patwt`, `survey_weight_adjusted`, `cstratm`, `cpsum`), and IDs (`encounter_id`, `hosp_id`, `psu_block`). Stripping all post-triage blocks leaves a clean triage-time ED hospitalization benchmark (~240 RFV + vitals + triage across 5 survey years 2018-2022) ready for Stage 2 build.
+
+## Review
+
+**Outcome:** added. Strictly triage-time CDC/NCHS NHAMCS emergency department hospitalization benchmark (`86,833` visits across `2018-2022`, `239` triage features after stripping `453` post-triage diagnosis, medication, and chronic-condition columns, LightGBM ROC AUC `0.837` vs `age_years` `0.719`, zero probe flags); the AI recommends shipping it.
+
+**Main points:** Confirm the `splits_train_under_half` exception on the `2020` test window (`45.8%` train), matching shipped sibling `nhamcs_ed_death_after_triage`.
+
+**Record judgment:** valid. Stripping all post-triage blocks, decoding `triage_immediacy` (`0` and `7` non-ordinal codes), and cleaning vital outliers reproduces the Raita et al. (2019) triage discrimination (`0.837`) with zero leak or task probe flags.
+
+**Issues for the curator:**
+
+1. **Approve the curator exception for the 2020 test window training on `45.8%` of rows (`L-ORDER.exception`)?**
+
+   * **Problem:**
+     - The `2018-2022` extract contains five annual NHAMCS sampling rounds, so testing three annual windows (`2020`, `2021`, `2022`) puts `2020` at `45.8%` training data (`39,767` of `86,833` visits), `4.2` percentage points below the `50%` floor[^1].
+     - Shipped sibling `nhamcs_ed_death_after_triage` granted the same exception (`49.996%` and `39.5%`) to keep full annual NHAMCS rounds across the pandemic shift; `2021` and `2022` train on `62.9%` and `81.6%`, and LightGBM scores ROC AUC `0.837` across all three years.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Three annual windows `2020-2022` with exception (implemented) | evaluates three full NHAMCS sampling rounds covering pandemic shift | three test windows with 1,952-2,121 positives each; consistent with `nhamcs_ed_death_after_triage` | 2020 window trains on 45.8% (<50%) |
+     | B | Two annual windows `2021-2022` only | drops 2020 test window | every window trains on >62% | only two test windows (below 3-window minimum) |
+
+   * **Recommendation:** A, matching the precedent on `nhamcs_ed_death_after_triage`. **Decision:** A or B?
+
+   [^1]: **SPLIT-14** (Should) and **SPLIT-33** (Should): a small exception below 50% training share requires explicit curator sign-off to maintain three full sampling rounds.

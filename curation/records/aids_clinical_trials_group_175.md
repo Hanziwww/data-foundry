@@ -9,6 +9,10 @@ decision_markers:
 - Outdated
 tags:
 - AI-Filled (Verify)
+- Clinical Study
+- 'Samples: Over Time'
+- 'Time: Lost'
+- 'Target: Fixed Delay'
 collections:
 - BioGAPs
 domain: medical & healthcare
@@ -49,3 +53,29 @@ type_adapter_id: curation-record-v1
 - Adds: Not recorded. Caveats: time, cd420, cd820 and offtrt are measured after baseline and must be dropped (time leaks the target); the 1990s ZDV/ddI/ddC regimens are obsolete, so the data is dated and small.
 
 **BioGAPs Audit Note (AI, 2026-12-29):** Maps BioGAPs `CL2_ACTG175_HIV_RCT` (2,139 x 28, CRAN `speff2trial` / UCI 890, primary fixed-horizon `event_2yr`: 1,939 observed [349 events = 18.00%], 200 early-censored `<NA>` = 9.35%). BioGAPs already stripped post-baseline `offtrt`, `cd420`, `cd820` (`target_cd4_change_20w`/`target_cd8_change_20w` isolated as secondary targets) and constructed the exact 2-year fixed-horizon binary target recommended in the upstream screening (`BIO-CENS`, <10% censoring). Verified wrinkles: (1) `zprior` is constant `1.0` (`CLEAN-5`, must drop); (2) redundant arm/stratum encodings (`trt`, `treatment_arm`, `treat`; `str2`, `strat`) — keep canonical decoded `treatment_arm` and `strat`; (3) strip `event_time`, `event_indicator`, `censoring_status_2yr`, `target_cd4_change_20w`, `target_cd8_change_20w`, `patient_id`, `cohort` (`LEAK-10`); (4) drop the 200 early-censored `<NA>` rows (`CLEAN-15`, `BIO-CENS`) with full survival/IPCW framing noted. Clean Stage 2 fixed-horizon projection (`Outdated` 1990s regimens retained).
+
+## Review
+
+**Outcome:** added. Fixed-horizon 2-year ACTG 175 HIV trial (`1,939` complete cases after dropping `9.35%` early censored, `16` baseline features, linear ROC AUC `0.722` vs `cd40` `0.562`, zero probe flags); the AI recommends Tier 2.
+
+**Main points:** Confirm fixed 2-year binary projection (`9.35%` censored dropped) and Tier 2 placement for this 1990s nucleoside trial.
+
+**Record judgment:** valid. Post-baseline columns (`offtrt`, `cd420`, `cd820`), constant `zprior`, and survival times are cleanly removed; `Outdated` marker remains appropriate.
+
+**Issues for the curator:**
+
+1. **Keep the 2-year fixed-horizon binary projection (`event_2yr`) in Tier 2?**
+
+   * **Problem:**
+     - Projecting time-to-event outcomes onto a fixed 2-year horizon drops `200` of `2,139` patients (`9.35%`) censored before 2 years rather than mislabeling them event-free[^1].
+     - Linear models score ROC AUC `0.722` (single feature `cd40` `0.562`, zero probe flags), while 1990s nucleoside regimens are historically superseded.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep 2-year fixed-horizon binary task in Tier 2 (implemented) | drops 9.35% early-censored rows cleanly | unbiased complete-case horizon under 10% censoring; strong multi-feature lift | drops 200 censored subjects without IPCW; outdated regimens |
+     | B | Defer until native survival support | holds out from v2 binary benchmark | preserves all 2,139 rows with IPCW | loses a classic clinical RCT benchmark in v2 |
+
+   * **Recommendation:** A, keeping the `Outdated` marker and Tier 2 placement. **Decision:** A or B?
+
+   [^1]: **USE-5** (Should) and **LEAK-24** (Must): fixed-horizon survival projections must drop early-censored subjects rather than coding them as event-free.

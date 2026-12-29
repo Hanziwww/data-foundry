@@ -49,6 +49,32 @@ type_adapter_id: curation-record-v1
 - Risks for /add-dataset: (1) CRITICAL CENSORING WRINKLE (`BIO-CENS`, `LEAK-23`): BioGAPs primary `mort_12m_post_lm` is 55.33% early-censored (`223/403` `<NA>`, because max `os_time_from_lm` is 15.4m), leaving only 180 complete cases with severely distorted 67.8% mortality (122/180); secondary `mort_6m_post_lm` has ONLY 1 censored row (0.25% `<NA>`, N=402, 84 deaths = 20.9%) and MUST be used if built as a non-IPCW binary task (full survival/IPCW framing noted); (2) exact redundant feature pairs (`cd4_sqrt_*` vs `cd4_count_*`, `treatment_arm`/`drug_ddi`, `gender`/`sex_female`, `prev_oi`/`prev_aids`, `azt_status`/`azt_failure`); (3) constant `landmark_months=6.0`, `cohort`; (4) strip `os_time_from_lm`, `os_event`, `censoring_status_*`, `target_cd4_*_12m`, `patient_id`, `cohort` (`LEAK-10`); (5) small N (`N=402`, 84 deaths = ~28/fold, ~14 non-redundant features; clears `BIO-TP5` `N_min >= 15` floor).
 - Priority: gap 0 (medical & healthcare and binary not thin), use case 0 (1990s drug trial, no modern clinical prediction decision), source + (NEJM 1994 / Goldman 1996 / CRAN `JM`), shape 0 (402 patients, ~14 non-redundant features, mostly one biomarker CD4), risk - (55.3% censoring on primary 12m target, `Outdated`, `Tiny Data`).
 
+## Review
+
+**Outcome:** added. CPCRA 002 ddI vs ddC longitudinal CD4 trial (`402` 6-month survivors, `84` deaths = `20.9%`, `17` trajectory features, linear ROC AUC `0.746` vs single CD4 feature `0.630`, zero probe flags); the AI recommends Tier 2.
+
+**Main points:** Confirm the 6-month post-landmark horizon (`0.25%` censored) over the 12-month horizon (`55.3%` censored) and Tier 2 placement (`Outdated` 1990s regimens).
+
+**Record judgment:** valid. Clean landmark longitudinal trajectory benchmark with strong `+0.116` ROC AUC multi-feature gain over any single CD4 summary.
+
+**Issues for the curator:**
+
+1. **Keep the 6-month post-landmark mortality horizon (`mort_6m_post_lm`) rather than 12 months?**
+
+   * **Problem:**
+     - The 12-month post-landmark mortality column is `55.3%` censored (`223` of `403` patients), whereas the 6-month post-landmark horizon has only `1` censored row (`0.25%`, `N = 402`, `84` deaths = `20.9%`)[^1].
+     - Linear models score ROC AUC `0.746` against `0.630` for the best single CD4 feature, with zero probe flags.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | 6-month post-landmark mortality (implemented) | drops 1 censored row (0.25%), retains 402 patients | virtually zero censoring bias; strong signal (`0.746`) | shorter horizon than 12 months; outdated 1990s regimens |
+     | B | 12-month post-landmark mortality | drops 55.3% of cohort (`N = 180`) | longer horizon | unacceptable censoring selection bias and tiny N |
+
+   * **Recommendation:** A, placed in Tier 2 with `Outdated` marker. **Decision:** A or B?
+
+   [^1]: **LEAK-24** (Must) and **USE-5** (Should): choosing a well-observed landmark horizon avoids discarding over half the cohort to administrative censoring.
+
 ## Reference
 
 @article{abrams1994comparative,

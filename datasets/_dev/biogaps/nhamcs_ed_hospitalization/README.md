@@ -1,0 +1,487 @@
+---
+report_format: data-foundry-report-v2
+unique_name: nhamcs_ed_hospitalization
+container_format: 2
+checksum: v2:127c5964517c7d32da1977b1c635e38fc02049bd43ee69ad77ffebe34b9dc11b
+build: null
+build_stale: false
+data:
+  n_rows: 86833
+  n_features: 239
+  dtypes:
+    category: 9
+    float64: 230
+    int64: 1
+  n_test_dataset_rows: null
+task:
+  target: admitted_hosp_or_icu
+  problem_type: binary_classification
+  metric: roc_auc
+  metric_origin: fallback
+  scoring_columns: null
+  split_regime: temporal_non_iid
+  stratify_on: admitted_hosp_or_icu
+  time_on: survey_year
+  time_unit: years
+  group_on: null
+  group_labels: null
+  group_time_on: null
+  grouping: null
+splits:
+  n_repeats: 3
+  n_folds: 1
+  random_state: 4267
+  time_horizon: 1
+  time_horizon_unit: years
+  time_gap: null
+  time_gap_unit: null
+  reason: 'Three annual forward windows on NHAMCS survey year (2020, 2021, 2022),
+    training on 45.8%, 62.9%, and 81.6%
+
+    of the 86,833 visits with 1,952 to 2,121 hospitalizations per test year. Each
+    window is one full annual
+
+    NHAMCS sampling round (hospitals are re-indexed each year). The 2020 window trains
+    on 45.8% (under the 50%
+
+    floor by 4.2 percentage points) as a documented curator exception matching sibling
+
+    `nhamcs_ed_death_after_triage` (which uses 49.996% and 39.5% training fractions
+    to evaluate across pre- and
+
+    post-pandemic years) so three annual windows cover the 2020-2022 pandemic shift.'
+  n_train:
+    min: 39767
+    max: 70817
+  n_test:
+    min: 14849
+    max: 16201
+bundle_checks:
+  ok: true
+  errors: []
+  warnings: []
+  infos:
+  - dataset_duplicate_rows
+  - dataset_conflicting_duplicate_rows
+  - splits_feature_rare_rate_shift
+  accepted:
+    splits_train_under_half: The 2020 test window trains on 45.8% of rows (39,767
+      of 86,833, 2018-2019) while 2021 and 2022 train on 62.9% and 81.6%; accepted
+      so three full annual NHAMCS sampling rounds are evaluated across the 2020-2022
+      pandemic shift, following sibling `nhamcs_ed_death_after_triage` (flagged in
+      review for curator sign-off).
+    splits_dimensions_off_protocol: 'Three annual test windows (2020, 2021, 2022)
+      against nine splits for an IID table of 86,833 rows (SPLIT-33): the 2018-2022
+      NHAMCS extract contains five annual sampling rounds.'
+    task_time_on_few_unique: NHAMCS releases visits in annual survey rounds (`survey_year`
+      2018-2022, five distinct years).
+decisions:
+- Admission rate across raw triage_immediacy codes (non-ordinal 0 and 7 decoded)
+---
+
+# nhamcs_ed_hospitalization
+
+> Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
+
+Binary classification of `admitted_hosp_or_icu`, scored with `roc_auc` on temporal splits by `survey_year` (one step is a year). 86,833 rows and 239 features. Source: GOV Website (2024).
+
+Not built yet. The current definition gives checksum `v2:127c5964517c7d32da1977b1c635e38fc02049bd43ee69ad77ffebe34b9dc11b`.
+
+## In brief
+
+**Question.** Will an emergency department patient require hospital or ICU admission, judged at triage from vitals, triage acuity, demographics, and chief-complaint reason-for-visit codes?
+
+**Use case.** At emergency department triage, a nurse or bed-management team estimates the probability that an arriving patient will be admitted to an inpatient ward or ICU to initiate early bed planning and refine triage acuity (Raita et al., Crit Care 2019).
+
+**One row.** One US emergency department visit sampled in CDC/NCHS NHAMCS across 2018-2022 (86,833 visits across sampled hospitals).
+
+**Predicted.** Hospital inpatient or ICU admission following the emergency visit (10,584 of 86,833 visits, 12.2%).
+
+**Known at prediction time.** Survey year, visit month, region, age, sex, race/ethnicity, residence, EMS arrival, prior 72h ED visit, payer, triage immediacy, initial vital signs, pain scale, and 220 Reason-for-Visit chief-complaint codes.
+
+**What the test data stands for.** Three annual forward temporal windows (2020, 2021, 2022), each trained on all earlier survey years (2018 onward), matching NHAMCS's yearly sampling round.
+
+**Our changes to the source.** We strip all post-triage blocks (319 ED ICD-10 diagnoses, 117 ED medications, injury flag, 12 chart-abstracted chronic boxes), decode triage immediacy as categorical, and mask impossible vital outliers.
+
+> **Use case fit: direct (the rows, features and split mirror the use case).** All retained inputs are collected at ED triage and directly predict subsequent inpatient/ICU admission, matching Raita et al. (2019); triage immediacy is retained as the nurse's baseline assessment.
+
+## Files in this folder
+
+| file | what it is |
+|---|---|
+| [`dataset.py`](dataset.py) | The definition, and the only file edited by hand: metadata, reading and cleaning the raw files, feature types and splits. |
+| [`README.md`](README.md) | This page, generated by `dataset check` and `dataset build`. |
+
+- The curation record, with the triage decision, its sources and the review: [`curation/records/nhamcs_ed_hospitalization.md`](../../../../curation/records/nhamcs_ed_hospitalization.md)
+- The original source: <https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHAMCS/>
+- The collection this folder belongs to: [`biogaps/CHANGELOG.md`](../CHANGELOG.md)
+
+## Rebuild
+
+`dataset.py` reads its raw files from `local-data-warehouse/nhamcs_ed_hospitalization/`. To get them:
+
+```text
+Original CDC/NCHS NHAMCS Emergency Department Public-Use Files (2018-2022):
+https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHAMCS/
+For this BioGAPs curation, `ehr_cdc_nhamcs_ed_2018_2022.parquet`
+(SHA-256 c64ffc5eacf4368d4cce2ef5a9ae3a475f5c546f1939d8c2758de99805b5d7ab) is linked zero-copy into
+local-data-warehouse/nhamcs_ed_hospitalization/ via `_biogaps_utils.ensure_warehouse_link`.
+```
+
+Then, from the repository root:
+
+```bash
+.venv/bin/python -m data_foundry.curation.cli dataset check datasets/_dev/biogaps/nhamcs_ed_hospitalization   # pipeline and checks, no UUID; rewrites this page
+.venv/bin/python -m data_foundry.curation.cli dataset build datasets/_dev/biogaps/nhamcs_ed_hospitalization   # also saves the container and records its UUID
+```
+
+Only curators run `build`, when the dataset ships.
+
+## Dataset and task
+
+| field | value |
+|---|---|
+| source | GOV Website: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHAMCS/ |
+| year | 2024 |
+| domain | medical & healthcare |
+| license | US federal government public-use data (public domain) subject to NCHS Data Use Agreement: statistical reporting and analysis only, no re-identification or linkage to identifiable data |
+| data_tags | Non-IID, Temporal |
+| reference | nchs2024nhamcsed |
+| rows x columns | 86,833 x 240 |
+| task.target | admitted_hosp_or_icu |
+| task.problem_type | binary_classification |
+| task.metric | roc_auc |
+| task.split_regime | temporal_non_iid |
+| task.stratify_on | admitted_hosp_or_icu |
+| task.time_on | survey_year |
+| task.time_unit | years |
+
+**Metric**
+
+| field | value |
+|---|---|
+| name | `roc_auc` (standard; takes proba; higher is better) |
+| origin | fallback: the default for the problem type: the source defines no metric the task would use in practice |
+| definition | area under the ROC curve |
+| reason | Raita et al. (Crit Care 2019) evaluated NHAMCS triage models using ROC AUC alongside decision-curve net benefit (multiple criteria); we use the binary classification fallback roc_auc, unweighted. |
+
+<details>
+<summary>Feature types: 9 categorical, 0 string, 0 datetime</summary>
+
+- categorical (9): `region_name`, `sex`, `race_eth`, `residence_type`, `arrival_by_ems`, `triage_immediacy`, `seen_ed_72h`, `pay_type`, `admitted_hosp_or_icu`
+- string (0): none
+- datetime (0): none
+
+</details>
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@misc{nchs2024nhamcsed,
+  author={{Centers for Disease Control and Prevention, National Center for Health Statistics}},
+  title={{National Hospital Ambulatory Medical Care Survey: Emergency Department Public Use Data Files, 2018--2022}},
+  year={2024},
+  howpublished={\url{https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHAMCS/}}
+}
+```
+
+</details>
+
+## Sample rows
+
+The first 5 of 86,833 rows of the final frame (the oldest rows: the frame is sorted by `survey_year`); 12 of 240 columns, the target first. Cells are cut at 40 characters.
+
+| admitted_hosp_or_icu | survey_year | region_name | age_years | sex | race_eth | residence_type | arrival_by_ems | triage_immediacy | pain_scale | temp_f | pulse_bpm |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| No | 2018 | Northeast | 48 | Male | Hispanic | Private residence | No | Urgent | 0 | 97.5 | 75 |
+| No | 2018 | Midwest | 41 | Female | Non-Hispanic White | Private residence | No | Emergent | 8 | 98.1 | 103 |
+| No | 2018 | West | 2 | Female | Hispanic | Private residence | No | Semi-urgent | 2 | 99 | 116 |
+| No | 2018 | South | 23 | Male | Non-Hispanic Black | Private residence | No | Semi-urgent | 0 | 98.8 | 58 |
+| No | 2018 | South | 55 | Male | Non-Hispanic White | Private residence | No | Urgent | 10 | 98.6 | 96 |
+
+## Curation notes
+
+We start with `ehr_cdc_nhamcs_ed_2018_2022.parquet` (86,833 ED visits x 703 columns), derived from CDC/NCHS
+NHAMCS ED public-use files for 2018-2022.
+
+- Strict triage-time boundary (`LEAK-10`): three post-triage feature blocks present in the raw parquet are
+  stripped completely:
+  (1) ED-administered medications: all 117 `rx_ed_mcat_*`, `n_ed_meds_given`, `n_ed_rx_classes_given`;
+  (2) final ED diagnoses: all 319 `icd10_*`, `n_ed_diagnoses`, and diagnosis-derived `injury_flag`;
+  (3) chart-abstracted chronic conditions: all 12 `hx_*` boxes and `tot_chronic_conditions`, following the
+      exact precedent of sibling `nhamcs_ed_death_after_triage` (Census field reps abstract these from the
+      full medical record after discharge; within triage level 3, zero-`hx` rate is 25.0% in admitted vs
+      52.4% in discharged visits).
+- Non-numeric coding repair: `triage_immediacy` mixes ordinal urgency levels 1..5 with `0.0` ("no triage"
+  in a triage-capable ED, 2,568 rows) and `7.0` ("ED without nursing triage", 3,907 rows); decoded to a
+  7-level categorical column rather than treated as numeric.
+- Vital sign outlier cleanup (matching `nhamcs_ed_death_after_triage`): 5 temperatures above 107.0 F (up to
+  109.9 F) and 117 respiratory rates above 90/min (up to 120/min, SpO2 entered in respiratory rate field)
+  are masked to missing.
+- Dropped: secondary outcome `admitted_icu`, survey weights/design (`patwt`, `survey_weight_adjusted`,
+  `cstratm`, `cpsum`), identifiers (`encounter_id`, `hosp_id`, `psu_block`), and redundant `era`, `region`.
+- Target `admitted_hosp_or_icu` decoded to No/Yes.
+
+## Splits
+
+Expanding-window temporal splits: 3 test window(s) of 1 time value, walking back from the newest data, newest first; train is all earlier data. The test windows by `survey_year`, as listed: 2022 (16,016 test, 70,817 train rows); 2021 (16,201 test, 54,616 train rows); 2020 (14,849 test, 39,767 train rows).
+
+Three annual forward windows on NHAMCS survey year (2020, 2021, 2022), training on 45.8%, 62.9%, and 81.6%
+of the 86,833 visits with 1,952 to 2,121 hospitalizations per test year. Each window is one full annual
+NHAMCS sampling round (hospitals are re-indexed each year). The 2020 window trains on 45.8% (under the 50%
+floor by 4.2 percentage points) as a documented curator exception matching sibling
+`nhamcs_ed_death_after_triage` (which uses 49.996% and 39.5% training fractions to evaluate across pre- and
+post-pandemic years) so three annual windows cover the 2020-2022 pandemic shift.
+
+3 repeat(s) x 1 fold(s) with seed 4267; train 39,767 to 70,817 rows, test 14,849 to 16,201 rows. Prediction horizon: 1 years.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
+| repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | 70817 | 16016 | 2018 | 2021 | 2022 | 2022 |
+| 1 | 0 | 54616 | 16201 | 2018 | 2020 | 2021 | 2021 |
+| 2 | 0 | 39767 | 14849 | 2018 | 2019 | 2020 | 2020 |
+
+
+### The test windows
+
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows nhamcs_ed_hospitalization`.
+
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2022 - 2022 (years) | 16016 | 0.816 | Yes 13.2% (about 2,121) | Yes 12.1% (about 8,583) | 0.045 | visit_month (0.04), region_name (0.04), triage_immediacy (0.03) | 219: rfv_1005, rfv_1010, rfv_1012, ... | 0 |
+| 1 | 2021 - 2021 (years) | 16201 | 0.629 | Yes 12.6% (about 2,034) | Yes 11.9% (about 6,513) | 0.064 | visit_month (0.06), region_name (0.03), pay_type (0.02) | 219: rfv_1005, rfv_1010, rfv_1012, ... | 0 |
+| 2 | 2020 - 2020 (years) | 14849 | 0.458 | Yes 13.1% (about 1,952) | Yes 11.2% (about 4,436) | 0.077 | visit_month (0.08), triage_immediacy (0.05), pain_scale (0.03) | 219: rfv_1005, rfv_1010, rfv_1012, ... | 0 |
+
+## Decisions
+
+### 1. Admission rate across raw triage_immediacy codes (non-ordinal 0 and 7 decoded)
+
+Codes 0 (no triage, 8.7% admit) and 7 (ED without nursing triage, 10.3% admit) sit outside the 1-to-5 urgency ladder (35.6% down to 1.6%), so triage_immediacy must be categorical.
+
+| triage_immediacy | visits | admit_rate |
+|---|---|---|
+| 0 | 2568 | 0.0868 |
+| 1 | 835 | 0.3557 |
+| 2 | 8597 | 0.3151 |
+| 3 | 29567 | 0.1229 |
+| 4 | 16715 | 0.0164 |
+| 5 | 2396 | 0.0492 |
+| 7 | 3907 | 0.1026 |
+| nan | 22248 | 0.1316 |
+
+## Bundle checks
+
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
+
+- **info** `dataset_duplicate_rows`: 37 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
+- **info** `dataset_conflicting_duplicate_rows`: 2 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_feature_rare_rate_shift`: 27 feature(s) mostly one value whose other values become much rarer or more common in a test window: `rfv_1345` (r0f0 0.19% of the train rows other than 0.0, 0.31% of the test rows); `rfv_2130` (r0f0 0.21% of the train rows other than 0.0, 0.33% of the test rows); `rfv_2631` (r0f0 0.55% of the train rows other than 0.0, 1.42% of the test rows); `rfv_2632` (r0f0 0.30% of the train rows other than 0.0, 1.35% of the test rows); `rfv_3311` (r0f0 0.31% of the train rows other than 0.0, 0.14% of the test rows); and 22 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+
+Accepted on purpose:
+
+- `splits_train_under_half`: The 2020 test window trains on 45.8% of rows (39,767 of 86,833, 2018-2019) while 2021 and 2022 train on 62.9% and 81.6%; accepted so three full annual NHAMCS sampling rounds are evaluated across the 2020-2022 pandemic shift, following sibling `nhamcs_ed_death_after_triage` (flagged in review for curator sign-off).
+- `splits_dimensions_off_protocol`: Three annual test windows (2020, 2021, 2022) against nine splits for an IID table of 86,833 rows (SPLIT-33): the 2018-2022 NHAMCS extract contains five annual sampling rounds.
+- `task_time_on_few_unique`: NHAMCS releases visits in annual survey rounds (`survey_year` 2018-2022, five distinct years).
+
+## Data checks
+
+### Feature summary
+
+<details>
+<summary>Show the table (240 rows)</summary>
+
+| index | dtype | n_missing | pct_missing | n_unique | examples |
+|---|---|---|---|---|---|
+| triage_immediacy | category | 22248 | 25.62 | 7 | Urgent, Semi-urgent, Emergent, ED without nursing triage, No triage (triage-cap… |
+| pay_type | category | 9549 | 11 | 7 | Medicaid/CHIP, Private insurance, Medicare, Self-pay, Other, Workers compensati… |
+| seen_ed_72h | category | 7302 | 8.41 | 2 | No, Yes |
+| arrival_by_ems | category | 2896 | 3.34 | 2 | No, Yes |
+| residence_type | category | 2168 | 2.5 | 4 | Private residence, Homeless/shelter, Nursing home, Other |
+| region_name | category | 0 | 0 | 4 | South, Midwest, West, Northeast |
+| admitted_hosp_or_icu | category | 0 | 0 | 2 | No, Yes |
+| sex | category | 0 | 0 | 2 | Female, Male |
+| race_eth | category | 0 | 0 | 4 | Non-Hispanic White, Non-Hispanic Black, Hispanic, Non-Hispanic Other |
+| pain_scale | float64 | 34735 | 40 | 11 | 0.0, 8.0, 10.0, 7.0, 5.0, 6.0, 4.0, 9.0, 3.0, 2.0 |
+| bp_dias | float64 | 10053 | 11.58 | 151 | 80.0, 78.0, 76.0, 77.0, 74.0, 79.0, 82.0, 72.0, 81.0, 84.0 |
+| bp_sys | float64 | 9915 | 11.42 | 211 | 130.0, 120.0, 128.0, 122.0, 124.0, 121.0, 134.0, 132.0, 129.0, 125.0 |
+| spo2_pct | float64 | 6839 | 7.88 | 51 | 100.0, 98.0, 99.0, 97.0, 96.0, 95.0, 94.0, 93.0, 92.0, 91.0 |
+| pulse_bpm | float64 | 6188 | 7.13 | 199 | 88.0, 80.0, 78.0, 90.0, 84.0, 86.0, 82.0, 98.0, 85.0, 100.0 |
+| temp_f | float64 | 5940 | 6.84 | 148 | 98.2, 98.1, 98.4, 97.9, 98.6, 97.7, 98.0, 97.5, 98.8, 98.3 |
+| resp_rate | float64 | 5299 | 6.1 | 87 | 18.0, 16.0, 20.0, 22.0, 24.0, 17.0, 19.0, 14.0, 28.0, 15.0 |
+| age_years | float64 | 0 | 0 | 95 | 0.0, 1.0, 2.0, 30.0, 31.0, 28.0, 29.0, 19.0, 26.0, 27.0 |
+| visit_month | float64 | 0 | 0 | 12 | 1.0, 4.0, 8.0, 5.0, 11.0, 3.0, 10.0, 2.0, 9.0, 7.0 |
+| n_rfv_codes | float64 | 0 | 0 | 6 | 1.0, 2.0, 3.0, 5.0, 4.0, 0.0 |
+| rfv_1005 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1010 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1012 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1015 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1020 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1025 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1030 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1035 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1040 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1045 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1046 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1050 | float64 | 0 | 0 | 4 | 0.0, 1.0, 2.0, 3.0 |
+| rfv_1055 | float64 | 0 | 0 | 4 | 0.0, 1.0, 2.0, 3.0 |
+| rfv_1060 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1070 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1080 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1090 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1095 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1100 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1105 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1110 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1130 | float64 | 0 | 0 | 4 | 0.0, 1.0, 2.0, 3.0 |
+| rfv_1135 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1140 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1145 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1150 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1155 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1165 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1200 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1205 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1210 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1220 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1225 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1230 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1235 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1240 | float64 | 0 | 0 | 2 | 0.0, 1.0 |
+| rfv_1260 | float64 | 0 | 0 | 4 | 0.0, 1.0, 2.0, 3.0 |
+| rfv_1280 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1305 | float64 | 0 | 0 | 4 | 0.0, 1.0, 2.0, 3.0 |
+| rfv_1310 | float64 | 0 | 0 | 3 | 0.0, 1.0, 2.0 |
+| rfv_1320 | float64 | 0 | 0 | 4 | 0.0, 1.0, 2.0, 3.0 |
+
+(180 more rows not shown)
+
+</details>
+
+### Target distribution
+
+| admitted_hosp_or_icu | count | pct |
+|---|---|---|
+| No | 76249 | 87.81 |
+| Yes | 10584 | 12.19 |
+
+### Numeric features
+
+<details>
+<summary>Show the table (231 rows)</summary>
+
+| index | count | mean | std | min | max |
+|---|---|---|---|---|---|
+| survey_year | 86833 | 2019.86 | 1.43694 | 2018 | 2022 |
+| age_years | 86833 | 39.6179 | 24.5883 | 0 | 94 |
+| pain_scale | 52098 | 4.46958 | 3.70603 | 0 | 10 |
+| temp_f | 80893 | 98.306 | 1.00237 | 85.6 | 106.9 |
+| pulse_bpm | 80645 | 91.7977 | 22.7207 | 20 | 240 |
+| resp_rate | 81534 | 19.4576 | 5.68044 | 4 | 90 |
+| bp_sys | 76918 | 134.283 | 24.1575 | 43 | 289 |
+| bp_dias | 76780 | 78.869 | 14.8027 | 16 | 190 |
+| spo2_pct | 79994 | 97.5595 | 3.19982 | 50 | 100 |
+| visit_month | 86833 | 6.27795 | 3.47668 | 1 | 12 |
+| n_rfv_codes | 86833 | 2.3929 | 1.38501 | 0 | 5 |
+| rfv_1005 | 86833 | 0.0134511 | 0.115197 | 0 | 1 |
+| rfv_1010 | 86833 | 0.0746145 | 0.26277 | 0 | 1 |
+| rfv_1012 | 86833 | 0.00164684 | 0.0411122 | 0 | 2 |
+| rfv_1015 | 86833 | 0.0141997 | 0.118314 | 0 | 1 |
+| rfv_1020 | 86833 | 0.0250596 | 0.156307 | 0 | 1 |
+| rfv_1025 | 86833 | 0.00671404 | 0.0816642 | 0 | 1 |
+| rfv_1030 | 86833 | 0.0129905 | 0.113234 | 0 | 1 |
+| rfv_1035 | 86833 | 0.0203724 | 0.14257 | 0 | 2 |
+| rfv_1040 | 86833 | 0.00314397 | 0.0559832 | 0 | 1 |
+| rfv_1045 | 86833 | 0.00135893 | 0.0368388 | 0 | 1 |
+| rfv_1046 | 86833 | 0.00178504 | 0.0422122 | 0 | 1 |
+| rfv_1050 | 86833 | 0.0796587 | 0.282342 | 0 | 3 |
+| rfv_1055 | 86833 | 0.0450635 | 0.218687 | 0 | 3 |
+| rfv_1060 | 86833 | 0.0298043 | 0.171263 | 0 | 2 |
+| rfv_1070 | 86833 | 0.00329368 | 0.0572963 | 0 | 1 |
+| rfv_1080 | 86833 | 0.00286757 | 0.0570171 | 0 | 2 |
+| rfv_1090 | 86833 | 0.00581576 | 0.0760395 | 0 | 1 |
+| rfv_1095 | 86833 | 0.00754322 | 0.086524 | 0 | 1 |
+| rfv_1100 | 86833 | 0.0226412 | 0.148758 | 0 | 1 |
+| rfv_1105 | 86833 | 0.00123225 | 0.035082 | 0 | 1 |
+| rfv_1110 | 86833 | 0.0143148 | 0.118786 | 0 | 1 |
+| rfv_1130 | 86833 | 0.0128638 | 0.122482 | 0 | 3 |
+| rfv_1135 | 86833 | 0.00643764 | 0.0808361 | 0 | 2 |
+| rfv_1140 | 86833 | 0.00116315 | 0.0340854 | 0 | 1 |
+| rfv_1145 | 86833 | 0.00666797 | 0.0813854 | 0 | 1 |
+| rfv_1150 | 86833 | 0.00885608 | 0.0940577 | 0 | 2 |
+| rfv_1155 | 86833 | 0.00550482 | 0.0739904 | 0 | 1 |
+| rfv_1165 | 86833 | 0.0331671 | 0.179074 | 0 | 1 |
+| rfv_1200 | 86833 | 0.00462958 | 0.0678837 | 0 | 1 |
+| rfv_1205 | 86833 | 0.013002 | 0.113283 | 0 | 1 |
+| rfv_1210 | 86833 | 0.0590559 | 0.235828 | 0 | 2 |
+| rfv_1220 | 86833 | 0.0196584 | 0.152879 | 0 | 2 |
+| rfv_1225 | 86833 | 0.0393859 | 0.194513 | 0 | 1 |
+| rfv_1230 | 86833 | 0.00362765 | 0.060121 | 0 | 1 |
+| rfv_1235 | 86833 | 0.00446835 | 0.0682329 | 0 | 2 |
+| rfv_1240 | 86833 | 0.00755473 | 0.0865895 | 0 | 1 |
+| rfv_1260 | 86833 | 0.0165836 | 0.135494 | 0 | 3 |
+| rfv_1280 | 86833 | 0.00158926 | 0.0401221 | 0 | 2 |
+| rfv_1305 | 86833 | 0.00957009 | 0.103438 | 0 | 3 |
+| rfv_1310 | 86833 | 0.00345491 | 0.0613634 | 0 | 2 |
+| rfv_1320 | 86833 | 0.00841846 | 0.0997998 | 0 | 3 |
+| rfv_1330 | 86833 | 0.00315548 | 0.0564945 | 0 | 2 |
+| rfv_1335 | 86833 | 0.00484839 | 0.0702859 | 0 | 2 |
+| rfv_1340 | 86833 | 0.0012668 | 0.0389689 | 0 | 3 |
+| rfv_1345 | 86833 | 0.00218811 | 0.047702 | 0 | 2 |
+| rfv_1350 | 86833 | 0.00160077 | 0.0416705 | 0 | 2 |
+| rfv_1355 | 86833 | 0.0169406 | 0.13047 | 0 | 2 |
+| rfv_1365 | 86833 | 0.00291364 | 0.054537 | 0 | 2 |
+| rfv_1400 | 86833 | 0.0337544 | 0.180598 | 0 | 1 |
+
+(171 more rows not shown)
+
+</details>
+
+### Categorical features
+
+<details>
+<summary>Show the table (33 rows)</summary>
+
+| column | rank | value | count | pct |
+|---|---|---|---|---|
+| admitted_hosp_or_icu | 1 | No | 76249 | 87.81 |
+| admitted_hosp_or_icu | 2 | Yes | 10584 | 12.19 |
+| arrival_by_ems | 1 | No | 68981 | 79.44 |
+| arrival_by_ems | 2 | Yes | 14956 | 17.22 |
+| arrival_by_ems | 3 | &lt;NA> | 2896 | 3.34 |
+| pay_type | 1 | Medicaid/CHIP | 30033 | 34.59 |
+| pay_type | 2 | Private insurance | 21408 | 24.65 |
+| pay_type | 3 | Medicare | 17127 | 19.72 |
+| pay_type | 4 | &lt;NA> | 9549 | 11 |
+| pay_type | 5 | Self-pay | 5986 | 6.89 |
+| race_eth | 1 | Non-Hispanic White | 47536 | 54.74 |
+| race_eth | 2 | Non-Hispanic Black | 21345 | 24.58 |
+| race_eth | 3 | Hispanic | 14295 | 16.46 |
+| race_eth | 4 | Non-Hispanic Other | 3657 | 4.21 |
+| region_name | 1 | South | 28261 | 32.55 |
+| region_name | 2 | Midwest | 20821 | 23.98 |
+| region_name | 3 | West | 19255 | 22.17 |
+| region_name | 4 | Northeast | 18496 | 21.3 |
+| residence_type | 1 | Private residence | 80592 | 92.81 |
+| residence_type | 2 | &lt;NA> | 2168 | 2.5 |
+| residence_type | 3 | Homeless/shelter | 1640 | 1.89 |
+| residence_type | 4 | Nursing home | 1415 | 1.63 |
+| residence_type | 5 | Other | 1018 | 1.17 |
+| seen_ed_72h | 1 | No | 75895 | 87.4 |
+| seen_ed_72h | 2 | &lt;NA> | 7302 | 8.41 |
+| seen_ed_72h | 3 | Yes | 3636 | 4.19 |
+| sex | 1 | Female | 46399 | 53.43 |
+| sex | 2 | Male | 40434 | 46.57 |
+| triage_immediacy | 1 | Urgent | 29567 | 34.05 |
+| triage_immediacy | 2 | &lt;NA> | 22248 | 25.62 |
+| triage_immediacy | 3 | Semi-urgent | 16715 | 19.25 |
+| triage_immediacy | 4 | Emergent | 8597 | 9.9 |
+| triage_immediacy | 5 | ED without nursing triage | 3907 | 4.5 |
+
+</details>
+
+## Build
+
+Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
